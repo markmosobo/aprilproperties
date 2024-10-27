@@ -8,7 +8,7 @@
                   <div class="card top-selling overflow-auto">
     
                     <div class="filter">
-<!--                       <a class="icon" href="#" data-bs-toggle="dropdown"><i class="bi bi-three-dots"></i></a>
+                      <!--                       <a class="icon" href="#" data-bs-toggle="dropdown"><i class="bi bi-three-dots"></i></a>
                       <ul class="dropdown-menu dropdown-menu-end dropdown-menu-arrow">
                         <li class="dropdown-header text-start">
                           <h6>Filter</h6>
@@ -76,7 +76,17 @@
                             <th scope="col">Action</th>
                           </tr>
                         </thead>
-                        <tbody>
+                        <!-- Spinner shown while data is initializing -->
+                        <tbody v-if="initializing">
+                          <tr>
+                            <td colspan="7" class="text-center">
+                              <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">Loading...</span>
+                              </div>
+                            </td>
+                          </tr>
+                        </tbody>
+                        <tbody v-else>
                           <tr v-for="tenant in tenants" :key="tenant.id">
                             <td>{{tenant.first_name}} {{tenant.last_name}}</td>
                             <td>{{tenant.property.name}}</td>
@@ -141,7 +151,9 @@
           addTenantPermission: '',
           editTenantPermission: '',
           deleteTenantPermission: '',
-          vacateTenantPermission: ''
+          vacateTenantPermission: '',
+          initializing: true
+
         }
       },
       methods: {
@@ -287,16 +299,21 @@
               });
         },
         loadLists() {
-             axios.get('api/lists').then((response) => {
-
-             this.tenants = response.data.lists.pmsvacatedtenants;
-             console.log("props", response)
-             setTimeout(() => {
-                  $("#AllPropertiesTable").DataTable();
+          this.initializing = true; // Start spinner
+          axios.get('api/lists')
+            .then((response) => {
+              this.tenants = response.data.lists.pmsvacatedtenants;
+              setTimeout(() => {
+                $("#AllPropertiesTable").DataTable();
               }, 10);
-    
-             });
-          },
+            })
+            .catch((error) => {
+              console.error('Error fetching user list:', error);
+            })
+            .finally(() => {
+              this.initializing = false; // Stop spinner
+            });
+        }
       },
       components : {
           TheMaster,

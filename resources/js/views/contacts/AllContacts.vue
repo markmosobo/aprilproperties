@@ -63,7 +63,17 @@
                             <th scope="col">Action</th>
                         </tr>
                         </thead>
-                        <tbody>
+                        <!-- Spinner shown while data is initializing -->
+                        <tbody v-if="initializing">
+                          <tr>
+                            <td colspan="7" class="text-center">
+                              <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">Loading...</span>
+                              </div>
+                            </td>
+                          </tr>
+                        </tbody>
+                        <tbody v-else>
                         <tr v-for="link in sociallinks" :key="link.id">
                             <td>{{link.name}}</td>
                             <td>{{link.link}}</td>
@@ -122,7 +132,9 @@
       data(){
         return {
             contacts: [],
-            sociallinks: []
+            sociallinks: [],
+            initializing: true
+
         }
       },
       methods: {
@@ -186,17 +198,22 @@
                 })
         },
         loadLists() {
-             axios.get('api/lists').then((response) => {
-             this.contacts = response.data.lists.contacts;
-             this.sociallinks = response.data.lists.sociallinks;
-             console.log("contacts", this.contacts)
-             console.log("social", this.sociallinks)
-             setTimeout(() => {
-                            $("#AllSocialLinksTable").DataTable();
-                        }, 10);
-    
-             });
-          },
+          this.initializing = true; // Start spinner
+          axios.get('api/lists')
+            .then((response) => {
+              this.contacts = response.data.lists.contacts;
+              this.sociallinks = response.data.lists.sociallinks;
+              setTimeout(() => {
+                $("#AllSocialLinksTable").DataTable();
+              }, 10);
+            })
+            .catch((error) => {
+              console.error('Error fetching user list:', error);
+            })
+            .finally(() => {
+              this.initializing = false; // Stop spinner
+            });
+        }
       },
       components : {
           TheMaster,

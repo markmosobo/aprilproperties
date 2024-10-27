@@ -45,7 +45,17 @@
                     <th scope="col">Action</th>
                   </tr>
                 </thead>
-                <tbody>
+                <!-- Spinner shown while data is initializing -->
+                <tbody v-if="initializing">
+                  <tr>
+                    <td colspan="7" class="text-center">
+                      <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+                <tbody v-else>
                   <tr v-for="user in users" :key="user.id">
                     <td>{{ user.first_name }} {{ user.last_name }}</td>
                     <td>{{ user.email }}</td>
@@ -186,7 +196,8 @@ export default {
       permissionUser: '',
       permissions: [],
       assignAllChecked: false,
-      loading: false
+      loading: false,
+      initializing: true
     }
   },
   methods: {
@@ -380,17 +391,20 @@ export default {
       });
     },
     loadLists() {
+      this.initializing = true; // Start spinner
       axios.get('api/lists')
         .then((response) => {
           this.users = response.data.lists.users;
           this.allPermissions = response.data.lists.permissions;
-          console.log(this.permissions);
           setTimeout(() => {
             $("#AllUsersTable").DataTable();
           }, 10);
         })
         .catch((error) => {
           console.error('Error fetching user list:', error);
+        })
+        .finally(() => {
+          this.initializing = false; // Stop spinner
         });
     },
     toggleAllPermissions() {

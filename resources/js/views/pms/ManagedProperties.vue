@@ -64,7 +64,17 @@
                             <th scope="col">Action</th>
                           </tr>
                         </thead>
-                        <tbody>
+                        <!-- Spinner shown while data is initializing -->
+                        <tbody v-if="initializing">
+                          <tr>
+                            <td colspan="7" class="text-center">
+                              <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">Loading...</span>
+                              </div>
+                            </td>
+                          </tr>
+                        </tbody>
+                        <tbody v-else>
                           <tr v-for="property in properties" :key="property.id">
                             <!--<th scope="row"><a href="#">
                               <img :src="getPhoto() + property.images[0].name" />
@@ -140,6 +150,8 @@
           addPropertyPermission: '',
           editPropertyPermission: '',
           deletePropertyPermission: '',
+          initializing: true
+
         }
       },
       methods: {
@@ -287,15 +299,21 @@
               });
         },
         loadLists() {
-             axios.get('api/lists').then((response) => {
-             this.properties = response.data.lists.pmsproperties;
-             console.log("props", this.properties)
-             setTimeout(() => {
-                  $("#AllPropertiesTable").DataTable();
+          this.initializing = true; // Start spinner
+          axios.get('api/lists')
+            .then((response) => {
+              this.properties = response.data.lists.pmsproperties;
+              setTimeout(() => {
+                $("#AllPropertiesTable").DataTable();
               }, 10);
-    
-             });
-          },
+            })
+            .catch((error) => {
+              console.error('Error fetching user list:', error);
+            })
+            .finally(() => {
+              this.initializing = false; // Stop spinner
+            });
+        }
       },
       components : {
           TheMaster,

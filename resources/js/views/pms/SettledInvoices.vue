@@ -8,7 +8,7 @@
                   <div class="card top-selling overflow-auto">
     
                     <div class="filter">
-<!--                       <a class="icon" href="#" data-bs-toggle="dropdown"><i class="bi bi-three-dots"></i></a>
+                      <!--                       <a class="icon" href="#" data-bs-toggle="dropdown"><i class="bi bi-three-dots"></i></a>
                       <ul class="dropdown-menu dropdown-menu-end dropdown-menu-arrow">
                         <li class="dropdown-header text-start">
                           <h6>Filter</h6>
@@ -108,7 +108,17 @@
                             <th scope="col">Action</th>
                           </tr>
                         </thead>
-                        <tbody>
+                        <!-- Spinner shown while data is initializing -->
+                        <tbody v-if="initializing">
+                          <tr>
+                            <td colspan="7" class="text-center">
+                              <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">Loading...</span>
+                              </div>
+                            </td>
+                          </tr>
+                        </tbody>
+                        <tbody v-else>
                           <tr v-for="statement in statements" :key="statement.id">
                             <td>{{ statement.tenant ? statement.tenant.first_name + ' ' + statement.tenant.last_name : 'N/A' }}</td>
                             <td>{{statement.property.name}}</td>                            
@@ -196,6 +206,19 @@
                               </div>   
                             </p>
 
+                            <p v-if="selectedStatement">
+                              <div class="row">
+                                <div class="col-sm-6">
+                                  <strong>Prev. Arrears:</strong> 
+                                 <input type="text" name="prev_arrears" v-model="form.prev_arrears" class="form-control">
+                                </div>
+                                <div class="col-sm-6">
+                                 <strong>Overpayment:</strong>
+                                 <input type="text" name="overpayment" v-model="form.overpayment" class="form-control">
+                                </div>
+                              </div>   
+                            </p>
+
                             
 
                           </div>
@@ -245,6 +268,7 @@
           expensesTotal: 0,
           user: [],
           emailing: false,
+          initializing: true,
           selectedStatement: {}, // Initialize as an empty object
           property: '',
           logoBase64: '',
@@ -257,7 +281,9 @@
             mpesa_code: '',
             balance: '',
             amountPaid: '',
-            balAmount: ''
+            balAmount: '',
+            prev_arrears: '',
+            overpayment: ''
           },
           errors: {
             cash: '',
@@ -573,6 +599,8 @@
           this.form.balance = this.selectedStatement.balance;
           this.form.total = this.selectedStatement.total;
           this.form.water_bill = this.selectedStatement.water_bill;
+          this.form.prev_arrears = this.selectedStatement.prev_arrears;
+          this.form.overpayment = this.selectedStatement.overpayment;
           this.firstName = this.selectedStatement.tenant.first_name;
           this.lastName = this.selectedStatement.tenant.last_name;
           this.tenant = this.firstName + " " + this.lastName;
@@ -601,6 +629,8 @@
                       paid: this.form.paid,
                       balance: this.form.balance,
                       water_bill: this.form.water_bill,
+                      prev_arrears: this.form.prev_arrears,
+                      overpayment: this.form.overpayment,
                   };
                
 
@@ -1252,17 +1282,24 @@
             }
         },
         loadLists() {
-             axios.get('api/lists').then((response) => {
-             this.statements = response.data.lists.settledinvoices;
-             this.expenses = response.data.lists.pmsexpenses;
-             console.log(this.statements)
-             // Calculate the total amount paid
-            this.totalAmountPaid = this.calculateTotalAmountPaid();
-             setTimeout(() => {
-                  $("#AllStatementsTable").DataTable();
-              }, 10);
-    
-             });
+          this.initializing = true; // Start spinner
+          axios.get('api/lists')
+            .then((response) => {
+               this.statements = response.data.lists.settledinvoices;
+               this.expenses = response.data.lists.pmsexpenses;
+               console.log(this.statements)
+               // Calculate the total amount paid
+              this.totalAmountPaid = this.calculateTotalAmountPaid();
+               setTimeout(() => {
+                    $("#AllStatementsTable").DataTable();
+                }, 10);
+            })
+            .catch((error) => {
+              console.error('Error fetching user list:', error);
+            })
+            .finally(() => {
+              this.initializing = false; // Stop spinner
+            });
         },
         calculateTotalAmountPaid() {
         if (!this.expenses || this.expenses.length === 0) {

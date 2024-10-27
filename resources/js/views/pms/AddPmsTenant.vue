@@ -425,163 +425,136 @@
           return isValid;
        },       
       buildReceiptContent(refNo) {
-        // Determine whether to include the row
-        const showGarbageFeeRow = this.garbage_fee !== 0;
-        const showSecurityFeeRow = this.security_fee !== 0;
-        const showElectricityDepositRow = this.electricity_deposit !== 0;
-        const showWaterDepositRow = this.water_deposit !== 0;
-        // Build the HTML content for the receipt
-        const receiptHTML = `
-          <!DOCTYPE html>
-          <html lang="en">
-          <head>
-              <meta charset="UTF-8">
-              <meta name="viewport" content="width=device-width, initial-scale=1.0">
-              <title>Receipt Of Payment</title>
-              <style>
-                  body {
-                      font-family: Arial, sans-serif;
-                      margin: 0;
-                      padding: 0;
-                      background-color: #f5f5f5;
-                      color: #333;
-                  }
-                  .container {
-                      max-width: 600px;
-                      margin: 20px auto;
-                      padding: 20px;
-                      background-color: #fff;
-                      border: 2px solid #ccc;
-                      border-radius: 10px;
-                      box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
-                  }
-                  .header {
-                      text-align: center;
-                      margin-bottom: 20px;
-                  }
-                  .header h1 {
-                      margin: 10px 0;
-                      color: #333;
-                  }
-                  .info {
-                      margin-bottom: 20px;
-                  }
-                  .info p {
-                      margin: 5px 0;
-                      color: #555;
-                  }
-                  .table {
-                      width: 100%;
-                      border-collapse: collapse;
-                      margin-bottom: 20px;
-                  }
-                  .table th, .table td {
-                      padding: 8px;
-                      border-bottom: 1px solid #ccc;
-                      text-align: left;
-                  }
-                  .table th {
-                      background-color: #f2f2f2;
-                      color: #333;
-                  }
-                  .table td {
-                      color: #666;
-                  }
-                  .footer {
-                      text-align: center;
-                      margin-top: 20px;
-                      color: #777;
-                  }
-                  .logo {
-                      margin-bottom: 5px;
-                  }
-              </style>
-          </head>
-          <body>
-          <div class="container">
-              <div class="header">
-                  <h1>April Properties</h1>
-                  <img src="@/assets/img/apex-logo.png" alt="Company Logo" style="display: block; margin: 0 auto; max-width: 100%;">
-                  <p>Kakamega-Webuye Rd, ACK Building</p>
-                  <p>Phone: (0720) 020-401 | Email: propertapril@gmail.com</p>
-              </div>
-              <div class="info">
-                  <p><strong>Invoice Number:</strong> #${this.refNo}</p>
-                  <p><strong>Receipt Date:</strong> ${new Date().toLocaleString()}</p>
-                  <p><strong>For:</strong> ${this.details}</p>
-                  <p><strong>Payment Mode:</strong> ${this.form.payment_method}</p>
-                  <p><strong>Property:</strong> ${this.name}</p>
-                  <p><strong>Tenant:</strong> ${this.tenant}</p>
-              </div>
-              <table class="table">
-                  <thead>
-                  <tr>
-                      <th>Description</th>
-                      <th>Amount</th>
-                  </tr>
-                  </thead>
-                  <tbody>
-                  <tr>
-                      <td>Rent Deposit</td>
-                      <td>KES ${this.formatNumber(this.deposit)}</td>
-                  </tr>
-                  <tr>
-                      <td>Monthly Rent</td>
-                      <td>KES ${this.formatNumber(this.monthly_rent)}</td>
-                  </tr>
-                  ${showGarbageFeeRow ? `
-                  <tr>
-                      <td>Garbage Collection Fee</td>
-                      <td>KES ${this.formatNumber(this.garbage_fee)}</td>
-                  </tr>
-                  ` : ''}
-                  ${showSecurityFeeRow ? `
-                  <tr>
-                      <td>Security Fee</td>
-                      <td>KES ${this.formatNumber(this.security_fee)}</td>
-                  </tr>
-                  ` : ''}
-                  ${showElectricityDepositRow ? `
-                  <tr>
-                      <td>Electricity Deposit</td>
-                      <td>KES ${this.formatNumber(this.electricity_deposit)}</td>
-                  </tr>
-                  ` : ''}
-                  ${showWaterDepositRow ? `
-                  <tr>
-                      <td>Water Deposit</td>
-                      <td>KES ${this.formatNumber(this.water_deposit)}</td>
-                  </tr>
-                  ` : ''}
-                  </tbody>
-                  <tfoot>
-                  <tr>
-                      <th>Total Amount Due:</th>
-                      <td>KES ${this.formatNumber(this.depositRent)}</td>
-                  </tr>
-                  <tr>
-                      <th>Amount Paid:</th>
-                      <td>KES ${this.formatNumber(this.form.cash)}</td>
-                  </tr>
-                  <tr>
-                      <th>Balance:</th>
-                      <td>KES ${this.formatNumber(this.payableAmount)}</td>
-                  </tr>
-                  </tfoot>
-              </table>
-              <div class="footer">
-                  <p>You were served by ${this.user.first_name} ${this.user.last_name}. Thank you for your payment.</p>
-                  <p>This receipt acknowledges the payment received for the above property management services.</p>
-              </div>
-          </div>
-          </body>
-          </html>
+    // Helper functions to conditionally show rows
+    const showRow = (label, value) => value !== 0 ? `
+        <tr>
+            <td>${label}</td>
+            <td>KES ${this.formatNumber(value)}</td>
+        </tr>` : '';
 
+    // Helper function to conditionally display optional fields
+    const showOptionalField = (label, value) => value ? `<p><strong>${label}:</strong> ${value}</p>` : '';
 
-        `;
+    // Build the HTML content for the receipt
+    const receiptHTML = `
+        <!DOCTYPE html>
+        <html lang="en">
+        <head>
+            <meta charset="UTF-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+            <title>Receipt Of Payment</title>
+            <style>
+                body {
+                    font-family: Arial, sans-serif;
+                    margin: 0;
+                    padding: 0;
+                    background-color: #f5f5f5;
+                    color: #333;
+                }
+                .container {
+                    max-width: 600px;
+                    margin: 20px auto;
+                    padding: 20px;
+                    background-color: #fff;
+                    border: 2px solid #ccc;
+                    border-radius: 10px;
+                    box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+                }
+                .header {
+                    text-align: center;
+                    margin-bottom: 20px;
+                }
+                .header h1 {
+                    margin: 10px 0;
+                    color: #333;
+                }
+                .info p {
+                    margin: 5px 0;
+                    color: #555;
+                }
+                .table {
+                    width: 100%;
+                    border-collapse: collapse;
+                    margin-bottom: 20px;
+                }
+                .table th, .table td {
+                    padding: 8px;
+                    border-bottom: 1px solid #ccc;
+                    text-align: left;
+                }
+                .table th {
+                    background-color: #f2f2f2;
+                    color: #333;
+                }
+                .table td {
+                    color: #666;
+                }
+                .footer {
+                    text-align: center;
+                    margin-top: 20px;
+                    color: #777;
+                }
+            </style>
+        </head>
+        <body>
+        <div class="container">
+            <div class="header">
+                <h1>April Properties</h1>
+                <img src="${this.logoBase64}" alt="Company Logo" style="max-width: 150px; height: auto;">
+                <p>Kakamega-Webuye Rd, ACK Building</p>
+                <p>Phone: (0720) 020-401 | Email: propertapril@gmail.com</p>
+            </div>
+            <div class="info">
+                <p><strong>Invoice Number:</strong> #${this.refNo}</p>
+                <p><strong>Receipt Date:</strong> ${this.formattedDate}</p>
+                <p><strong>For:</strong> ${this.details}</p>
+                <p><strong>To:</strong> ${this.tenant}</p>
+                ${showOptionalField('Phone', this.tenant_phone_number)}
+                ${showOptionalField('Property', this.name)}
+                <p><strong>Paid via:</strong> ${this.form.payment_method}</p>
+            </div>
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Description</th>
+                        <th>Amount</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${showRow('Rent Deposit', this.deposit)}
+                    ${showRow('Monthly Rent', this.monthly_rent)}
+                    ${showRow('Garbage Collection Fee', this.garbage_fee)}
+                    ${showRow('Security Fee', this.security_fee)}
+                    ${showRow('Electricity Deposit', this.electricity_deposit)}
+                    ${showRow('Water Deposit', this.water_deposit)}
+                </tbody>
+                <tfoot>
+                    <tr>
+                        <th>Total Amount Due:</th>
+                        <td>KES ${this.formatNumber(this.depositRent)}</td>
+                    </tr>
+                    <tr>
+                        <th>Amount Paid:</th>
+                        <td>KES ${this.formatNumber(this.form.cash)}</td>
+                    </tr>
+                    <tr>
+                        <th>Balance:</th>
+                        <td>KES ${this.formatNumber(this.payableAmount)}</td>
+                    </tr>
+                </tfoot>
+            </table>
+            <div class="footer">
+                <p>You were served by ${this.user.first_name} ${this.user.last_name}. Thank you for your payment.</p>
+                <p>This receipt acknowledges the payment received for the above property management services.</p>
+            </div>
+        </div>
+        </body>
+        </html>
+    `;
 
-        return receiptHTML;
-      }, 
+    return receiptHTML;
+},
+
       formatMonth(value){
           if(value){
             return moment(String(value)).format('MMM YYYY');
@@ -736,6 +709,7 @@
             console.log("tenant", response);
             this.tenant = response.data.tenant;
             this.tenant = this.tenant.first_name + " " + this.tenant.last_name;
+            this.tenant_phone_number = this.tenant.phone_number;
             // Further processing of the response data if needed
           } catch (error) {
             console.error("Error fetching unit:", error);
@@ -744,62 +718,58 @@
         },
  
       async printReceipt() {
-        try {
-          // Call submitStatement() method
-          const statement = await this.submitStatement();
+          try {
+              // Call submitStatement() method
+              const statement = await this.submitStatement();
 
-          // Navigate to the desired route after successful submission
-          this.$router.push('/pmstenants');
+              // Navigate to the desired route after successful submission
+              this.$router.push('/pmstenants');
 
-          // Open a new window for printing
-          const printWindow = window.open("", "_blank");
+              // Open a new window for printing
+              const printWindow = window.open("", "_blank");
 
-          // Build the content for printing
-            const invoiceContent = this.buildReceiptContent();
+              // Build the content for printing
+              const invoiceContent = this.buildReceiptContent();
 
-            // Write the content to the new window
-            printWindow.document.write(invoiceContent);
+              // Write the content to the new window
+              printWindow.document.write(invoiceContent);
 
-            // Close the document stream
-            printWindow.document.close();
+              // Close the document stream
+              printWindow.document.close();
 
-            // Wait for the content to be fully loaded
-            printWindow.onload = function() {
-                // Find the logo image element
-                const logoImage = printWindow.document.querySelector('img');
+              // Wait for the content to be fully loaded
+              printWindow.onload = function() {
+                  // Find the logo image element
+                  const logoImage = printWindow.document.querySelector('img');
 
-                if (logoImage) {
-                    // Ensure the image is loaded
-                    logoImage.onload = function() {
-                        // Trigger the print dialog after the image has loaded
-                        printWindow.print();
-                    };
+                  if (logoImage) {
+                      // Ensure the image is loaded
+                      logoImage.onload = function() {
+                          // Trigger the print dialog after the image has loaded
+                          printWindow.print();
+                      };
 
-                    // Handle case where the image might already be cached
-                    if (logoImage.complete) {
-                        logoImage.onload();  // Manually trigger onload if image is already loaded
-                    }
-                } else {
-                    // If there's no image, just print immediately
-                    printWindow.print();
-                }
-            };
+                      // Handle case where the image might already be cached
+                      if (logoImage.complete) {
+                          logoImage.onload();  // Manually trigger onload if image is already loaded
+                      }
+                  } else {
+                      // If there's no image, just print immediately
+                      printWindow.print();
+                  }
+              };
 
-
-          // Trigger the print dialog
-          printWindow.print();
-          toast.fire(
-              'Success!',
-              'Invoice saved!',
-              'success'
-            );
-        } catch (error) {
-          // Handle any errors that occurred during submission or printing
-          console.error("Error submitting statement or printing receipt:", error);
-          // For example, display an error message to the user
-          // this.errorMessage = "Failed to submit statement or print receipt. Please try again.";
-        }
+              toast.fire(
+                  'Success!',
+                  'Invoice saved!',
+                  'success'
+              );
+          } catch (error) {
+              // Handle any errors that occurred during submission or printing
+              console.error("Error submitting statement or printing receipt:", error);
+          }
       },
+
 
 
       formatNumber(value) {
@@ -826,7 +796,12 @@
     },
     mounted() {
        this.loadLists();
-       this.loadLogo();                        
+       this.loadLogo();  
+       const today = new Date();
+       this.formattedDate = `${today.getDate().toString().padStart(2, '0')}/${(today.getMonth() + 1).toString().padStart(2, '0')}/${today.getFullYear()}`;
+
+       console.log(this.formattedDate); // Output will be in the format dd/mm/yyyy
+                      
        this.user = JSON.parse(localStorage.getItem('user'));
     },
     computed: {

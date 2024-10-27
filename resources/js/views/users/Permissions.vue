@@ -41,7 +41,17 @@
                     <th scope="col">Action</th>
                   </tr>
                 </thead>
-                <tbody>
+                <!-- Spinner shown while data is initializing -->
+                <tbody v-if="initializing">
+                  <tr>
+                    <td colspan="7" class="text-center">
+                      <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+                <tbody v-else>
                   <tr v-for="permission in permissions" :key="permission.id">
                     <td>{{ permission.code }}</td>
                     <td>{{ permission.name ?? 'N/A' }}</td>
@@ -189,7 +199,8 @@ export default {
       permissionUser: '',
       permissions: [],
       assignAllChecked: false,
-      loading: false
+      loading: false,
+      initializing: true
     }
   },
   methods: {
@@ -321,19 +332,22 @@ export default {
       });
     },
     loadLists() {
+      this.initializing = true; // Start spinner
       axios.get('api/lists')
         .then((response) => {
           this.users = response.data.lists.users;
           this.permissions = response.data.lists.permissions;
-          console.log(this.permissions);
           setTimeout(() => {
             $("#AllPermissionsTable").DataTable();
           }, 10);
         })
         .catch((error) => {
           console.error('Error fetching user list:', error);
+        })
+        .finally(() => {
+          this.initializing = false; // Stop spinner
         });
-    },
+    }
   },
   mounted() {
     this.loadLists();

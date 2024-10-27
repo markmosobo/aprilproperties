@@ -8,7 +8,7 @@
                   <div class="card top-selling overflow-auto">
     
                     <div class="filter">
-<!--                       <a class="icon" href="#" data-bs-toggle="dropdown"><i class="bi bi-three-dots"></i></a>
+                      <!--                       <a class="icon" href="#" data-bs-toggle="dropdown"><i class="bi bi-three-dots"></i></a>
                       <ul class="dropdown-menu dropdown-menu-end dropdown-menu-arrow">
                         <li class="dropdown-header text-start">
                           <h6>Filter</h6>
@@ -51,7 +51,17 @@
                             <th scope="col">Action</th>
                           </tr>
                         </thead>
-                        <tbody>
+                        <!-- Spinner shown while data is initializing -->
+                        <tbody v-if="initializing">
+                          <tr>
+                            <td colspan="7" class="text-center">
+                              <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">Loading...</span>
+                              </div>
+                            </td>
+                          </tr>
+                        </tbody>
+                        <tbody v-else>
                           <tr v-for="expense in expenses" :key="expense.id">
                             <td>{{expense.ref_no}}</td>
                             <td>{{expense.payment_type}}</td>
@@ -205,6 +215,7 @@
             payment_type: ''
           },
           loading: false,
+          initializing: true,
           addExpensePermission: '',
           editExpensePermission: '',
           deleteExpensePermission: ''
@@ -452,17 +463,23 @@
               });
         },
         loadLists() {
-             axios.get('api/lists').then((response) => {
-
+          this.initializing = true; // Start spinner
+          axios.get('api/lists')
+            .then((response) => {
                this.expenses = response.data.lists.pmsexpenses;
                this.units = response.data.lists.units;
                this.properties = response.data.lists.pmsproperties;
-             setTimeout(() => {
-                  $("#AllPropertiesTable").DataTable();
+              setTimeout(() => {
+                $("#AllPropertiesTable").DataTable();
               }, 10);
-    
-             });
-          },
+            })
+            .catch((error) => {
+              console.error('Error fetching user list:', error);
+            })
+            .finally(() => {
+              this.initializing = false; // Stop spinner
+            });
+        }
       },
       components : {
           TheMaster,

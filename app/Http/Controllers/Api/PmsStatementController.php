@@ -27,7 +27,7 @@ class PmsStatementController extends Controller
         // Get the current date and format it for reference number
         $orgDate = now();
         $newDate = $orgDate->format('YmdHis'); // Using Carbon formatting
-        $refno = "INV" . $newDate . " " . $request->unit_number; // Proper string concatenation
+        $refno = "INV" . $newDate . " " . $request->pms_tenant_id; // Proper string concatenation
         
         // Determine the payment status based on balance
         $payStatus = $request->balance <= 0 ? 1 : 0; // Ternary operator for cleaner code
@@ -100,6 +100,8 @@ class PmsStatementController extends Controller
                     'paid' => $request->paid,
                     'balance' => $request->balance,
                     'water_bill' => $request->water_bill,
+                    'prev_arrears' => $request->prev_arrears,
+                    'overpayment' => $request->overpayment,
                 ]);                   
                 
 
@@ -454,7 +456,11 @@ class PmsStatementController extends Controller
 
     public function updateTenantLastMonthStatement(Request $request, $id)
     {
-        $lastMonthStatement = PmsStatement::where('pms_tenant_id', $id)->first();
+
+        $lastMonthStatement = PmsStatement::where('pms_tenant_id', $id)
+                        ->latest()
+                        ->skip(1)
+                        ->first();
 
         if($lastMonthStatement){
             $lastMonthStatement->balance = 0;
@@ -465,11 +471,12 @@ class PmsStatementController extends Controller
             return response()->json([
                 'status' => true,
                 'message' => "Last month's statement updated successfully!",
-                'lastMonthStatement' => $lastMonthStatement
+                'lastmonthstatement' => $lastMonthStatement
             ], 200);
         } else {
             return response()->json([
                 'status' => false,
+                'lastmonthstatement' => $lastMonthStatement,
                 'message' => "No last month statement found for the tenant with ID: $id",
             ], 404);
         }
@@ -627,7 +634,9 @@ class PmsStatementController extends Controller
             'status' => 0, // status for rented units
             'total' => $monthlyTotal, // You can set the default total
             'paid' => 0, // You can set the default paid amount
-            'balance' => 0, // You can set the default balance
+            'balance' => 0, // You can set the default balance,
+            'prev_arrears' => $prevArrears,
+            'overpayment' => $overPayment
         ];
 
         PmsStatement::create($data);

@@ -8,7 +8,7 @@
                   <div class="card top-selling overflow-auto">
     
                     <div class="filter">
-<!--                       <a class="icon" href="#" data-bs-toggle="dropdown"><i class="bi bi-three-dots"></i></a>
+                      <!--                       <a class="icon" href="#" data-bs-toggle="dropdown"><i class="bi bi-three-dots"></i></a>
                       <ul class="dropdown-menu dropdown-menu-end dropdown-menu-arrow">
                         <li class="dropdown-header text-start">
                           <h6>Filter</h6>
@@ -64,7 +64,17 @@
                             <th scope="col">Action</th>
                           </tr>
                         </thead>
-                        <tbody>
+                        <!-- Spinner shown while data is initializing -->
+                        <tbody v-if="initializing">
+                          <tr>
+                            <td colspan="7" class="text-center">
+                              <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">Loading...</span>
+                              </div>
+                            </td>
+                          </tr>
+                        </tbody>
+                        <tbody v-else>
                           <tr v-for="property in properties" :key="property.id">
                             <!--<th scope="row"><a href="#">
                               <img :src="getPhoto() + property.images[0].name" />
@@ -128,8 +138,10 @@
         return {
           properties: [],
           categories: [],
-          landlord: [],
-          user: []
+          landlord: '',
+          user: [],
+          initializing: true
+
         }
       },
       methods: {
@@ -145,12 +157,21 @@
                 console.log("user", this.landlord)
             })
         },
-        getLandlordProperties()
-        {
-            axios.get('/api/landlordproperty/'+this.$route.params.id).then((response) => {
+        getLandlordProperties() {
+          this.initializing = true; // Start spinner
+          axios.get('/api/landlordproperty/'+this.$route.params.id)
+            .then((response) => {
                 this.properties = response.data.landlordproperty
-                console.log("lprops", response)
+              setTimeout(() => {
+                $("#AllPropertiesTable").DataTable();
+              }, 10);
             })
+            .catch((error) => {
+              console.error('Error fetching user list:', error);
+            })
+            .finally(() => {
+              this.initializing = false; // Stop spinner
+            });
         },
         navigateTo(location){
             this.$router.push(location)

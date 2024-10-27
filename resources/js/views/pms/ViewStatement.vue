@@ -160,12 +160,6 @@
                                         </tr>
                                                                                                                        
                                         <tr>
-                                            <th scope="row">Due</th>
-                                            <td></td>
-                                            <td></td>
-                                            <td><strong>KES. {{formatNumber(total)}}</strong></td>
-                                        </tr>
-                                        <tr>
                                             <th scope="row">Paid</th>
                                             <td></td>
                                             <td></td>
@@ -177,6 +171,24 @@
                                             <td></td>
                                             <td>{{formatNumber(balance)}}</td>
                                         </tr> 
+                                        <tr v-if="overPayment">
+                                          <th scope="row">Overpayment</th>
+                                          <td></td>
+                                          <td></td>
+                                          <td><strong style="color: green;">KES. {{formatNumber(overPayment)}}</strong></td>
+                                        </tr>
+                                        <tr v-if="prevArrears">
+                                          <th scope="row">Prev. Arrears</th>
+                                          <td></td>
+                                          <td></td>
+                                          <td><strong style="color: green;">KES. {{formatNumber(prevArrears)}}</strong></td>
+                                        </tr>
+                                        <tr>
+                                            <th scope="row">Due</th>
+                                            <td></td>
+                                            <td></td>
+                                            <td><strong>KES. {{formatNumber(total)}}</strong></td>
+                                        </tr>
                                     </tbody>
                                 </table>
                                 <!-- End Default Table Example -->
@@ -256,6 +268,8 @@ export default {
             status: '',
             paid: '',
             balance: '',
+            overPayment: '',
+            prevArrears: '',
             emailCount: '',
             whatsappCount: '',
             smsCount: '',
@@ -319,6 +333,8 @@ export default {
                 this.status = this.statement.status;
                 this.paid = this.statement.paid;
                 this.balance = this.statement.balance;
+                this.overPayment = this.statement.overpayment;
+                this.prevArrears = this.statement.prev_arrears;
                 this.emailCount = this.statement.email_count;
                 this.whatsappCount = this.statement.whatsapp_count;
                 this.smsCount = this.statement.sms_count;

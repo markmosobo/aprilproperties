@@ -178,7 +178,17 @@
                                 <th scope="col">Action</th>
                               </tr>
                             </thead>
-                            <tbody>
+                            <!-- Spinner shown while data is initializing -->
+                            <tbody v-if="initializing">
+                              <tr>
+                                <td colspan="7" class="text-center">
+                                  <div class="spinner-border text-primary" role="status">
+                                    <span class="visually-hidden">Loading...</span>
+                                  </div>
+                                </td>
+                              </tr>
+                            </tbody>
+                            <tbody v-else>
                               <tr v-for="statement in statements" :key="statement.id">
                                 <td>{{ statement.tenant ? statement.tenant.first_name + ' ' + statement.tenant.last_name : 'N/A' }}</td>
                                 <td>{{ statement.property.name }}</td>
@@ -448,6 +458,7 @@
           loading: true,
           invoicing: false,
           generating: false,
+          initializing: true,
           addInvoicePermission: '',
           invoiceTenantPermission: '',
           lastmonthBalance: '',
@@ -526,40 +537,32 @@
           }
 
           try {
-
             // Proceed to create the invoice
             const response = await axios.post("/api/pmsinvoicestatement", this.form);
             console.log("samantha", response);
             await this.updateLastMonthStatement(response.data.data.pms_tenant_id);
             this.successMessage = 'Tenant invoice created!';
-            toast.fire(
-              'Success!',
-              'Invoice created!',
-              'success'
-            );
+            toast.fire('Success!', 'Invoice created!', 'success');
           } catch (error) {
             console.log(error);
-            // Handle the error appropriately
-            Swal.fire(
-              'Error!',
-              error.response?.data?.message || 'An error occurred',
-              'error'
-            );
+            Swal.fire('Error!', error.response?.data?.message || 'An error occurred', 'error');
           } finally {
-            // Hide loading spinner
             this.loading = false;
 
             // Close the modal after invoicing
             const modal = bootstrap.Modal.getInstance(document.getElementById('addInvoiceModal'));
             modal.hide();
 
-            // Reset form
+            // Reset form fields
             this.form.pms_tenant_id = '';
             this.form.rentMonth = '';
             this.form.water_bill = '';
-            this.loadLists();
+
+            // Load fresh data and ensure it completes
+            await this.loadLists();
           }
         },
+
 
         editInvoice(statement)
         {
@@ -577,16 +580,20 @@
         },
         async confirmEditInvoice() {
           if (this.selectedStatement && this.selectedStatement.id) {
-            // Implement your logic to invoice the tenant here
+            // Implement logic to edit the invoice
             console.log("Editing invoice with statement ID:", this.selectedStatement.id);
+            
             await this.saveEditInvoice();
 
-            // Close the modal after invoicing
+            // Close the modal after editing the invoice
             const modal = bootstrap.Modal.getInstance(document.getElementById('EditInvoiceModal'));
             modal.hide();
-            this.loadLists()
+
+            // Ensure fresh data is loaded
+            await this.loadLists();
           }
         },
+
         saveEditInvoice() {
             return new Promise((resolve, reject) => {
                 let payload; // Define payload variable outside the if-else blocks
@@ -1567,19 +1574,25 @@
               });
         },
         loadLists() {
-             axios.get('/api/lists').then((response) => {
-             this.statements = response.data.lists.allawaitinginvoicing;
-             this.tenants = response.data.lists.pmstenants;
-             this.filteredTenants = this.tenants;
-             this.expenses = response.data.lists.pmsexpenses;
-             console.log(this.statements)
-             // Calculate the total amount paid
-            this.totalAmountPaid = this.calculateTotalAmountPaid();
-             setTimeout(() => {
-                  $("#AllStatementsTable").DataTable();
+          this.initializing = true; // Start spinner
+          axios.get('api/lists')
+            .then((response) => {
+              this.statements = response.data.lists.allawaitinginvoicing;
+              this.tenants = response.data.lists.pmstenants;
+              this.filteredTenants = this.tenants;
+              this.expenses = response.data.lists.pmsexpenses;
+              // Calculate the total amount paid
+              this.totalAmountPaid = this.calculateTotalAmountPaid();
+              setTimeout(() => {
+                $("#AllStatementsTable").DataTable();
               }, 10);
-    
-             });
+            })
+            .catch((error) => {
+              console.error('Error fetching user list:', error);
+            })
+            .finally(() => {
+              this.initializing = false; // Stop spinner
+            });
         },
       calculateDueDate(rentMonth) {
           let dueDate = new Date(rentMonth);

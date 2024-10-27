@@ -45,7 +45,17 @@
                             <!--<th scope="col">Action</th>-->
                           </tr>
                         </thead>
-                        <tbody>
+                        <!-- Spinner shown while data is initializing -->
+                        <tbody v-if="initializing">
+                          <tr>
+                            <td colspan="7" class="text-center">
+                              <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">Loading...</span>
+                              </div>
+                            </td>
+                          </tr>
+                        </tbody>
+                        <tbody v-else>
                           <tr v-for="category in categories" :key="category.id">
                             <td>{{category.name}}</td>
                             <td>{{format_date(category.created_at) }}</td>
@@ -97,6 +107,8 @@
       data(){
         return {
           categories: [],
+          initializing: true
+
         }
       },
       methods: {
@@ -141,14 +153,21 @@
                 })
         },
         loadLists() {
-             axios.get('api/lists').then((response) => {
-             this.categories = response.data.lists.roles;
-             setTimeout(() => {
-                            $("#AllCategoriesTable").DataTable();
-                        }, 10);
-    
-             });
-          },
+          this.initializing = true; // Start spinner
+          axios.get('api/lists')
+            .then((response) => {
+              this.categories = response.data.lists.roles;
+              setTimeout(() => {
+                $("#AllCategoriesTable").DataTable();
+              }, 10);
+            })
+            .catch((error) => {
+              console.error('Error fetching user list:', error);
+            })
+            .finally(() => {
+              this.initializing = false; // Stop spinner
+            });
+        },
       },
       components : {
           TheMaster,
