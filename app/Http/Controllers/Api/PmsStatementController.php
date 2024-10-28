@@ -598,8 +598,8 @@ class PmsStatementController extends Controller
         $orgDate = now();
         $date = str_replace('-"', '/', $orgDate);
         $newDate = date("YmdHis", strtotime($date));
-        $prevArrears = $request->prev_arrears;
-        $overPayment = $request->overpayment;
+        $prevArrears = $request->prev_arrears ?? 0;
+        $overPayment = $request->overpayment ?? 0;
         $monthlyTotal = $tenant->unit->monthly_rent + $tenant->unit->garbage_fee + $tenant->unit->security_fee + $overPayment + $prevArrears;
         $refno = "INV" . $newDate . $tenant->id;
 
