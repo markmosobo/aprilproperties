@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\Property;
+use Illuminate\Support\Facades\DB;
 
 class SearchController extends Controller
 {
@@ -153,4 +154,46 @@ class SearchController extends Controller
         $result = json_decode($response,true);
         print_r($result);
     }
+
+    public function universalSearch(Request $request)
+    {
+        $query = $request->input('query');
+        if (!$query) {
+            return response()->json([]);
+        }
+
+        $results = [];
+        $searchables = [
+            'landlords' => ['first_name', 'last_name', 'email', 'phone_no', 'id_number', 'address', 'commission', 'fixed_commission'],
+            'pms_properties' => ['name', 'units_no'],
+            'pms_tenants' => ['first_name', 'middle_name', 'last_name', 'id_number', 'phone_number', 'email_address'],
+            'pms_expenses' => ['ref_no', 'payment_type', 'paid_to', 'amount_paid'],
+            'pms_statements' => ['ref_no', 'details', 'payment_method', 'mpesa_code', 'total', 'paid', 'balance'],
+            'pms_units' => ['unit_number', 'type', 'deposit', 'monthly_rent', 'garbage_fee'],
+            'payments' => ['bank_name', 'account_name', 'account_number', 'paybill_number', 'transfer_type'],
+            'contacts' => ['address', 'phone', 'email', 'phone_2']
+        ];
+
+        foreach ($searchables as $table => $columns) {
+            $queryBuilder = DB::table($table);
+
+            foreach ($columns as $column) {
+                $queryBuilder->orWhere($column, 'LIKE', "%{$query}%");
+            }
+
+            // Limit the number of results per table to avoid performance issues
+            $tableResults = $queryBuilder->limit(10)->get();
+            if ($tableResults->isNotEmpty()) {
+                foreach ($tableResults as $result) {
+                    $results[] = [
+                        'table' => $table,
+                        'result' => (array) $result, // Ensure the result is an array
+                    ];
+                }
+            }
+        }
+
+        return response()->json($results);
+    }
+
 }

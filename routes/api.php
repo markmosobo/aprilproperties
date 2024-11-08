@@ -306,3 +306,7 @@ Route::post('/update-permissions/{id}', [UserController::class, 'updateUserPermi
 Route::post('/generate-permissions/{id}', [UserController::class, 'generateUserPermissions']);
 Route::delete('permission/{id}', [ListController::class, 'destroy']);
 Route::post('/save-permission', [ListController::class, 'savePermission']);
+
+
+//universla search
+Route::post('/universalsearch', [SearchController::class, 'universalSearch']);

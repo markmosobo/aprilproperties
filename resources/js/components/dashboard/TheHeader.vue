@@ -12,11 +12,22 @@
       </div><!-- End Logo -->
   
       <div class="search-bar">
-<!--         <form class="search-form d-flex align-items-center" method="POST" action="#">
-          <input type="text" name="query" placeholder="Search" title="Enter search keyword">
-          <button type="submit" title="Search"><i class="bi bi-search"></i></button>
-        </form> -->
+        <form @submit.prevent="performSearch" class="search-form d-flex align-items-center">
+          <input
+            v-model="query"
+            type="text"
+            name="query"
+            placeholder="Search"
+            title="Enter search keyword"
+          />
+          <button type="submit" title="Search">
+            <i class="bi bi-search"></i>
+          </button>
+        </form>
       </div>
+
+
+
       <!-- End Search Bar -->
   
       <nav class="header-nav ms-auto">
@@ -79,6 +90,44 @@
       </nav><!-- End Icons Navigation -->
   
     </header><!-- End Header -->
+
+    <!-- Search Results Modal -->
+    <div
+      class="modal fade"
+      id="searchResultsModal"
+      tabindex="-1"
+      aria-labelledby="searchResultsModalLabel"
+      aria-hidden="true"
+    >
+      <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title" id="searchResultsModalLabel">Search Results</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+            <div v-if="searchResults.length > 0">
+              <ul>
+                <li v-for="(item, index) in searchResults" :key="index">
+                  <strong>{{ item.table }}</strong>:
+                  <ul>
+                    <li v-for="(value, key) in item.result" :key="key">
+                      <span v-if="value">{{ key }}: {{ value }}</span>
+                    </li>
+                  </ul>
+                </li>
+              </ul>
+            </div>
+            <div v-else>
+              <p>No results found for "{{ query }}".</p>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+          </div>
+        </div>
+      </div>
+    </div>
   </template>
   
   <script>
@@ -89,6 +138,8 @@ import axios from 'axios';
     data(){
       return {
         user: [],
+        query: "",
+        searchResults: [],
         // displaymessages: []
       }
     },
@@ -100,6 +151,24 @@ import axios from 'axios';
           document.body.classList.add("toggle-sidebar");
         }
       },
+      async performSearch() {
+      if (!this.query.trim()) {
+        this.searchResults = [];
+        return;
+      }
+
+      try {
+        const response = await axios.post('/api/universalsearch', { query: this.query });
+        this.searchResults = response.data || [];
+        
+        // Show the modal when results are fetched
+        const modal = new bootstrap.Modal(document.getElementById('searchResultsModal'));
+        modal.show();
+      } catch (error) {
+        console.error("Search error:", error);
+        this.searchResults = [];
+      }
+    },
       logout(){
         axios.get('api/logout').then((response) => {
           localStorage.removeItem('user');
