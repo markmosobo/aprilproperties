@@ -90,59 +90,63 @@
               </div>
             </div><!-- End Landlords Card -->
 
-            <!-- Tenants Card -->
-            <div @click="goTenants" class="col-xxl-3 col-xl-4 mb-4">
-              <div class="card info-card customers-card shadow-sm">
-                <div class="card-body">
-                  <h5 class="card-title text-secondary">Tenants <span>| All Tenants</span></h5>
-                  <div class="d-flex align-items-center">
-                    <div class="card-icon rounded-circle d-flex align-items-center justify-content-center bg-light">
-                      <i class="bi bi-person-badge" style="color: darkslategray;"></i>
-                    </div>
-                    <div class="ps-3">
-                      <h6>{{ tenantscount }}</h6>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <!-- End Tenants Card -->
+<!-- Tenants Card -->
+<div @click="goTenants" class="col-xxl-3 col-xl-4 mb-4">
+  <div class="card info-card customers-card shadow-sm">
+    <div class="card-body">
+      <h5 class="card-title text-secondary">Tenants <span>| All Tenants</span></h5>
+      <div class="d-flex align-items-center">
+        <div class="card-icon rounded-circle d-flex align-items-center justify-content-center bg-light">
+          <!-- Using bi-people for all tenants -->
+          <i class="bi bi-people" style="color: darkslategray;"></i>
+        </div>
+        <div class="ps-3">
+          <h6>{{ tenantscount }}</h6>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- End Tenants Card -->
 
-            <!-- Renting Tenants Card -->
-            <div @click="goRentingTenants" class="col-xxl-3 col-xl-4 mb-4">
-              <div class="card info-card customers-card shadow-sm">
-                <div class="card-body">
-                  <h5 class="card-title text-secondary">Renting Tenants <span>| Renting Tenants</span></h5>
-                  <div class="d-flex align-items-center">
-                    <div class="card-icon rounded-circle d-flex align-items-center justify-content-center bg-light">
-                      <i class="bi bi-person-badge" style="color: darkslategray;"></i>
-                    </div>
-                    <div class="ps-3">
-                      <h6>{{ rentingTenantscount }}</h6>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <!-- End Tenants Card -->
+<!-- Renting Tenants Card -->
+<div @click="goRentingTenants" class="col-xxl-3 col-xl-4 mb-4">
+  <div class="card info-card customers-card shadow-sm">
+    <div class="card-body">
+      <h5 class="card-title text-secondary">Renting Tenants <span>| Renting</span></h5>
+      <div class="d-flex align-items-center">
+        <div class="card-icon rounded-circle d-flex align-items-center justify-content-center bg-light">
+          <!-- Using bi-house-door for renting tenants -->
+          <i class="bi bi-house-door" style="color: darkslategray;"></i>
+        </div>
+        <div class="ps-3">
+          <h6>{{ rentingTenantscount }}</h6>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- End Renting Tenants Card -->
 
-            <!-- Vacated Tenants Card -->
-            <div @click="goVacatedTenants" class="col-xxl-3 col-xl-4 mb-4">
-              <div class="card info-card customers-card shadow-sm">
-                <div class="card-body">
-                  <h5 class="card-title text-secondary">Vacated Tenants <span>| Vacated Tenants</span></h5>
-                  <div class="d-flex align-items-center">
-                    <div class="card-icon rounded-circle d-flex align-items-center justify-content-center bg-light">
-                      <i class="bi bi-person-badge" style="color: darkslategray;"></i>
-                    </div>
-                    <div class="ps-3">
-                      <h6>{{ vacatedTenantscount }}</h6>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <!-- End Tenants Card -->
+<!-- Vacated Tenants Card -->
+<div @click="goVacatedTenants" class="col-xxl-3 col-xl-4 mb-4">
+  <div class="card info-card customers-card shadow-sm">
+    <div class="card-body">
+      <h5 class="card-title text-secondary">Vacated Tenants <span>| Vacated</span></h5>
+      <div class="d-flex align-items-center">
+        <div class="card-icon rounded-circle d-flex align-items-center justify-content-center bg-light">
+          <!-- Using bi-box-arrow-right for vacated tenants -->
+          <i class="bi bi-box-arrow-right" style="color: darkslategray;"></i>
+        </div>
+        <div class="ps-3">
+          <h6>{{ vacatedTenantscount }}</h6>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- End Vacated Tenants Card -->
+
 
           </div>
         </div><!-- End Left side columns -->

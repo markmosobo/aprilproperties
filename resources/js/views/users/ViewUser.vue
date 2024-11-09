@@ -9,7 +9,9 @@
               <!-- <img :src="getPhoto() + user.image" class="rounded-circle" alt="Profile" /> -->
 
               <h2>{{user.first_name}} {{user.last_name}}</h2>
-              <h3>{{user.role}}</h3>
+              <h3 v-if="user.role_id == '1'">Administrator</h3>
+              <h3 v-if="user.role_id == '2'">Agent</h3>
+              <p>since <strong>{{format_date(user.created_at)}}</strong></p>
 <!--               <div class="social-links mt-2">
                 <a href="#" class="twitter"><i class="bi bi-twitter"></i></a>
                 <a href="#" class="facebook"><i class="bi bi-facebook"></i></a>
@@ -61,10 +63,16 @@
                     <div class="col-lg-9 col-md-8">{{user.email}}</div>
                   </div>
 
-                  <div class="row">
-                    <!-- <div class="col-lg-3 col-md-4 label">Role</div> -->
-                    <div class="col-lg-9 col-md-8"></div>
+                  <div v-if="user.phone" class="row">
+                    <div class="col-lg-3 col-md-4 label">Phone</div>
+                    <div class="col-lg-9 col-md-8">{{user.phone}}</div>
                   </div>
+
+<!--                   <div class="row">
+                    <div class="col-lg-3 col-md-4 label">Role</div>
+                    <div v-if="user.role_id == 1" class="col-lg-9 col-md-8">Administrator</div>
+                    <div v-if="user.role_id == 2" class="col-lg-9 col-md-8">Agent</div>
+                  </div> -->
 <!-- 
                   <h5 class="card-title">Description</h5>
                   <p class="small fst-italic">{{product.description}}</p> -->
@@ -94,7 +102,7 @@
  <script>
  import TheMaster from "@/components/dashboard/TheMaster.vue";
 import axios from 'axios';
-// import moment from 'moment';
+import moment from 'moment';
 
 export default {
     data() {
@@ -108,13 +116,13 @@ export default {
     },
     methods: 
     {
-        getUser()
-        {
-            axios.get('/api/user/'+this.$route.params.id).then((response) => {
-                this.user = response.data.user
-                console.log("user", this.user)
-            })
-        },
+      getUser()
+      {
+          axios.get('/api/user/'+this.$route.params.id).then((response) => {
+              this.user = response.data.user
+              console.log("user", this.user)
+          })
+      },
       goToUsers()
       {
         this.$router.push('/all-users')
@@ -123,6 +131,10 @@ export default {
       {
         return "/storage/users/";
       },
+      format_date(date)
+      {
+        return moment(date).format("MMM D YYYY");
+      }
     },
     mounted()
     {
