@@ -56,9 +56,17 @@
                                 <i class="ri-add-line"></i>
                               </button>
                               <div class="dropdown-menu" aria-labelledby="btnGroupDrop1">
-                                     <a @click="navigateTo('/managedproperties' )" class="dropdown-item" href="#"><i class="ri-building-fill mr-2"></i>Properties</a>                                     
-                                    <a @click="navigateTo('/pmslandlords' )" class="dropdown-item" href="#"><i class="ri-user-fill mr-2"></i>Landlords</a>
-                                    <a @click="navigateTo('/pmstenants' )" class="dropdown-item" href="#"><i class="ri-user-fill mr-2"></i>Tenants</a>
+                                    <a @click="navigateTo('/managedproperties' )" class="dropdown-item" href="#"><i class="ri-building-fill mr-2"></i>Properties</a>                                     
+                                    <a @click="navigateTo('/pmslandlords' )" class="dropdown-item" href="#"><i class="ri-group-fill mr-2"></i>Landlords</a>
+                                    <a @click="navigateTo('/pmstenants')" class="dropdown-item" href="#">
+                                      <i class="ri-group-fill mr-2"></i>All Tenants
+                                    </a>
+                                    <a @click="navigateTo('/pmsrentingtenants')" class="dropdown-item" href="#">
+                                      <i class="ri-home-2-fill mr-2"></i>Renting Tenants
+                                    </a>
+                                    <a @click="navigateTo('/pmsvacatedtenants')" class="dropdown-item" href="#">
+                                      <i class="ri-door-open-fill mr-2"></i>Vacated Tenants
+                                    </a>
                                 </div>
                               </div>
                             </div>

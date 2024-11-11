@@ -6,10 +6,10 @@
           <div class="row">
 
             <!-- Properties Card -->
-            <div @click="goProperties" class="col-xxl-3 col-md-4 mb-4">
+            <div @click="goProperties" class="col-xxl-2 col-md-3 col-sm-4 mb-3">
               <div class="card info-card sales-card shadow-sm">
                 <div class="card-body">
-                  <h5 class="card-title text-success">All Properties <span>| All Time</span></h5>
+                  <h5 class="card-title text-success">Properties</h5>
                   <div class="d-flex align-items-center">
                     <div class="card-icon rounded-circle d-flex align-items-center justify-content-center bg-light">
                       <span style="color: darkgreen;"><i class="bi bi-building"></i></span>
@@ -23,10 +23,10 @@
             </div><!-- End Properties Card -->
 
             <!-- Rented Units Card -->
-            <div @click="goRentedUnits" class="col-xxl-3 col-md-4 mb-4">
+            <div @click="goRentedUnits" class="col-xxl-2 col-md-3 col-sm-4 mb-3">
               <div class="card info-card revenue-card shadow-sm">
                 <div class="card-body">
-                  <h5 class="card-title text-warning">Rented Units <span>| All Time</span></h5>
+                  <h5 class="card-title text-warning">Rented Units</h5>
                   <div class="d-flex align-items-center">
                     <div class="card-icon rounded-circle d-flex align-items-center justify-content-center bg-light">
                       <i class="bi bi-house-door" style="color: orange;"></i>
@@ -40,13 +40,13 @@
             </div><!-- End Rented Units Card -->
 
             <!-- Vacant Units Card -->
-            <div @click="goVacantUnits" class="col-xxl-3 col-md-4 mb-4">
+            <div @click="goVacantUnits" class="col-xxl-2 col-md-3 col-sm-4 mb-3">
               <div class="card info-card revenue-card shadow-sm">
                 <div class="card-body">
-                  <h5 class="card-title text-danger">Vacant Units <span>| All Time</span></h5>
+                  <h5 class="card-title text-danger">Vacated Units</h5>
                   <div class="d-flex align-items-center">
                     <div class="card-icon rounded-circle d-flex align-items-center justify-content-center bg-light">
-                      <i class="bi bi-house" style="color: red;"></i>
+                    <i class="bi bi-box-arrow-right" style="color: darkslategray;"></i>
                     </div>
                     <div class="ps-3">
                       <h6>{{ pmsvacantpropertycount }}</h6>
@@ -57,10 +57,10 @@
             </div><!-- End Vacant Units Card -->
 
             <!-- Users Card -->
-            <div @click="goUsers" class="col-xxl-3 col-xl-4 mb-4">
+            <div @click="goUsers" class="col-xxl-2 col-md-3 col-sm-4 mb-3">
               <div class="card info-card customers-card shadow-sm">
                 <div class="card-body">
-                  <h5 class="card-title text-primary">Users <span>| All System Users</span></h5>
+                  <h5 class="card-title text-primary">System Users</h5>
                   <div class="d-flex align-items-center">
                     <div class="card-icon rounded-circle d-flex align-items-center justify-content-center bg-light">
                       <i class="bi bi-people" style="color: blue;"></i>
@@ -74,10 +74,10 @@
             </div><!-- End Users Card -->
 
             <!-- Landlords Card -->
-            <div @click="goLandlords" class="col-xxl-3 col-xl-4 mb-4">
+            <div @click="goLandlords" class="col-xxl-2 col-md-3 col-sm-4 mb-3">
               <div class="card info-card customers-card shadow-sm">
                 <div class="card-body">
-                  <h5 class="card-title text-info">Landlords <span>| All Landlords</span></h5>
+                  <h5 class="card-title text-info">Landlords</h5>
                   <div class="d-flex align-items-center">
                     <div class="card-icon rounded-circle d-flex align-items-center justify-content-center bg-light">
                       <i class="bi bi-person-lines-fill" style="color: teal;"></i>
@@ -90,66 +90,143 @@
               </div>
             </div><!-- End Landlords Card -->
 
-<!-- Tenants Card -->
-<div @click="goTenants" class="col-xxl-3 col-xl-4 mb-4">
-  <div class="card info-card customers-card shadow-sm">
-    <div class="card-body">
-      <h5 class="card-title text-secondary">Tenants <span>| All Tenants</span></h5>
-      <div class="d-flex align-items-center">
-        <div class="card-icon rounded-circle d-flex align-items-center justify-content-center bg-light">
-          <!-- Using bi-people for all tenants -->
-          <i class="bi bi-people" style="color: darkslategray;"></i>
-        </div>
-        <div class="ps-3">
-          <h6>{{ tenantscount }}</h6>
-        </div>
-      </div>
-    </div>
-  </div>
-</div>
-<!-- End Tenants Card -->
+          <!-- Tenants Card -->
+          <div @click="goTenants" class="col-xxl-2 col-md-3 col-sm-4 mb-3">
+            <div class="card info-card customers-card shadow-sm">
+              <div class="card-body">
+                <h5 class="card-title text-secondary">Tenants</h5>
+                <div class="d-flex align-items-center">
+                  <div class="card-icon rounded-circle d-flex align-items-center justify-content-center bg-light">
+                    <!-- Using bi-people for all tenants -->
+                    <i class="bi bi-people" style="color: darkslategray;"></i>
+                  </div>
+                  <div class="ps-3">
+                    <h6>{{ tenantscount }}</h6>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <!-- End Tenants Card -->
 
-<!-- Renting Tenants Card -->
-<div @click="goRentingTenants" class="col-xxl-3 col-xl-4 mb-4">
-  <div class="card info-card customers-card shadow-sm">
-    <div class="card-body">
-      <h5 class="card-title text-secondary">Renting Tenants <span>| Renting</span></h5>
-      <div class="d-flex align-items-center">
-        <div class="card-icon rounded-circle d-flex align-items-center justify-content-center bg-light">
-          <!-- Using bi-house-door for renting tenants -->
-          <i class="bi bi-house-door" style="color: darkslategray;"></i>
-        </div>
-        <div class="ps-3">
-          <h6>{{ rentingTenantscount }}</h6>
-        </div>
-      </div>
-    </div>
-  </div>
-</div>
-<!-- End Renting Tenants Card -->
+          <!-- Reports -->
+            <div class="col-8">
+              <div class="card">
 
-<!-- Vacated Tenants Card -->
-<div @click="goVacatedTenants" class="col-xxl-3 col-xl-4 mb-4">
-  <div class="card info-card customers-card shadow-sm">
-    <div class="card-body">
-      <h5 class="card-title text-secondary">Vacated Tenants <span>| Vacated</span></h5>
-      <div class="d-flex align-items-center">
-        <div class="card-icon rounded-circle d-flex align-items-center justify-content-center bg-light">
-          <!-- Using bi-box-arrow-right for vacated tenants -->
-          <i class="bi bi-box-arrow-right" style="color: darkslategray;"></i>
-        </div>
-        <div class="ps-3">
-          <h6>{{ vacatedTenantscount }}</h6>
-        </div>
-      </div>
-    </div>
-  </div>
-</div>
-<!-- End Vacated Tenants Card -->
+                <div class="filter">
+                  <a class="icon" href="#" data-bs-toggle="dropdown"><i class="bi bi-three-dots"></i></a>
+                  <ul class="dropdown-menu dropdown-menu-end dropdown-menu-arrow">
+                    <li class="dropdown-header text-start">
+                      <h6>Filter</h6>
+                    </li>
 
+                    <li><a class="dropdown-item" href="#">This Year</a></li>
+                    <li><a class="dropdown-item" href="#">Last Year</a></li>
+                    <li><a class="dropdown-item" href="#">All Time</a></li>
+                  </ul>
+                </div>
+
+                <div class="card-body">
+                  <h5 class="card-title">Reports <span> | This Year ({{currentYear}})</span></h5>
+
+                  <!-- Line Chart -->
+                  <div>
+                    <!-- Line Chart -->
+                    <LineChart
+                      :chartData="lineChartData"
+                      :chartOptions="lineChartOptions"
+                    />
+
+                  </div>
+
+                </div>
+
+              </div>
+            </div>
+
+            <!-- Right side columns -->
+        <div class="col-lg-4">
+          <!-- Recent Activity -->
+          <div class="card">
+            <div class="filter">
+              <a class="icon" href="#" data-bs-toggle="dropdown"><i class="bi bi-three-dots"></i></a>
+              <ul class="dropdown-menu dropdown-menu-end dropdown-menu-arrow">
+                <li class="dropdown-header text-start">
+                  <h6>Filter</h6>
+                </li>
+
+                <li><a class="dropdown-item" href="#">Today</a></li>
+                <li><a class="dropdown-item" href="#">This Month</a></li>
+                <li><a class="dropdown-item" href="#">This Year</a></li>
+              </ul>
+            </div>
+
+            <div class="card-body">
+              <h5 class="card-title">Recent Activity <span>| User Monitoring</span></h5>
+
+              <div class="activity">
+
+                <div class="activity-item d-flex">
+                  <div class="activite-label">32 min</div>
+                  <i class='bi bi-circle-fill activity-badge text-success align-self-start'></i>
+                  <div class="activity-content">
+                    Quia quae rerum <a href="#" class="fw-bold text-dark">explicabo officiis</a> beatae
+                  </div>
+                </div><!-- End activity item-->
+
+                <div class="activity-item d-flex">
+                  <div class="activite-label">56 min</div>
+                  <i class='bi bi-circle-fill activity-badge text-danger align-self-start'></i>
+                  <div class="activity-content">
+                    Voluptatem blanditiis blanditiis eveniet
+                  </div>
+                </div><!-- End activity item-->
+
+                <div class="activity-item d-flex">
+                  <div class="activite-label">2 hrs</div>
+                  <i class='bi bi-circle-fill activity-badge text-primary align-self-start'></i>
+                  <div class="activity-content">
+                    Voluptates corrupti molestias voluptatem
+                  </div>
+                </div><!-- End activity item-->
+
+                <div class="activity-item d-flex">
+                  <div class="activite-label">1 day</div>
+                  <i class='bi bi-circle-fill activity-badge text-info align-self-start'></i>
+                  <div class="activity-content">
+                    Tempore autem saepe <a href="#" class="fw-bold text-dark">occaecati voluptatem</a> tempore
+                  </div>
+                </div><!-- End activity item-->
+
+                <div class="activity-item d-flex">
+                  <div class="activite-label">2 days</div>
+                  <i class='bi bi-circle-fill activity-badge text-warning align-self-start'></i>
+                  <div class="activity-content">
+                    Est sit eum reiciendis exercitationem
+                  </div>
+                </div><!-- End activity item-->
+
+                <div class="activity-item d-flex">
+                  <div class="activite-label">4 weeks</div>
+                  <i class='bi bi-circle-fill activity-badge text-muted align-self-start'></i>
+                  <div class="activity-content">
+                    Dicta dolorem harum nulla eius. Ut quidem quidem sit quas
+                  </div>
+                </div><!-- End activity item-->
+
+              </div>
+
+            </div>
+          </div>
+          <!-- End Recent Activity -->
+
+        </div>
 
           </div>
         </div><!-- End Left side columns -->
+
+        
+
       </div>
     </section>
 
@@ -159,10 +236,10 @@
           <div class="row">
 
             <!-- Awaiting Invoicing Card -->
-            <div @click="goAwaitingInvoicing" class="col-xxl-3 col-md-4 mb-4">
+            <div @click="goAwaitingInvoicing" class="col-xxl-2 col-md-3 col-sm-4 mb-3">
               <div class="card info-card sales-card shadow-sm">
                 <div class="card-body">
-                  <h5 class="card-title text-success">Awaiting Invoicing <span>| All Time</span></h5>
+                  <h5 class="card-title text-success">Awaiting Invoicing</h5>
                   <div class="d-flex align-items-center">
                     <div class="card-icon rounded-circle d-flex align-items-center justify-content-center bg-light">
                       <span style="color: darkgreen;"><i class="bi bi-file-earmark-text" style="color: darkgreen;"></i></span>
@@ -177,10 +254,10 @@
             <!-- End Awaiting Invoicing Card -->
 
             <!-- Awaiting Settling Card -->
-            <div @click="goAwaitingSettling" class="col-xxl-3 col-md-4 mb-4">
+            <div @click="goAwaitingSettling" class="col-xxl-2 col-md-3 col-sm-4 mb-3">
               <div class="card info-card revenue-card shadow-sm">
                 <div class="card-body">
-                  <h5 class="card-title text-warning" style="color: darkorange;">Awaiting Settling <span>| All Time</span></h5>
+                  <h5 class="card-title text-warning" style="color: darkorange;">Awaiting Settling</h5>
                   <div class="d-flex align-items-center">
                     <div class="card-icon rounded-circle d-flex align-items-center justify-content-center bg-light">
                       <i class="bi bi-clipboard" style="color: darkorange;"></i>
@@ -196,10 +273,10 @@
             <!-- End Awaiting Settling Card -->
 
             <!-- Settled Invoices Card -->
-            <div @click="goSettledInvoices" class="col-xxl-3 col-md-4 mb-4">
+            <div @click="goSettledInvoices" class="col-xxl-2 col-md-3 col-sm-4 mb-3">
               <div class="card info-card revenue-card shadow-sm">
                 <div class="card-body">
-                  <h5 class="card-title text-danger">Settled Invoices <span>| All Time</span></h5>
+                  <h5 class="card-title text-danger">Settled Invoices</h5>
                   <div class="d-flex align-items-center">
                     <div class="card-icon rounded-circle d-flex align-items-center justify-content-center bg-light">
                       <i class="bi bi-file-earmark-check" style="color: red;"></i>
@@ -214,10 +291,10 @@
             <!-- End Settled Invoices Card -->
 
             <!-- All Properties Card -->
-            <div @click="goProperties" class="col-xxl-3 col-md-4 mb-4">
+            <div @click="goProperties" class="col-xxl-2 col-md-3 col-sm-4 mb-3">
               <div class="card info-card sales-card shadow-sm">
                 <div class="card-body">
-                  <h5 class="card-title text-success">All Properties <span>| All Time</span></h5>
+                  <h5 class="card-title text-success">Managed Properties</h5>
                   <div class="d-flex align-items-center">
                     <div class="card-icon rounded-circle d-flex align-items-center justify-content-center bg-light">
                       <span style="color: darkgreen;"><i class="bi bi-building"></i></span>
@@ -231,10 +308,10 @@
             </div><!-- End All Properties Card -->
 
             <!-- Rented Units Card -->
-            <div @click="goRentedUnits" class="col-xxl-3 col-md-4 mb-4">
+            <div @click="goRentedUnits" class="col-xxl-2 col-md-3 col-sm-4 mb-3">
               <div class="card info-card revenue-card shadow-sm">
                 <div class="card-body">
-                  <h5 class="card-title text-warning">Rented Units <span>| All Time</span></h5>
+                  <h5 class="card-title text-warning">Currently Rented Units</h5>
                   <div class="d-flex align-items-center">
                     <div class="card-icon rounded-circle d-flex align-items-center justify-content-center bg-light">
                       <i class="bi bi-house-door" style="color: orange;"></i>
@@ -248,10 +325,10 @@
             </div><!-- End Rented Units Card -->
 
             <!-- Vacant Units Card -->
-            <div @click="goVacantUnits" class="col-xxl-3 col-md-4 mb-4">
+            <div @click="goVacantUnits" class="col-xxl-2 col-md-3 col-sm-4 mb-3">
               <div class="card info-card revenue-card shadow-sm">
                 <div class="card-body">
-                  <h5 class="card-title text-danger">Vacant Units <span>| All Time</span></h5>
+                  <h5 class="card-title text-danger">Currently Vacant Units</h5>
                   <div class="d-flex align-items-center">
                     <div class="card-icon rounded-circle d-flex align-items-center justify-content-center bg-light">
                       <i class="bi bi-house" style="color: red;"></i>
@@ -279,7 +356,8 @@
                   </div>
                 </div>
               </div>
-            </div><!-- End Landlords Card -->
+            </div>
+            <!-- End Landlords Card -->
 
             <!-- Tenants Card -->
             <div @click="goTenants" class="col-xxl-3 col-md-4 mb-4">
@@ -296,7 +374,8 @@
                   </div>
                 </div>
               </div>
-            </div><!-- End Tenants Card -->
+            </div>
+            <!-- End Tenants Card -->
 
           </div>
         </div><!-- End Left side columns -->
@@ -319,13 +398,17 @@ const toast = Swal.mixin({
 
 window.toast = toast;
 
+import LineChart from '@/components/LineChart.vue';
+
 export default {
   name: 'Home',
   components: {
     TheMaster,
+    LineChart
   },
   data() {
     return {
+      currentYear: '',
       user: {},
       properties: [],
       openproperties: [],
@@ -342,6 +425,34 @@ export default {
       awaitingInvoicingCount: 0, // New data property for awaiting invoicing
       awaitingSettlingCount: 0, // New data property for awaiting settling
       settledInvoicesCount: 0, // New data property for settled invoices
+
+      lineChartData: {
+        labels: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'October', 'November', 'December'],
+        datasets: [
+          {
+            label: 'Revenue (KES)',
+            data: [1200, 1900, 3000, 5000, 2500, 4000, 1200, 1900, 3000, 5000, 2500, 4000],
+            borderColor: 'rgba(75, 192, 192, 1)',
+            backgroundColor: 'rgba(75, 192, 192, 0.2)',
+            tension: 0.4,
+          },
+          {
+            label: 'Expenses (KES)',
+            data: [1000, 1500, 2000, 3500, 1500, 3000, 1000, 1500, 2000, 3500, 1500, 3000],
+            borderColor: 'rgba(255, 99, 132, 1)',
+            backgroundColor: 'rgba(255, 99, 132, 0.2)',
+            tension: 0.4,
+          },
+        ],
+      },
+      lineChartOptions: {
+        responsive: true,
+        plugins: {
+          legend: {
+            position: 'top',
+          },
+        },
+      },
     };
   },
   methods: {
@@ -392,6 +503,10 @@ export default {
     {
       this.$router.push('/vacantunits')
     },
+    getCurrentYear()
+    {
+      this.currentYear = new Date().getFullYear();
+    },
     loadLists() {
       axios.get('api/lists').then(response => {
         const data = response.data.lists;
@@ -410,12 +525,18 @@ export default {
         this.awaitingInvoicingCount = data.allawaitinginvoicing.length; // Fetch new data
         this.awaitingSettlingCount = data.invoicestosettle.length; // Fetch new data
         this.settledInvoicesCount = data.settledinvoices.length; // Fetch new data
+
+        this.lineChartData.labels = data.revenueMonths; // Array of months
+        this.lineChartData.datasets[0].data = data.monthlyRevenue; // Array of revenue data
+        this.lineChartData.datasets[1].data = data.monthlyExpenses; // Array of expenses data
+
       });
     }
   },
   mounted() {
     this.user = JSON.parse(localStorage.getItem('user')) || {};
     this.loadLists();
+    this.getCurrentYear();
   }
 };
 </script>
