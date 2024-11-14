@@ -614,6 +614,17 @@
                               'Invoice updated!',
                               'success'
                           );
+
+                         // Register activity after property edit
+                          const activityPayload = {
+                            description: `${this.current_user} updated invoice ID ${this.selectedStatement.id}`,
+                            user_id: this.current_user_id,
+                          };
+
+                          axios.post('api/activity', activityPayload).then((response) => {
+                            console.log(response)
+                          })
+
                         resolve(); // Resolve the promise when settleTenant completes successfully
                     })
                     .catch(error => {
@@ -640,6 +651,17 @@
               'Invoice has been deleted.',
               'success'
             )
+
+            // Register activity after invoice deletion
+            const payload = {
+              description: `${this.current_user} deleted invoice ID ${id}`,
+              user_id: this.current_user_id,
+            };
+
+            axios.post('api/activity', payload).then((response) => {
+              console.log(response)
+            })
+
             this.loadLists();
             }).catch(() => {
               Swal.fire(
@@ -735,6 +757,17 @@
                   'Tenant invoiced!',
                   'success'
                 );
+
+                // Register activity after property deletion
+                  const payload = {
+                    description: `${this.current_user} added water bill to invoice ID ${this.selectedStatement.id}`,
+                    user_id: this.current_user_id,
+                  };
+
+                  axios.post('api/activity', payload).then((response) => {
+                    console.log(response)
+                  })
+
               })
               .catch(error => {
                 console.error(error);
@@ -1578,6 +1611,17 @@
           axios.get('api/lists')
             .then((response) => {
               this.statements = response.data.lists.allawaitinginvoicing;
+
+              // Register activity after invoices retrieval
+              const payload = {
+                description: `${this.current_user} visited awaiting invoicing page`,
+                user_id: this.current_user_id,
+              };
+
+              axios.post('api/activity', payload).then((response) => {
+                console.log(response)
+              })
+
               this.tenants = response.data.lists.pmstenants;
               this.filteredTenants = this.tenants;
               this.expenses = response.data.lists.pmsexpenses;
@@ -1656,6 +1700,9 @@
         this.getUserPermissions(this.userId);
         this.currentMonth = this.getCurrentMonth();
         this.loadLogo();
+        this.currentUser = JSON.parse(localStorage.getItem('user')) || {};
+        this.current_user_id = this.currentUser.id;
+        this.current_user = this.currentUser.first_name + " " + this.currentUser.last_name;
 
       }
     }

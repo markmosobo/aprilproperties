@@ -100,8 +100,8 @@ class PmsStatementController extends Controller
                     'paid' => $request->paid,
                     'balance' => $request->balance,
                     'water_bill' => $request->water_bill,
-                    'prev_arrears' => $request->prev_arrears,
-                    'overpayment' => $request->overpayment,
+                    'prev_arrears' => $request->prev_arrears || 0,
+                    'overpayment' => $request->overpayment || 0,
                 ]);                   
                 
 

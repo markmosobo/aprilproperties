@@ -172,6 +172,7 @@
  import TheMaster from "@/components/dashboard/TheMaster.vue";
 import axios from 'axios';
 import moment from 'moment';
+import Swal from 'sweetalert2';
 
 export default {
     data() {
@@ -189,6 +190,18 @@ export default {
         {
             axios.get('/api/pmstenant/'+this.$route.params.id).then((response) => {
                 this.user = response.data.tenant
+                this.userId = this.user.id
+
+                // Register activity after property retrieval
+                const payload = {
+                  description: `${this.current_user} viewed tenant ID ${this.userId}`,
+                  user_id: this.current_user_id,
+                };
+
+                axios.post('/api/activity', payload).then((response) => {
+                  console.log(response)
+                })
+
                 console.log("user", this.user)
             })
         },
@@ -202,14 +215,24 @@ export default {
                   'Tenant updated!',
                   'success'
                )
+
+               // Register activity after property edit
+                const payload = {
+                  description: `${this.current_user} updated tenant ID ${this.$route.params.id}`,
+                  user_id: this.current_user_id,
+                };
+
+                axios.post('/api/activity', payload).then((response) => {
+                  console.log(response)
+                })
             })
             .catch(function (error) {
                console.log(error);
-               Swal.fire(
-                  'error!',
-                  error,
-                  'error'
-               )
+               // Swal.fire(
+               //    'error!',
+               //     error,
+               //    'error'
+               // )
             });
         },
         format_date(value){
@@ -228,6 +251,9 @@ export default {
     },
     mounted()
     {
+        this.currentUser = JSON.parse(localStorage.getItem('user')) || {};
+        this.current_user_id = this.currentUser.id;
+        this.current_user = this.currentUser.first_name + " " + this.currentUser.last_name;
         this.getUser();
     }
 

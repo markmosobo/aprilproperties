@@ -314,6 +314,16 @@
                 'Landlord details updated!',
                 'success'
              )
+
+             // Register activity after landlord edit
+              const payload = {
+                description: `${this.current_user} added payment method ID ${this.$route.params.id}`,
+                user_id: this.current_user_id,
+              };
+
+              axios.post('api/activity', payload).then((response) => {
+                console.log(response)
+              })
           })
           .catch(function (error) {
              console.log(error);
@@ -329,6 +339,10 @@
     },
     mounted() {
       this.getLandlord();
+      this.currentUser = JSON.parse(localStorage.getItem('user')) || {};
+      this.current_user_id = this.currentUser.id;
+      this.current_user = this.currentUser.first_name + " " + this.currentUser.last_name;
+      console.log(this.current_user)
     }
  
  }

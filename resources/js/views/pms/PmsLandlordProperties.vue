@@ -153,6 +153,7 @@
         {
             axios.get('/api/landlord/'+this.$route.params.id).then((response) => {
                 this.landlord = response.data.landlord
+                this.landlordId = response.data.landlord.id
                 this.landlord = this.landlord.first_name + " " + this.landlord.last_name;
                 console.log("user", this.landlord)
             })
@@ -162,6 +163,17 @@
           axios.get('/api/landlordproperty/'+this.$route.params.id)
             .then((response) => {
                 this.properties = response.data.landlordproperty
+
+                // Register activity after properties viewing
+                  // const payload = {
+                  //   description: `${this.current_user} viewed properties of landlord ID ${this.landlordId}`,
+                  //   user_id: this.current_user_id,
+                  // };
+
+                  // axios.post('api/activity', payload).then((response) => {
+                  //   console.log(response)
+                  // })
+
               setTimeout(() => {
                 $("#AllPropertiesTable").DataTable();
               }, 10);
@@ -243,6 +255,18 @@
                     'Property has been deleted.',
                     'success'
                   )
+
+                  // Register activity after property deletion
+                  const payload = {
+                    description: `${this.current_user} deleted property ID ${id}`,
+                    user_id: this.current_user_id,
+                  };
+
+                  axios.post('api/activity', payload).then((response) => {
+                    console.log(response)
+                  })
+
+
                   this.loadLists();
                   }).catch(() => {
                     Swal.fire(
@@ -266,6 +290,9 @@
         this.getLandlord();
         this.user = localStorage.getItem('user');
         this.user = JSON.parse(this.user);
+        this.currentUser = JSON.parse(localStorage.getItem('user')) || {};
+        this.current_user_id = this.currentUser.id;
+        this.current_user = this.currentUser.first_name + " " + this.currentUser.last_name;
 
       }
     }

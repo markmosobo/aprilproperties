@@ -652,6 +652,17 @@
         getTenantStatements() {
              axios.get('/api/pmstenantinvoices/'+this.$route.params.id).then((response) => {
              this.statements = response.data.pmsalltenantinvoices;
+
+             // Register activity after invoices retrieval
+              const payload = {
+                description: `${this.current_user} viewed invoices for tenant ID ${this.$route.params.id}`,
+                user_id: this.current_user_id,
+              };
+
+              axios.post('/api/activity', payload).then((response) => {
+                console.log(response)
+              })
+
              if(this.totalDue == this.totalPaid) {
                this.paymentMethod = 'SETTLED'; 
              } 
@@ -1700,6 +1711,9 @@
         setInterval(this.updateTime, 1000); // Update the time every second
         this.currentMonth = this.getCurrentMonth(); // Set the initial date
         this.currentYear = new Date().getFullYear();
+        this.currentUser = JSON.parse(localStorage.getItem('user')) || {};
+        this.current_user_id = this.currentUser.id;
+        this.current_user = this.currentUser.first_name + " " + this.currentUser.last_name;
 
       },
       computed: {

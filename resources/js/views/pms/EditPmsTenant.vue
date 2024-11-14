@@ -267,6 +267,17 @@
                 'Tenant updated!',
                 'success'
              )
+
+             // Register activity after property edit
+             const payload = {
+               description: `${this.current_user} updated tenant ID ${this.$route.params.id}`,
+               user_id: this.current_user_id,
+             };
+
+             axios.post('/api/activity', payload).then((response) => {
+               console.log(response)
+             })
+
           })
           .catch(function (error) {
              console.log(error);
@@ -281,6 +292,9 @@
  
     },
     mounted() {
+      this.currentUser = JSON.parse(localStorage.getItem('user')) || {};
+      this.current_user_id = this.currentUser.id;
+      this.current_user = this.currentUser.first_name + " " + this.currentUser.last_name;
       this.getTenant()
       this.loadLists()
     }

@@ -23,6 +23,7 @@ class PmsExpenseController extends Controller
             'paid_to' => $request->paid_to,
             'checked_by' => $request->checked_by,
             'ref_no' => $refno,
+            'rent_month' => $request->rentMonth,
         ]);
         return response()->json([
             'status' => true,

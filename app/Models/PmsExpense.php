@@ -19,6 +19,7 @@ class PmsExpense extends Model
         'paid_to',
         'checked_by',
         'ref_no',
+        'rent_month'
     ]; 
 
     public function user()

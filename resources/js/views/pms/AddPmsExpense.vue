@@ -27,7 +27,7 @@
                    </div>  
                    <div class="col-sm-6">
                       <label for="validationCustom04" class="form-label"
-                      >Unit*</label
+                      >Unit (optional)</label
                       >
                       <div class="col-sm-10">
                          <select :disabled="!form.pms_property_id" name="unit" v-model="form.pms_unit_id" class="form-select" id="">
@@ -84,6 +84,16 @@
                 </div>
                 <div class="row mb-3"></div>
                 <div class="form-group row">
+
+                   <div class="col-sm-6">
+                      <label for="inputPassword" class="form-label">Rent Month*</label>
+                      <div class="col-sm-10">
+                        <select v-model="form.rentMonth" class="form-control">
+                         <option v-for="month in months" :key="month" :value="month">{{ month }}</option>
+                       </select>
+                        <div class="invalid-feedback">Please enter title!</div>
+                      </div>
+                   </div>
 
                    <div class="col-sm-6">
                       <label for="inputPassword" class="form-label">Remarks*</label>
@@ -163,6 +173,7 @@
           roles: [],
           propunits: [],
           properties: [],
+          months: [],
           user: []
        }   
     },
@@ -176,7 +187,23 @@
          } catch (error) {
            console.error(error);
          }
-       },       
+       }, 
+       generateMonthsArray() {
+          const date = new Date();
+          const currentYear = date.getFullYear();
+          const monthsArray = [];
+
+          const monthNames = [
+            "January", "February", "March", "April", "May", "June",
+            "July", "August", "September", "October", "November", "December"
+          ];
+
+          for (let i = 0; i < 12; i++) {
+            monthsArray.push(`${monthNames[i]} ${currentYear}`);
+          }
+
+          return monthsArray;
+        },      
        loadLists() {
           axios.get('api/lists').then((response) => {
           this.units = response.data.lists.units;
@@ -197,18 +224,22 @@
           })
           .catch(function (error) {
              console.log(error);
-             // Swal.fire(
-             //    'error!',
-             //    // phone_error + id_error + pass_number,
-             //    'error'
-             // )
+             Swal.fire(
+                'error!',
+                response.message,
+                'error'
+             )
           });
           this.$router.push('/pmsexpenses')
        }
  
     },
     mounted() {
-      this.loadLists()
+      this.loadLists();
+     this.months = this.generateMonthsArray();
+     this.currentUser = JSON.parse(localStorage.getItem('user')) || {};
+     this.current_user_id = this.currentUser.id;
+     this.current_user = this.currentUser.first_name + " " + this.currentUser.last_name;
       this.user = JSON.parse(localStorage.getItem('user'));
       this.form.checked_by = this.user.id
       console.log(this.user.id)      

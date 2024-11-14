@@ -184,6 +184,17 @@
               'Tenant has been vacated',
               'success'
             ); 
+
+            // Register activity after tenant vacates
+            const payload = {
+              description: `${this.current_user} vacated tenant ID ${id}`,
+              user_id: this.current_user_id,
+            };
+
+            axios.post('api/activity', payload).then((response) => {
+              console.log(response)
+            })
+
             this.loadLists();                    
           }).catch(() => {
               console.log('error')
@@ -219,6 +230,17 @@
                     'Tenant has been deleted.',
                     'success'
                   )
+
+                  // Register activity after tenant deletion
+                  const payload = {
+                    description: `${this.current_user} deleted tenant ID ${id}`,
+                    user_id: this.current_user_id,
+                  };
+
+                  axios.post('api/activity', payload).then((response) => {
+                    console.log(response)
+                  })
+
                   this.loadLists();
                   }).catch(() => {
                     Swal.fire(
@@ -331,6 +353,9 @@
         this.user = JSON.parse(this.user);
         this.userId = this.user.id;
         this.getUserPermissions(this.userId);
+        this.currentUser = JSON.parse(localStorage.getItem('user')) || {};
+        this.current_user_id = this.currentUser.id;
+        this.current_user = this.currentUser.first_name + " " + this.currentUser.last_name;
 
       }
     }

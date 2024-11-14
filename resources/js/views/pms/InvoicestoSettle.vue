@@ -1201,6 +1201,16 @@
                               'Invoice updated!',
                               'success'
                           );
+
+                         // Register activity after invoice edit
+                          const activityPayload = {
+                            description: `${this.current_user} updated invoice ID ${this.selectedStatement.id}`,
+                            user_id: this.current_user_id,
+                          };
+
+                          axios.post('api/activity', activityPayload).then((response) => {
+                            console.log(response)
+                          })
                         resolve(); // Resolve the promise when settleTenant completes successfully
                     })
                     .catch(error => {
@@ -1287,6 +1297,17 @@
                 'success'
             );
 
+            // Register activity after settling invoice
+            const payload = {
+              description: `${this.current_user} settled and initiated an action to print invoice ID ${this.selectedStatement.id}`,
+              user_id: this.current_user_id,
+            };
+
+            axios.post('api/activity', payload).then((response) => {
+              console.log(response)
+            }) 
+
+
             // Close the modal after invoicing
             const modal = bootstrap.Modal.getInstance(document.getElementById('settleTenantModal'));
             modal.hide();
@@ -1314,7 +1335,15 @@
                 'Invoice updated!',
                 'success'
             );
+            // Register activity after settling invoice
+            const payload = {
+              description: `${this.current_user} settled and mailed invoice ID ${this.selectedStatement.id}`,
+              user_id: this.current_user_id,
+            };
 
+            axios.post('api/activity', payload).then((response) => {
+              console.log(response)
+            }) 
             
           }
 
@@ -1517,6 +1546,17 @@
             this.tenantId = statement.pms_tenant_id;
             this.propertyId = statement.pms_property_id;
             this.unitId = statement.pms_unit_id;
+
+            // Register activity before print initiation
+            const payload = {
+              description: `${this.current_user} initiated an action to print invoice ID ${statement.id}`,
+              user_id: this.current_user_id,
+            };
+
+            axios.post('api/activity', payload).then((response) => {
+              console.log(response)
+            })
+
             if(this.propertyId == 5)
             {
               await this.getUnitInfo(this.unitId);              
@@ -2444,6 +2484,17 @@
               'Invoice has been deleted.',
               'success'
             )
+
+            // Register activity after invoice deletion
+            const payload = {
+              description: `${this.current_user} deleted invoice ID ${id}`,
+              user_id: this.current_user_id,
+            };
+
+            axios.post('api/activity', payload).then((response) => {
+              console.log(response)
+            })
+
             this.loadLists();
             }).catch(() => {
               Swal.fire(
@@ -2523,6 +2574,17 @@
                this.invoicestosettlesmsnotsent = response.data.lists.invoicestosettlesmsnotsent;
                this.invoicestosettlesmssent = response.data.lists.invoicestosettlesmssent;
                this.expenses = response.data.lists.pmsexpenses;
+
+                // Register activity after invoices retrieval
+                const payload = {
+                  description: `${this.current_user} visited invoices to settle page`,
+                  user_id: this.current_user_id,
+                };
+
+                axios.post('api/activity', payload).then((response) => {
+                  console.log(response)
+                })
+
                console.log(response)
                // Calculate the total amount paid
               this.totalAmountPaid = this.calculateTotalAmountPaid();
@@ -2593,6 +2655,9 @@
         this.user = JSON.parse(this.user);
         this.userId = this.user.id;
         this.getUserPermissions(this.userId);
+        this.currentUser = JSON.parse(localStorage.getItem('user')) || {};
+        this.current_user_id = this.currentUser.id;
+        this.current_user = this.currentUser.first_name + " " + this.currentUser.last_name;
 
       }
     }

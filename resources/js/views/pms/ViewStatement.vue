@@ -345,6 +345,16 @@ export default {
                 this.statementId = this.statement.id;
                 this.waterBill = this.statement.water_bill;
                 console.log("statement", this.statement)
+
+                // Register activity after invoice retrieval
+                  const payload = {
+                    description: `${this.current_user} viewed invoice ID ${this.statement.id}`,
+                    user_id: this.current_user_id,
+                  };
+
+                  axios.post('/api/activity', payload).then((response) => {
+                    console.log(response)
+                  })
             })
         },
         getUnit(unitNumber) {
@@ -640,6 +650,9 @@ export default {
         this.user = JSON.parse(this.user);
         this.userId = this.user.id;
         this.getUserPermissions(this.userId);
+        this.currentUser = JSON.parse(localStorage.getItem('user')) || {};
+        this.current_user_id = this.currentUser.id;
+        this.current_user = this.currentUser.first_name + " " + this.currentUser.last_name;
         // Get the current date
         const todayDate = new Date();
 

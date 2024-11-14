@@ -293,6 +293,16 @@ export default {
                         'success'
                     );
 
+                  // Register activity after property edit
+                  const payload = {
+                    description: `${this.current_user} updated property ID ${this.$route.params.id}`,
+                    user_id: this.current_user_id,
+                  };
+
+                  axios.post('/api/activity', payload).then((response) => {
+                    console.log(response)
+                  })                    
+
                     this.$router.push('/managedproperties');
                 } catch (error) {
                     console.error("Submission error:", error);
@@ -356,6 +366,10 @@ export default {
       this.form.created_by = this.user.id;
       this.form.phone_number = this.user.phone
       console.log("user",this.user)
+      this.currentUser = JSON.parse(localStorage.getItem('user')) || {};
+      this.current_user_id = this.currentUser.id;
+      this.current_user = this.currentUser.first_name + " " + this.currentUser.last_name;
+
    },
    computed: {
         disableFixedCommission() {
