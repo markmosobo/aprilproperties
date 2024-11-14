@@ -431,14 +431,14 @@ export default {
         datasets: [
           {
             label: 'Revenue (KES)',
-            data: [1200, 1900, 3000, 5000, 2500, 4000, 1200, 1900, 3000, 5000, 2500, 4000],
+            data: [1200000, 1900000, 3000000, 5000000, 2500000, 4000000, 1200000, 1900000, 3000000, 5000000, 0, 4000000],
             borderColor: 'rgba(75, 192, 192, 1)',
             backgroundColor: 'rgba(75, 192, 192, 0.2)',
             tension: 0.4,
           },
           {
             label: 'Expenses (KES)',
-            data: [1000, 1500, 2000, 3500, 1500, 3000, 1000, 1500, 2000, 3500, 1500, 3000],
+            data: [1000000, 1500000, 2000000, 3500000, 1500000, 3000000, 1000000, 1500000, 2000000, 3500000, 1500000, 3000000],
             borderColor: 'rgba(255, 99, 132, 1)',
             backgroundColor: 'rgba(255, 99, 132, 0.2)',
             tension: 0.4,
@@ -452,7 +452,18 @@ export default {
             position: 'top',
           },
         },
+        scales: {
+          y: {
+            ticks: {
+              // Format the Y-axis ticks to display in millions (e.g., 2M)
+              callback: function(value) {
+                return (value / 1000000).toFixed(1) + 'M'; // Convert to millions
+              },
+            },
+          },
+        },
       },
+
     };
   },
   methods: {
@@ -531,11 +542,32 @@ export default {
         this.lineChartData.datasets[1].data = data.monthlyExpenses; // Array of expenses data
 
       });
+    },
+    getReports()
+    {
+      axios.get('api/reports').then(response => {
+        this.januaryrevenue = response.data.januaryrevenue;
+        this.februaryyearrevenue = response.data.februaryyearrevenue;
+        this.marchyearrevenue = response.data.marchyearrevenue;
+        this.aprilyearrevenue = response.data.aprilyearrevenue;
+        this.mayyearrevenue = response.data.mayyearrevenue;
+        this.juneyearrevenue = response.data.juneyearrevenue;
+        this.julyyearrevenue = response.data.julyyearrevenue;
+        this.augustyearrevenue = response.data.augustyearrevenue;
+        this.septemberyearrevenue = response.data.septemberyearrevenue;
+        this.octoberyearrevenue = response.data.octoberyearrevenue;
+        this.novemberyearrevenue = response.data.novemberyearrevenue;
+        this.decemberyearrevenue = response.data.decemberyearrevenue;
+        console.log(response)
+        
+
+      });
     }
   },
   mounted() {
     this.user = JSON.parse(localStorage.getItem('user')) || {};
     this.loadLists();
+    this.getReports();
     this.getCurrentYear();
   }
 };

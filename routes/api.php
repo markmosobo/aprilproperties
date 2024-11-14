@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\BlogCategoryController;
 use App\Http\Controllers\Api\BlogController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\SearchController;
+use App\Http\Controllers\Api\ReportController;
 use App\Http\Controllers\Api\AboutController;
 use App\Http\Controllers\Api\ServiceController;
 use App\Http\Controllers\Api\ContactController;
@@ -308,5 +309,9 @@ Route::delete('permission/{id}', [ListController::class, 'destroy']);
 Route::post('/save-permission', [ListController::class, 'savePermission']);
 
 
-//universla search
+//universal search
 Route::post('/universalsearch', [SearchController::class, 'universalSearch']);
+
+
+//reports
+Route::get('/reports', [ReportController::class, 'index']);

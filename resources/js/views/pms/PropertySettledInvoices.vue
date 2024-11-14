@@ -458,6 +458,9 @@
             });
         },
         printInvoice() {
+            // Ensure that all necessary amounts are set before printing
+            this.prepareInvoiceData();
+
             // Open a new window for printing
             const printWindow = window.open("", "_blank");
 
@@ -470,28 +473,27 @@
             // Close the document stream
             printWindow.document.close();
 
-            // Wait for the content to be fully loaded
-            printWindow.onload = function() {
-                // Find the logo image element
+            // Wait for the content to be fully loaded before printing
+            printWindow.onload = () => {
                 const logoImage = printWindow.document.querySelector('img');
-
                 if (logoImage) {
-                    // Ensure the image is loaded
-                    logoImage.onload = function() {
-                        // Trigger the print dialog after the image has loaded
-                        printWindow.print();
-                    };
-
-                    // Handle case where the image might already be cached
-                    if (logoImage.complete) {
-                        logoImage.onload();  // Manually trigger onload if image is already loaded
-                    }
+                    logoImage.onload = () => printWindow.print();
+                    if (logoImage.complete) logoImage.onload(); // Handle cached images
                 } else {
-                    // If there's no image, just print immediately
                     printWindow.print();
                 }
             };
         },
+
+        prepareInvoiceData() {
+            // Ensure amounts are correctly set
+            this.commercialPropertyAmount = this.commercialPropertyAmount.toFixed(0) || 0;
+            this.residentialPropertyAmount = this.residentialPropertyAmount.toFixed(0) || 0;
+            this.totalAmountPaid = this.totalAmountPaid.toFixed(0) || 0;
+            this.totalDueForPayment = this.totalDueForPayment.toFixed(0) || 0;
+        },
+
+
 
         buildInvoiceContent() {
           const logoBase64 = this.logoBase64 || ''; // Fallback if no logo is provided
