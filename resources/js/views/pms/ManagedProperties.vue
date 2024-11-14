@@ -315,6 +315,17 @@
           axios.get('api/lists')
             .then((response) => {
               this.properties = response.data.lists.pmsproperties;
+
+              // Register activity after properties retrieval
+              const payload = {
+                description: `${this.current_user} viewed properties page`,
+                user_id: this.current_user_id,
+              };
+
+              axios.post('/api/activity', payload).then((response) => {
+                console.log(response)
+              })
+
               setTimeout(() => {
                 $("#AllPropertiesTable").DataTable();
               }, 10);

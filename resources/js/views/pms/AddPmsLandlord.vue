@@ -291,41 +291,50 @@
           }
           return isValid;
        },        
-       async submitForm(){
-          axios.post("api/landlords", this.form)
-          .then(function (response) {
-             console.log(response);
-             this.createdLandlordId = response.data.landlord.id;
-             toast.fire(
-                'Success!',
-                'Landlord added!',
-                'success'
-             )
+       async submitForm() {
+          try {
+            // Create landlord and wait for the response
+            const response = await axios.post("api/landlords", this.form);
+            console.log(response);
 
-             // Register activity after landlord deletion
-              const payload = {
-                description: `${this.current_user} added landlord ID ${this.createdLandlordId}`,
-                user_id: this.current_user_id,
-              };
+            // Assign createdLandlordId
+            this.createdLandlordId = response.data.landlord.id;
+            toast.fire(
+              'Success!',
+              'Landlord added!',
+              'success'
+            );
 
-              axios.post('api/activity', payload).then((response) => {
-                console.log(response)
-              })
+            // Register activity after landlord creation
+            const payload = {
+              description: `${this.current_user} added landlord ID ${this.createdLandlordId}`,
+              user_id: this.current_user_id,
+            };
 
-          })
-          .catch(function (error) {
-             console.log(error);
-             // Swal.fire(
-             //    'error!',
-             //    // phone_error + id_error + pass_number,
-             //    'error'
-             // )
-          });
-         this.$router.go(-1);
-       }
+            // Wait for the activity registration to complete
+            const activityResponse = await axios.post('/api/activity', payload);
+            console.log(activityResponse);
+
+            // Redirect after successful operations
+            this.$router.go(-1);
+          } catch (error) {
+            console.log(error);
+            // Display error notification
+            toast.fire(
+              'Error!',
+              error.response?.data?.message || 'An error occurred while adding the landlord.',
+              'error'
+            );
+          }
+        }
+
  
     },
     mounted() {
+        this.currentUser = JSON.parse(localStorage.getItem('user')) || {};
+        this.current_user_id = this.currentUser.id;
+        this.current_user = this.currentUser.first_name + " " + this.currentUser.last_name;
+
     }
  
  }

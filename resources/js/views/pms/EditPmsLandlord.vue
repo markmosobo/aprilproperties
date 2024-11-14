@@ -304,37 +304,42 @@
           }
           return isValid;
        },        
-       async submitForm(){
-          axios.put("/api/landlord/"+this.$route.params.id, this.form)
-          .then(function (response) {
-             console.log(response);
-             // this.step = 1;
-             toast.fire(
-                'Success!',
-                'Landlord details updated!',
-                'success'
-             )
+       async submitForm() {
+  try {
+    // Update landlord details
+    const response = await axios.put(`/api/landlord/${this.$route.params.id}`, this.form);
+    console.log(response);
 
-             // Register activity after landlord edit
-              const payload = {
-                description: `${this.current_user} added payment method ID ${this.$route.params.id}`,
-                user_id: this.current_user_id,
-              };
+    // Show success notification
+    toast.fire(
+      'Success!',
+      'Landlord details updated!',
+      'success'
+    );
 
-              axios.post('api/activity', payload).then((response) => {
-                console.log(response)
-              })
-          })
-          .catch(function (error) {
-             console.log(error);
-             // Swal.fire(
-             //    'error!',
-             //    // phone_error + id_error + pass_number,
-             //    'error'
-             // )
-          });
-          this.$router.push('/pmslandlords')
-       }
+    // Register activity after landlord edit
+    const payload = {
+      description: `${this.current_user} updated landlord ID ${this.$route.params.id}`,
+      user_id: this.current_user_id,
+    };
+
+    // Log activity
+    const activityResponse = await axios.post('/api/activity', payload);
+    console.log(activityResponse);
+
+    // Redirect to the landlords list
+    this.$router.push('/pmslandlords');
+  } catch (error) {
+    console.error(error);
+    // Display an error notification
+    toast.fire(
+      'Error!',
+      error.response?.data?.message || 'An error occurred while updating the landlord details.',
+      'error'
+    );
+  }
+}
+
  
     },
     mounted() {

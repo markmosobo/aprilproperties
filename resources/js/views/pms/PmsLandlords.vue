@@ -255,6 +255,17 @@
           axios.get('api/lists')
             .then((response) => {
               this.landlords = response.data.lists.landlords;
+
+              // Register activity after landlords retrieval
+              const payload = {
+                description: `${this.current_user} visited landlords page`,
+                user_id: this.current_user_id,
+              };
+
+              axios.post('api/activity', payload).then((response) => {
+                console.log(response)
+              })
+
               setTimeout(() => {
                 $("#AlllandlordsTable").DataTable();
               }, 10);

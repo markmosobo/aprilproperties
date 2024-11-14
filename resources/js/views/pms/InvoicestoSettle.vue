@@ -873,6 +873,19 @@
                     'WhatsApp message has been sent successfully.',
                     'success'
                 );
+
+                // Register activity after whatsapp sending
+                  const payload = {
+                    description: `${this.current_user} sent a WhatsApp invoice reminder to tenant ID ${statement.tenant.id}`,
+                    user_id: this.current_user_id,
+                  };
+
+                  axios.post('api/activity', payload).then((response) => {
+                    console.log(response)
+                  })
+
+                  this.loadLists();
+
             } catch (error) {
                 Swal.fire({
                     title: 'Error sending WhatsApp',
@@ -1126,6 +1139,16 @@
                     'Email has been sent successfully.',
                     'success'
                 );
+                // Register activity after email sending
+                const payload = {
+                  description: `${this.current_user} sent an email invoice reminder to tenant ID ${statement.tenant.id}`,
+                  user_id: this.current_user_id,
+                };
+
+                axios.post('api/activity', payload).then((response) => {
+                  console.log(response)
+                })
+                this.loadLists();
             } catch (error) {
                 Swal.fire({
                     title: 'Error sending email',

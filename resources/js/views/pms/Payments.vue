@@ -631,6 +631,17 @@
           axios.get('api/lists')
             .then((response) => {
               this.payments = response.data.lists.payments;
+
+              // Register activity after payments viewing
+              const payload = {
+                description: `${this.current_user} visited payments page`,
+                user_id: this.current_user_id,
+              };
+
+              axios.post('/api/activity', payload).then((response) => {
+                console.log(response)
+              })
+
               setTimeout(() => {
                 $("#AllPropertiesTable").DataTable();
               }, 10);

@@ -321,30 +321,49 @@
           }
           return isValid;
        },
-       submitForm(){
-          axios.post("/api/pmsunits/"+this.$route.params.id, this.form)
-          .then(function (response) {
-             console.log(response);
-             // this.step = 1;
-             toast.fire(
-                'Success!',
-                'Unit added!',
-                'success'
-             )
-          })
-          .catch(function (error) {
-             console.log(error);
-             // Swal.fire(
-             //    'error!',
-             //    // phone_error + id_error + pass_number,
-             //    'error'
-             // )
-          });
-          this.$router.push('/pmsunits/'+this.$route.params.id)
-       }
+       async submitForm() {
+          if (this.validateForm()) {
+            this.submitting = true;
+            try {
+              // Step 1: Create the unit and wait for the response
+              const response = await axios.post(`/api/pmsunits/${this.$route.params.id}`, this.form);
+              
+              // Step 2: Capture the created unit ID
+              this.createdUnitId = response.data.unit.id;
+              console.log("Created Unit ID:", this.createdUnitId);
+
+              // Display success message
+              toast.fire('Success!', 'Unit added!', 'success');
+
+              // Step 3: Register activity after unit creation
+              const payload = {
+                description: `${this.current_user} added unit ID ${this.createdUnitId}`,
+                user_id: this.current_user_id,
+              };
+
+              // Wait for the activity log to complete
+              await axios.post('/api/activity', payload);
+              console.log("Activity logged successfully.");
+
+              // Step 4: Redirect to units list
+              this.$router.push(`/pmsunits/${this.$route.params.id}`);
+            } catch (error) {
+              console.error("Submission error:", error);
+              // Optionally handle errors with a toast message
+              toast.fire('Error!', error.response?.data?.message || 'Failed to add unit', 'error');
+            } finally {
+              this.submitting = false;
+            }
+          }
+        }
+
  
     },
     mounted() {
+        this.currentUser = JSON.parse(localStorage.getItem('user')) || {};
+        this.current_user_id = this.currentUser.id;
+        this.current_user = this.currentUser.first_name + " " + this.currentUser.last_name;
+
     }
  
  }

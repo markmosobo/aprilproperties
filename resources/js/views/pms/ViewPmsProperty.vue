@@ -138,6 +138,17 @@ export default {
         {
             axios.get('/api/pmsproperty/'+this.$route.params.id).then((response) => {
                 this.property = response.data.property
+
+                // Register activity after property retrieval
+                const payload = {
+                  description: `${this.current_user} viewed property ID ${this.$route.params.id}`,
+                  user_id: this.current_user_id,
+                };
+
+                axios.post('/api/activity', payload).then((response) => {
+                  console.log(response)
+                })
+
                 console.log("user", this.property)
             })
         },
@@ -157,6 +168,9 @@ export default {
     },
     mounted()
     {
+        this.currentUser = JSON.parse(localStorage.getItem('user')) || {};
+        this.current_user_id = this.currentUser.id;
+        this.current_user = this.currentUser.first_name + " " + this.currentUser.last_name;
         this.getProperty();
     }
 

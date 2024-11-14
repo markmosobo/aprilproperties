@@ -165,14 +165,14 @@
                 this.properties = response.data.landlordproperty
 
                 // Register activity after properties viewing
-                  // const payload = {
-                  //   description: `${this.current_user} viewed properties of landlord ID ${this.landlordId}`,
-                  //   user_id: this.current_user_id,
-                  // };
+                  const payload = {
+                    description: `${this.current_user} viewed properties of landlord ID ${this.$route.params.id}`,
+                    user_id: this.current_user_id,
+                  };
 
-                  // axios.post('api/activity', payload).then((response) => {
-                  //   console.log(response)
-                  // })
+                  axios.post('/api/activity', payload).then((response) => {
+                    console.log(response)
+                  })
 
               setTimeout(() => {
                 $("#AllPropertiesTable").DataTable();

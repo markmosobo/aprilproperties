@@ -204,6 +204,17 @@
                     'Unit has been deleted.',
                     'success'
                   )
+
+                  // Register activity after unit deletion
+                  const payload = {
+                    description: `${this.current_user} deleted unit ID ${id}`,
+                    user_id: this.current_user_id,
+                  };
+
+                  axios.post('/api/activity', payload).then((response) => {
+                    console.log(response)
+                  })
+
                   this.loadLists();
                   }).catch(() => {
                     Swal.fire(
@@ -278,6 +289,17 @@
              axios.get('/api/pmsunits/'+this.$route.params.id).then((response) => {
      
              this.properties = response.data.units;
+
+             // Register activity after units viewing
+              const payload = {
+                description: `${this.current_user} viewed units of property ID ${this.$route.params.id}`,
+                user_id: this.current_user_id,
+              };
+
+              axios.post('/api/activity', payload).then((response) => {
+                console.log(response)
+              })
+
              console.log("props", response)
              setTimeout(() => {
                   $("#AllPropertiesTable").DataTable();
@@ -296,6 +318,9 @@
         this.user = JSON.parse(this.user);
         this.userId = this.user.id;
         this.getUserPermissions(this.userId);
+        this.currentUser = JSON.parse(localStorage.getItem('user')) || {};
+        this.current_user_id = this.currentUser.id;
+        this.current_user = this.currentUser.first_name + " " + this.currentUser.last_name;
 
       }
     }

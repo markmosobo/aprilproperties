@@ -166,53 +166,19 @@
 
               <div class="activity">
 
-                <div class="activity-item d-flex">
-                  <div class="activite-label">32 min</div>
-                  <i class='bi bi-circle-fill activity-badge text-success align-self-start'></i>
-                  <div class="activity-content">
-                    Quia quae rerum <a href="#" class="fw-bold text-dark">explicabo officiis</a> beatae
-                  </div>
-                </div><!-- End activity item-->
+               <div v-for="item in dashboardactivities" :key="item.id" class="activity-item d-flex">
+                <div class="activite-label">{{ getRelativeTime(item.created_at) }}</div>
+                <i
+                  class="bi bi-circle-fill activity-badge align-self-start"
+                  :class="getRandomBadgeClass()"
+                ></i>
+                <div class="activity-content">
+                  {{ item.description }}
+                </div>
+              </div>
 
-                <div class="activity-item d-flex">
-                  <div class="activite-label">56 min</div>
-                  <i class='bi bi-circle-fill activity-badge text-danger align-self-start'></i>
-                  <div class="activity-content">
-                    Voluptatem blanditiis blanditiis eveniet
-                  </div>
-                </div><!-- End activity item-->
 
-                <div class="activity-item d-flex">
-                  <div class="activite-label">2 hrs</div>
-                  <i class='bi bi-circle-fill activity-badge text-primary align-self-start'></i>
-                  <div class="activity-content">
-                    Voluptates corrupti molestias voluptatem
-                  </div>
-                </div><!-- End activity item-->
 
-                <div class="activity-item d-flex">
-                  <div class="activite-label">1 day</div>
-                  <i class='bi bi-circle-fill activity-badge text-info align-self-start'></i>
-                  <div class="activity-content">
-                    Tempore autem saepe <a href="#" class="fw-bold text-dark">occaecati voluptatem</a> tempore
-                  </div>
-                </div><!-- End activity item-->
-
-                <div class="activity-item d-flex">
-                  <div class="activite-label">2 days</div>
-                  <i class='bi bi-circle-fill activity-badge text-warning align-self-start'></i>
-                  <div class="activity-content">
-                    Est sit eum reiciendis exercitationem
-                  </div>
-                </div><!-- End activity item-->
-
-                <div class="activity-item d-flex">
-                  <div class="activite-label">4 weeks</div>
-                  <i class='bi bi-circle-fill activity-badge text-muted align-self-start'></i>
-                  <div class="activity-content">
-                    Dicta dolorem harum nulla eius. Ut quidem quidem sit quas
-                  </div>
-                </div><!-- End activity item-->
 
               </div>
 
@@ -414,6 +380,15 @@ export default {
       openproperties: [],
       closedproperties: [],
       users: [],
+      badgeClasses: [
+        'text-success',
+        'text-danger',
+        'text-primary',
+        'text-info',
+        'text-warning',
+        'text-muted',
+      ],
+      dashboardactivities: [],
       pmsPropertyCount: 0,
       pmsvacantpropertycount: 0,
       pmsrentedpropertycount: 0,
@@ -469,6 +444,26 @@ export default {
   methods: {
     navigateTo(location) {
       this.$router.push(location);
+    },
+    getRandomBadgeClass() {
+      // Select a random class from the badgeClasses array
+      const randomIndex = Math.floor(Math.random() * this.badgeClasses.length);
+      return this.badgeClasses[randomIndex];
+    },
+    getRelativeTime(createdAt) {
+      const currentTime = new Date();
+      const activityTime = new Date(createdAt);
+      const differenceInSeconds = (currentTime - activityTime) / 1000;
+
+      if (differenceInSeconds < 60) return `${Math.floor(differenceInSeconds)} seconds ago`;
+      const differenceInMinutes = differenceInSeconds / 60;
+      if (differenceInMinutes < 60) return `${Math.floor(differenceInMinutes)} mins ago`;
+      const differenceInHours = differenceInMinutes / 60;
+      if (differenceInHours < 24) return `${Math.floor(differenceInHours)} hrs ago`;
+      const differenceInDays = differenceInHours / 24;
+      if (differenceInDays < 7) return `${Math.floor(differenceInDays)} days ago`;
+      const differenceInWeeks = differenceInDays / 7;
+      return `${Math.floor(differenceInWeeks)} weeks ago`;
     },
     goAwaitingInvoicing()
     {
@@ -562,12 +557,22 @@ export default {
         
 
       });
+    },
+    getActivities()
+    {
+      axios.get('api/dashboardactivities').then(response => {
+        this.dashboardactivities = response.data.dashboardactivities
+        console.log(response)
+        
+
+      });
     }
   },
   mounted() {
     this.user = JSON.parse(localStorage.getItem('user')) || {};
     this.loadLists();
     this.getReports();
+    this.getActivities();
     this.getCurrentYear();
   }
 };

@@ -351,27 +351,34 @@
           }
           return isValid;
        },             
-       submitForm(){
-          axios.put("/api/pmsunit/"+this.$route.params.id, this.form)
-          .then(function (response) {
-             console.log(response);
-             // this.step = 1;
-             toast.fire(
-                'Success!',
-                'Unit updated!',
-                'success'
-             )
-          })
-          .catch(function (error) {
-             console.log(error);
-             // Swal.fire(
-             //    'error!',
-             //    // phone_error + id_error + pass_number,
-             //    'error'
-             // )
-          });
-          this.$router.push('/pmsunits/'+this.form.pms_property_id)
-       },
+       async submitForm() {
+            try {
+                // Update the unit
+                const response = await axios.put(`/api/pmsunit/${this.$route.params.id}`, this.form);
+                console.log(response);
+
+                // Notify the user
+                toast.fire('Success!', 'Unit updated!', 'success');
+
+                // Register activity after unit update
+                const payload = {
+                    description: `${this.current_user} updated unit ID ${this.$route.params.id}`,
+                    user_id: this.current_user_id,
+                };
+
+                // Await the activity log to ensure it completes before navigation
+                const activityResponse = await axios.post('/api/activity', payload);
+                console.log(activityResponse);
+
+                // Navigate to the units list
+                this.$router.push(`/pmsunits/${this.form.pms_property_id}`);
+
+            } catch (error) {
+                console.error("Error updating unit:", error);
+                toast.fire('Error!', 'Failed to update unit. Please try again.', 'error');
+            }
+        },
+
        back(){
          this.$router.go(-1);
        }
@@ -379,6 +386,9 @@
     },
     mounted() {
       this.getUnit()
+      this.currentUser = JSON.parse(localStorage.getItem('user')) || {};
+      this.current_user_id = this.currentUser.id;
+      this.current_user = this.currentUser.first_name + " " + this.currentUser.last_name;
     }
  
  }

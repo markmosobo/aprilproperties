@@ -147,54 +147,68 @@
         this.isPasswordVisible = !this.isPasswordVisible;
       },
       async login_user() {
-    // Clear previous errors
-    this.errors = {};
+        // Clear previous errors
+        this.errors = {};
 
-    // Validate credentials
-    if (!this.form.email) {
-      this.errors.email = 'Email is required.';
-      return;
-    }
-    if (!this.form.password) {
-      this.errors.password = 'Password is required.';
-      return;
-    }
+        // Validate credentials
+        if (!this.form.email) {
+          this.errors.email = 'Email is required.';
+          return;
+        }
+        if (!this.form.password) {
+          this.errors.password = 'Password is required.';
+          return;
+        }
 
-    this.loading = true; // Set loading to true
+        this.loading = true; // Set loading to true
 
-    try {
-      const response = await axios.post('api/login', this.form);
+        try {
+          const response = await axios.post('api/login', this.form);
 
-      console.log(response);
-      this.form.email = '';
-      this.form.password = '';
-      this.loading = false; // Set loading to false
+          console.log(response);
+          this.form.email = '';
+          this.form.password = '';
+          this.loading = false; // Set loading to false
 
-      if (response.data.status === "error") {
-        Swal.fire({
-          title: 'Oops',
-          text: "Error",
-          icon: 'warning',
-        });
-      } else {
-        localStorage.setItem('user', JSON.stringify(response.data.user));
-        this.$router.push('/dashboard');
-        // Swal.fire({
-        //   title: 'Hurry',
-        //   text: "You have been logged-in successfully",
-        //   icon: 'success',
-        // });
+          if (response.data.status === "error") {
+            Swal.fire({
+              title: 'Oops',
+              text: "Error",
+              icon: 'warning',
+            });
+          } else {
+            // Store user data in localStorage
+            localStorage.setItem('user', JSON.stringify(response.data.user));
+
+            // Console log the user data
+            const loggedInUser = JSON.parse(localStorage.getItem('user'));
+            this.current_user = loggedInUser.first_name + " " + loggedInUser.last_name;
+            // console.log("Logged-in User:", loggedInUser);
+
+            // Register activity after user login
+              const payload = {
+                description: `${this.current_user} logged in`,
+                user_id: this.current_user_id,
+              };
+
+              axios.post('/api/activity', payload).then((response) => {
+                console.log(response)
+              })
+
+            // Navigate to the dashboard
+            this.$router.push('/dashboard');
+          }
+        } catch (error) {
+          console.error(error);
+          this.loading = false;
+          Swal.fire({
+            title: 'Error',
+            text: 'An error occurred during login. Please try again.',
+            icon: 'error',
+          });
+        }
       }
-    } catch (error) {
-      console.error(error);
-      this.loading = false;
-      Swal.fire({
-        title: 'Error',
-        text: 'An error occurred during login. Please try again.',
-        icon: 'error',
-      });
-    }
-  }
+
     }
   });
   </script>

@@ -14,8 +14,8 @@ class PmsUnitController extends Controller
     {
         $property = PmsProperty::findOrFail($id);
 
-        $property->units()->create(
-        [
+        // Create a new unit and capture the created instance
+        $unit = $property->units()->create([
             'unit_number' => $request->unit_number,
             'pms_property_id' => $property->id,
             'type' => $request->type,
@@ -26,10 +26,16 @@ class PmsUnitController extends Controller
             'water_meter' => $request->water_meter,
             'water_deposit' => $request->water_deposit ?? 0,
             'electricity_meter' => $request->electricity_meter,
-            'electricity_deposit' => $request->electricity_deposit ?? 0
+            'electricity_deposit' => $request->electricity_deposit ?? 0,
         ]);
 
+        // Return the created unit's ID and other data if needed
+        return response()->json([
+            'status' => true,
+            'unit' => $unit, // This includes the entire unit object, including its ID
+        ], 200);
     }
+
 
     public function units(Request $request, $id)
     {

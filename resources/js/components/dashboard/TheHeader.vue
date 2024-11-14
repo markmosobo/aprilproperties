@@ -169,15 +169,38 @@ import axios from 'axios';
         this.searchResults = [];
       }
     },
-      logout(){
-        axios.get('api/logout').then((response) => {
+    logout() {
+      // Get the user from localStorage before logging out
+      const user = JSON.parse(localStorage.getItem('user'));
+      console.log("Logged-in User before logout:", user);
+      this.current_user = user.first_name + " " + user.last_name;
+
+
+      // Register activity on user logout
+      const payload = {
+        description: `${this.current_user} logged out`,
+        user_id: this.current_user_id,
+      };
+
+      axios.post('/api/activity', payload).then((response) => {
+        console.log(response)
+      })
+
+      // Make the logout request
+      axios.get('api/logout')
+        .then((response) => {
+          // Remove user from localStorage after logging out
           localStorage.removeItem('user');
-          console.log(response)
-          this.$router.push('/login')
-        }).catch((error) => {
-          console.log(error)
+          console.log(response);
+
+          // Redirect to login page
+          this.$router.push('/login');
         })
-      },
+        .catch((error) => {
+          console.log(error);
+        });
+    }
+  
       // loadLists(){
       //   axios.get('api/lists').then((response) => {
       //       this.displaymessages = response.data.lists.displaymessages

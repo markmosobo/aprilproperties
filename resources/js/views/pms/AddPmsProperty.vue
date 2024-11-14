@@ -134,31 +134,52 @@ export default {
           this.showFixedCommission = true;
       },
       async submitForm() {
-            if (this.validateForm()) {
-                this.submitting = true;
-                try {
-                    const response = await axios.post("api/pmsproperties", this.form);
-                    console.log(response);
-                    let propdata = response.data.property;
-                    this.propertyId = response.data.property.id;
-                    console.log("property", this.propertyId);
+    if (this.validateForm()) {
+        this.submitting = true;
+        try {
+            // Create the property and wait for the response
+            const response = await axios.post("api/pmsproperties", this.form);
+            console.log(response);
 
-                    console.log("data", propdata.id);
+            // Retrieve property ID
+            this.propertyId = response.data.property.id;
+            console.log("property", this.propertyId);
 
-                    toast.fire(
-                        'Success!',
-                        'Property added!',
-                        'success'
-                    );
+            // Display success notification
+            toast.fire(
+                'Success!',
+                'Property added!',
+                'success'
+            );
 
-                    this.$router.push('/pmsunits/' + this.propertyId);
-                } catch (error) {
-                    console.error("Submission error:", error);
-                } finally {
-                    this.submitting = false;
-                }
-            }
-        },
+            // Register activity after property creation
+            const payload = {
+                description: `${this.current_user} added property ID ${this.propertyId}`,
+                user_id: this.current_user_id,
+            };
+
+            // Wait for the activity logging request to complete
+            const activityResponse = await axios.post('api/activity', payload);
+            console.log(activityResponse);
+
+            // Navigate to the units page of the newly created property
+            this.$router.push('/pmsunits/' + this.propertyId);
+        } catch (error) {
+            console.error("Submission error:", error);
+
+            // Handle the error appropriately with a notification
+            toast.fire(
+                'Error!',
+                error.response?.data?.message || 'An error occurred while adding the property.',
+                'error'
+            );
+        } finally {
+            // Reset the submitting state
+            this.submitting = false;
+        }
+    }
+},
+
       validateForm() {
           let isValid = true;
           if (!this.form.name) {
@@ -194,6 +215,9 @@ export default {
       this.user = JSON.parse(this.user);
       this.form.created_by = this.user.id;
       this.form.phone_number = this.user.phone
+      this.currentUser = JSON.parse(localStorage.getItem('user')) || {};
+      this.current_user_id = this.currentUser.id;
+      this.current_user = this.currentUser.first_name + " " + this.currentUser.last_name;
       console.log("user",this.user)
    }
 }
