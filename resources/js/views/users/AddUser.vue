@@ -221,33 +221,53 @@
           }
           return isValid;
        },
-       submit(){
-        if (this.validateForm()) {                         
-          axios.post("api/users", this.form)
-          .then(function (response) {
-             console.log(response);
-             // this.step = 1;
-             toast.fire(
-                'Success!',
-                'User added!',
-                'success'
-             )
-          })
-          .catch(function (error) {
-             console.log(error);
-             Swal.fire(
-                'error!',
-                response.data.message,
-                'error'
-             )
-          });
-          this.$router.push('/all-users')
+       async submit() {
+           if (this.validateForm()) {
+             try {
+               // Create user request
+               const userResponse = await axios.post("api/users", this.form);
+               console.log(userResponse);
+               
+               // Store created user ID
+               this.createdUserId = userResponse.data.user.id;
+
+               // Show success notification
+               toast.fire('Success!', 'User added!', 'success');
+
+               // Register activity after user creation
+               const payload = {
+                 description: `${this.current_user} added a new user ID ${this.createdUserId}`,
+                 user_id: this.current_user_id
+               };
+
+               // Await the activity logging request
+               const activityResponse = await axios.post("api/activity", payload);
+               console.log(activityResponse);
+
+               // Redirect to all users page
+               this.$router.push('/all-users');
+             } catch (error) {
+               console.error(error);
+
+               // Handle error based on the request that failed
+               Swal.fire(
+                 'Error!',
+                 error.response?.data?.message || 'An error occurred',
+                 'error'
+               );
+             }
+           }
          }
-       }
+
  
     },
     mounted() {
        this.loadLists();
+       this.currentUser = JSON.parse(localStorage.getItem('user')) || {};
+       this.current_user_id = this.currentUser.id;
+       this.current_user = this.currentUser.first_name + " " + this.currentUser.last_name;
+       // console.log(this.currentUser.id)
+
     }
  
  }

@@ -31,6 +31,7 @@ use App\Models\Permission;
 use App\Models\Payment;
 use App\Models\EmailReceipt;
 use App\Models\WhatsappReceipt;
+use App\Models\Activity;
 use Carbon\Carbon;
 
 class ListController extends Controller
@@ -57,6 +58,7 @@ class ListController extends Controller
         $abouts = About::latest()->take(1)->get();
         $services = Service::all();
         $contacts = Contact::all();
+        $activities = Activity::all();
         $payments = Payment::all();
         $tillpayment = Payment::where('transfer_type', 'Mpesa Till Number')
             ->orderBy('created_at', 'desc') // Sorting by 'created_at' in descending order
@@ -142,6 +144,7 @@ class ListController extends Controller
                 'services' => $services,
                 'homeservices' => $homeservices,
                 'contacts' => $contacts,
+                'activities' => $activities,
                 'payments' => $payments,
                 'tillpayment' => $tillpayment,
                 'sociallinks' => $sociallinks,

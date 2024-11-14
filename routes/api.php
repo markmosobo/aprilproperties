@@ -16,6 +16,7 @@ use App\Http\Controllers\Api\BlogController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\SearchController;
 use App\Http\Controllers\Api\ReportController;
+use App\Http\Controllers\Api\ActivityController;
 use App\Http\Controllers\Api\AboutController;
 use App\Http\Controllers\Api\ServiceController;
 use App\Http\Controllers\Api\ContactController;
@@ -315,3 +316,9 @@ Route::post('/universalsearch', [SearchController::class, 'universalSearch']);
 
 //reports
 Route::get('/reports', [ReportController::class, 'index']);
+
+
+//activities
+Route::post('/activity', [ActivityController::class, 'store']);
+Route::delete('activity/{id}', [ActivityController::class, 'destroy']);
+Route::get('/dashboardactivities', [ActivityController::class, 'dashboardActivities']);  //to display on dashboard page

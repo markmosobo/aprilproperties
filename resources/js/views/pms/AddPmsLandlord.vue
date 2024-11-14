@@ -295,12 +295,23 @@
           axios.post("api/landlords", this.form)
           .then(function (response) {
              console.log(response);
-             // this.step = 1;
+             this.createdLandlordId = response.data.landlord.id;
              toast.fire(
                 'Success!',
                 'Landlord added!',
                 'success'
              )
+
+             // Register activity after landlord deletion
+              const payload = {
+                description: `${this.current_user} added landlord ID ${this.createdLandlordId}`,
+                user_id: this.current_user_id,
+              };
+
+              axios.post('api/activity', payload).then((response) => {
+                console.log(response)
+              })
+
           })
           .catch(function (error) {
              console.log(error);

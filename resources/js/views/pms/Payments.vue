@@ -387,59 +387,67 @@
           const modal = bootstrap.Modal.getInstance(document.getElementById('addPaymentModal'));
           modal.hide();
         },
-        createPayment()
-        {
-          // Validate payment
+        async createPayment() {
+        try {
+          // Validate transfer type
           if (!this.form.transfer_type) {
             this.errors.transfer_type = 'Transfer type is required.';
             return;
           }
 
-          // Validate account name
-          if (this.form.transfer_type == 'Bank Transfer' && !this.form.account_name) {
-            this.errors.account_number = 'Account number is required.';
+          // Validate account name for bank transfer
+          if (this.form.transfer_type === 'Bank Transfer' && !this.form.account_name) {
+            this.errors.account_name = 'Account name is required.';
             return;
           }
 
-          console.log(this.form)
-          axios.post("/api/payment", this.form)
-              .then(response => {
-                this.successMessage = 'Payment method created!';
-                toast.fire(
-                  'Success!',
-                  'Payment method created!',
-                  'success'
-                );
-              })
-              .catch(error => {
-                console.log(error);
-                // Handle the error appropriately
-                toast.fire(
-                  'Error!',
-                  error.response.data.message,
-                  'error'
-                );
-              })
-              .finally(() => {
-                // Hide loading spinner
-                this.loading = false;
+          console.log(this.form);
 
-                // Close the modal after invoicing
-                const modal = bootstrap.Modal.getInstance(document.getElementById('addPaymentModal'));
-                modal.hide();
+          // Make the API call to create a payment and wait for the response
+          const response = await axios.post("/api/payment", this.form);
+          this.successMessage = 'Payment method created!';
+          this.createdPaymentId = response.data.payment.id;
 
-                // Reset form
-                this.form.transfer_type = '';
-                this.form.bank_name = '';
-                this.form.account_name = '';
-                this.form.account_number = '';
-                this.form.paybill_number = '';
-                this.form.till_number = '';
-                this.loadLists();
+          // Show success notification
+          toast.fire('Success!', 'Payment method created!', 'success');
 
-              });
+          // Register activity after payment creation
+          const activityPayload = {
+            description: `${this.current_user} added payment method ID ${this.createdPaymentId}`,
+            user_id: this.current_user_id,
+          };
 
+          // Await the activity logging request to ensure it happens after payment creation
+          const activityResponse = await axios.post('api/activity', activityPayload);
+          console.log(activityResponse);
+
+        } catch (error) {
+          console.error(error);
+
+          // Handle the error appropriately
+          toast.fire('Error!', error.response?.data?.message || 'An error occurred.', 'error');
+
+        } finally {
+          // Hide loading spinner
+          this.loading = false;
+
+          // Close the modal
+          const modal = bootstrap.Modal.getInstance(document.getElementById('addPaymentModal'));
+          modal.hide();
+
+          // Reset form fields
+          this.form.transfer_type = '';
+          this.form.bank_name = '';
+          this.form.account_name = '';
+          this.form.account_number = '';
+          this.form.paybill_number = '';
+          this.form.till_number = '';
+
+          // Reload the payment list
+          this.loadLists();
+        }
         },
+
         editPayment(payment)
         {
           this.selectedPayment = payment;
@@ -484,6 +492,17 @@
                               'Payment method updated!',
                               'success'
                           );
+
+                           // Register activity after payment edit
+                            const payload = {
+                              description: `${this.current_user} updated payment method ID ${this.selectedPayment.id}`,
+                              user_id: this.current_user_id,
+                            };
+
+                            axios.post('api/activity', payload).then((response) => {
+                              console.log(response)
+                            })
+
                         resolve(); // Resolve the promise when settleTenant completes successfully
                     })
                     .catch(error => {
@@ -510,6 +529,17 @@
                     'Payment has been deleted.',
                     'success'
                   )
+
+                  // Register activity after payment deletion
+                  const payload = {
+                    description: `${this.current_user} deleted payment method ID ${id}`,
+                    user_id: this.current_user_id,
+                  };
+
+                  axios.post('api/activity', payload).then((response) => {
+                    console.log(response)
+                  })
+
                   this.loadLists();
                   }).catch(() => {
                     Swal.fire(
@@ -622,6 +652,9 @@
         this.user = JSON.parse(this.user);
         this.userId = this.user.id;
         this.getUserPermissions(this.userId);
+        this.currentUser = JSON.parse(localStorage.getItem('user')) || {};
+        this.current_user_id = this.currentUser.id;
+        this.current_user = this.currentUser.first_name + " " + this.currentUser.last_name;
 
       }
     }

@@ -69,13 +69,13 @@
                           Action
                         </button>
                         <div class="dropdown-menu" aria-labelledby="btnGroupDrop1" style="">
-                   <!--        <a @click="navigateTo('/viewuser/' + user.id)" class="dropdown-item" href="#">
+                          <!--        <a @click="navigateTo('/viewuser/' + user.id)" class="dropdown-item" href="#">
                             <i class="ri-eye-fill mr-2"></i> View
                           </a> -->
                           <a @click="editPermission(permission)" class="dropdown-item" href="#">
                             <i class="ri-pencil-fill mr-2"></i> Edit
                           </a>
-                          <a @click="deletePermission(permission.id)" class="dropdown-item" href="#">
+                          <a v-if="permission.id > 21" @click="deletePermission(permission.id)" class="dropdown-item" href="#">
                             <i class="ri-delete-bin-line mr-2"></i> Delete
                           </a>
                         </div>
@@ -219,35 +219,55 @@ export default {
       const modal = new bootstrap.Modal(document.getElementById('addPermissionModal'));
       modal.show();
     },
-    async savePermission()
-    {
-      this.loading = true;
-      let payload; // Define payload variable outside the if-else blocks
+    async savePermission() {
+      try {
+        this.loading = true;
 
-      payload = {
+        // Define payload for permission creation
+        const payload = {
           code: this.form.add_code,
           name: this.form.add_name,
-      };
-      axios.post("/api/save-permission", payload)
-      .then(response => {
-          console.log(response);
-          this.loading = false;
-           toast.fire(
-                'Success!',
-                'Permission added!',
-                'success'
-            );
-          resolve(); // Resolve the promise when settleTenant completes successfully
-      })
-      .catch(error => {
-          console.log(error);
-          reject(error); // Reject the promise if there's an error
-      });
+        };
 
-      // Close the modal after invoicing
-      const modal = bootstrap.Modal.getInstance(document.getElementById('addPermissionModal'));
-      modal.hide();
-      this.loadLists();
+        // Await the permission creation request
+        const response = await axios.post("/api/save-permission", payload);
+        console.log(response);
+
+        // Set createdPermissionId after receiving response
+        this.createdPermissionId = response.data.permission.id;
+        this.loading = false;
+
+        // Show success notification
+        toast.fire('Success!', 'Permission added!', 'success');
+
+        // Register activity after permission creation
+        const activityPayload = {
+          description: `${this.current_user} added a new permission ID ${this.createdPermissionId}`,
+          user_id: this.current_user_id,
+        };
+
+        // Await activity logging request
+        const activityResponse = await axios.post('api/activity', activityPayload);
+        console.log(activityResponse);
+
+        // Close the modal after adding permission
+        const modal = bootstrap.Modal.getInstance(document.getElementById('addPermissionModal'));
+        modal.hide();
+
+        // Reload permission lists
+        this.loadLists();
+
+      } catch (error) {
+        // Log the error and handle it appropriately
+        console.error("Error:", error);
+        Swal.fire(
+          'Error!',
+          error.response?.data?.message || 'An error occurred while adding the permission.',
+          'error'
+        );
+      } finally {
+        this.loading = false; // Ensure loading is disabled in case of any error
+      }
     },
     editPermission(permission)
     {
@@ -289,6 +309,17 @@ export default {
                           'Permission updated!',
                           'success'
                       );
+
+                     // Register activity after permission edit
+                      const payload = {
+                        description: `${this.current_user} updated permission ID ${this.selectedPermission.id}`,
+                        user_id: this.current_user_id,
+                      };
+
+                      axios.post('api/activity', payload).then((response) => {
+                        console.log(response)
+                      })
+
                     resolve(); // Resolve the promise when settleTenant completes successfully
                 })
                 .catch(error => {
@@ -317,6 +348,17 @@ export default {
                 'Permission has been deleted.',
                 'success'
               );
+
+              // Register activity after permission edit
+              const payload = {
+                description: `${this.current_user} deleted permission ID ${id}`,
+                user_id: this.current_user_id,
+              };
+
+              axios.post('api/activity', payload).then((response) => {
+                console.log(response)
+              })
+
               this.loadLists();
             })
             .catch(() => {
@@ -353,6 +395,9 @@ export default {
     this.loadLists();
     this.user = localStorage.getItem('user');
     this.user = JSON.parse(this.user);
+    this.currentUser = JSON.parse(localStorage.getItem('user')) || {};
+    this.current_user_id = this.currentUser.id;
+    this.current_user = this.currentUser.first_name + " " + this.currentUser.last_name;
   }
 }
 </script>

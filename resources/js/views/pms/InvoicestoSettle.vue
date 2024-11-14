@@ -127,6 +127,7 @@
                             <th scope="col">Paid</th>
                             <th scope="col">Bal</th>
                             <th scope="col">Invoiced</th>                            
+                            <th scope="col">Reminders</th>                            
                             <th scope="col">Remind</th>                            
                             <th scope="col">Status</th>
                             <th scope="col">Action</th>
@@ -151,6 +152,21 @@
                             <td>{{formatNumber(statement.paid)}}</td>
                             <td>{{formatNumber(statement.balance)}}</td>
                             <td>{{format_date(statement.updated_at)}}</td>
+                            <td>
+                              <div class="d-flex align-items-center">
+                                <!-- WhatsApp Icon and Count -->
+                                <i class="fab fa-whatsapp me-1" style="color: darkgreen;"></i>
+                                <span>{{ statement.whatsapp_count || 0 }}</span>
+
+                                <!-- Spacer -->
+                                <span class="mx-1"></span>
+
+                                <!-- Email Icon and Count -->
+                                <i class="fas fa-envelope me-1"></i>
+                                <span>{{ statement.email_count || 0 }}</span>
+                              </div>
+                            </td>
+
                             <td>
                               <div class="d-flex align-items-center">
                                   <!-- WhatsApp Share Option -->

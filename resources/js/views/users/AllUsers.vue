@@ -35,7 +35,6 @@
               <table id="AllUsersTable" class="table table-borderless">
                 <thead>
                   <tr>
-                    <!-- <th scope="col">Preview</th> -->
                     <th scope="col">Name</th>
                     <th scope="col">Email</th>
                     <th scope="col">Phone</th>
@@ -213,26 +212,39 @@ export default {
     navigateTo(location) {
       this.$router.push(location)
     },
-    generatePermissions(id)
-    {
-      axios.post("api/generate-permissions/"+id)
-      .then(function (response) {
-         console.log(response);
-         // this.step = 1;
-         toast.fire(
-            'Success!',
-            'Permissions generated!',
-            'success'
-         )
-      })
-      .catch(function (error) {
-         console.log(error);
-         Swal.fire(
-            'error!',
-            response.data.message,
+    generatePermissions(id) {
+      axios.post(`api/generate-permissions/${id}`)
+        .then((response) => {
+          console.log(response);
+
+          // Show success notification
+          toast.fire('Success!', 'Permissions generated!', 'success');
+
+          // Register activity after generating user permissions
+          const payload = {
+            description: `${this.current_user} generated permissions for user ID ${id}`,
+            user_id: this.current_user_id
+          };
+
+          // Log activity
+          axios.post('api/activity', payload)
+            .then((kcse) => {
+              console.log(kcse);
+            })
+            .catch((error) => {
+              console.error("Activity logging error:", error);
+            });
+        })
+        .catch((error) => {
+          console.error(error);
+
+          // Handle the error correctly with error.response
+          Swal.fire(
+            'Error!',
+            error.response?.data?.message || 'An error occurred while generating permissions.',
             'error'
-         )
-      });
+          );
+        });
     },
     async setPermissions(user) {
       try {
@@ -276,6 +288,15 @@ export default {
             'Permissions saved!',
             'success'
           );
+
+          // Register activity after user permissions set
+           const payload = {
+             description: `${this.current_user} set permissions for user ID ${this.permissionUser.id}`,
+             user_id: this.current_user_id
+           };
+           axios.post('api/activity', payload).then((response) => {
+            console.log(response)
+           })
 
           // Close the modal after saving permissions
           const modal = bootstrap.Modal.getInstance(document.getElementById('invoiceTenantModal'));
@@ -323,6 +344,16 @@ export default {
             'Password has been reset',
             'success'
           );
+
+          // Register activity after user password reset
+           const payload = {
+             description: `${this.current_user} reset password for user ID ${id}`,
+             user_id: this.current_user_id
+           };
+           axios.post('api/activity', payload).then((response) => {
+            console.log(response)
+           })
+
           this.loadLists();
         })
         .catch(() => {
@@ -337,6 +368,16 @@ export default {
             'User has been activated',
             'success'
           );
+
+          // Register activity after user account activation
+           const payload = {
+             description: `${this.current_user} activated the login account for user ID ${id}`,
+             user_id: this.current_user_id
+           };
+           axios.post('api/activity', payload).then((response) => {
+            console.log(response)
+           })
+
           this.loadLists();
         })
         .catch(() => {
@@ -351,6 +392,16 @@ export default {
             'User has been deactivated',
             'success'
           );
+
+          // Register activity after user account deactivation
+           const payload = {
+             description: `${this.current_user} deactivated the login account for user ID ${id}`,
+             user_id: this.current_user_id
+           };
+           axios.post('api/activity', payload).then((response) => {
+            console.log(response)
+           })
+
           this.loadLists();
         })
         .catch(() => {
@@ -385,6 +436,16 @@ export default {
                 'warning'
               );
             });
+
+            // Register activity after user deletion
+             const payload = {
+               description: `${this.current_user} deleted user ID ${id}`,
+               user_id: this.current_user_id
+             };
+             axios.post('api/activity', payload).then((response) => {
+              console.log(response)
+             })
+
         } else if (result.isDenied) {
           console.log('Cancelled')
         }
@@ -425,6 +486,9 @@ export default {
     this.loadLists();
     this.user = localStorage.getItem('user');
     this.user = JSON.parse(this.user);
+    this.currentUser = JSON.parse(localStorage.getItem('user')) || {};
+    this.current_user_id = this.currentUser.id;
+    this.current_user = this.currentUser.first_name + " " + this.currentUser.last_name;
   }
 }
 </script>

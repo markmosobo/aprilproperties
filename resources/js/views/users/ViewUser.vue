@@ -12,7 +12,7 @@
               <h3 v-if="user.role_id == '1'">Administrator</h3>
               <h3 v-if="user.role_id == '2'">Agent</h3>
               <p>since <strong>{{format_date(user.created_at)}}</strong></p>
-<!--               <div class="social-links mt-2">
+              <!--               <div class="social-links mt-2">
                 <a href="#" class="twitter"><i class="bi bi-twitter"></i></a>
                 <a href="#" class="facebook"><i class="bi bi-facebook"></i></a>
                 <a href="#" class="instagram"><i class="bi bi-instagram"></i></a>
@@ -116,13 +116,29 @@ export default {
     },
     methods: 
     {
-      getUser()
-      {
-          axios.get('/api/user/'+this.$route.params.id).then((response) => {
-              this.user = response.data.user
-              console.log("user", this.user)
-          })
+      async getUser() {
+        try {
+          // Retrieve user data
+          const response = await axios.get(`/api/user/${this.$route.params.id}`);
+          this.user = response.data.user;
+          this.viewedUserId = this.user.id;
+          console.log("user", this.user);
+
+          // Register activity after successfully retrieving the user
+          const payload = {
+            description: `${this.current_user} viewed user ID ${this.viewedUserId}`,
+            user_id: this.current_user_id
+          };
+
+          // Await activity logging request
+          const activityResponse = await axios.post('/api/activity', payload);
+          console.log(activityResponse);
+
+        } catch (error) {
+          console.error("Error retrieving user or logging activity:", error);
+        }
       },
+
       goToUsers()
       {
         this.$router.push('/all-users')
@@ -138,7 +154,11 @@ export default {
     },
     mounted()
     {
-        this.getUser();
+       this.getUser();
+       this.currentUser = JSON.parse(localStorage.getItem('user')) || {};
+       this.current_user_id = this.currentUser.id;
+       this.current_user = this.currentUser.first_name + " " + this.currentUser.last_name;
+       console.log(this.currentUser)
     }
 
 
