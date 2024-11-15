@@ -156,6 +156,14 @@ import SmsLandlord from '../views/sms/SmsLandlord.vue'
 import Payments from '../views/pms/Payments.vue'
 import ContactUs from '../views/pms/ContactUs.vue'
 
+import TodayActivities from '../views/activities/TodayActivities.vue'
+import YesterdayActivities from '../views/activities/YesterdayActivities.vue'
+import MonthActivities from '../views/activities/MonthActivities.vue'
+import LastMonthActivities from '../views/activities/LastMonthActivities.vue'
+import YearActivities from '../views/activities/YearActivities.vue'
+import LastYearActivities from '../views/activities/LastYearActivities.vue'
+import Activities from '../views/activities/Activities.vue'
+
 function guardMyroute(to, from, next)
 {
  var isAuthenticated= false;
@@ -1035,6 +1043,48 @@ const routes = [
         path:'/contactus',
         name: 'contactus',
         component: ContactUs,
+        beforeEnter : guardMyroute,
+    },
+    {
+        path:'/todayactivities',
+        name: 'todayactivities',
+        component: TodayActivities,
+        beforeEnter : guardMyroute,
+    },
+    {
+        path:'/yesterdayactivities',
+        name: 'yeasterdayactivities',
+        component: YesterdayActivities,
+        beforeEnter : guardMyroute,
+    },
+    {
+        path:'/monthactivities',
+        name: 'monthactivities',
+        component: MonthActivities,
+        beforeEnter : guardMyroute,
+    },
+    {
+        path:'/lastmonthactivities',
+        name: 'lastmonthactivities',
+        component: LastMonthActivities,
+        beforeEnter : guardMyroute,
+    },
+    {
+        path:'/yearactivities',
+        name: 'yearactivities',
+        component: YearActivities,
+        beforeEnter : guardMyroute,
+    },
+    {
+        path:'/lastyearactivities',
+        name: 'lastyearactivities',
+        component: LastYearActivities,
+        beforeEnter : guardMyroute,
+    },
+    {
+        path:'/activities',
+        name: 'activities',
+        component: Activities,
         beforeEnter : guardMyroute,
     }                              
 ];

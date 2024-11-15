@@ -183,6 +183,7 @@
             // Console log the user data
             const loggedInUser = JSON.parse(localStorage.getItem('user'));
             this.current_user = loggedInUser.first_name + " " + loggedInUser.last_name;
+            this.current_user_id = loggedInUser.id;
             // console.log("Logged-in User:", loggedInUser);
 
             // Register activity after user login

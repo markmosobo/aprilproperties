@@ -59,6 +59,51 @@ class ListController extends Controller
         $services = Service::all();
         $contacts = Contact::all();
         $activities = Activity::all();
+        // Get today's date
+        $todayDate = Carbon::today();
+
+        // Get today's activities
+        $todayactivities = Activity::latest()->whereDate('created_at', $todayDate)->get();
+        // Get the start and end date of yesterday
+        $startOfYesterday = Carbon::yesterday()->startOfDay();
+        $endOfYesterday = Carbon::yesterday()->endOfDay();
+
+        // Fetch activities for yesterday in descending order (latest first)
+        $yesterdayactivities = Activity::whereBetween('created_at', [$startOfYesterday, $endOfYesterday])
+                                        ->orderBy('created_at', 'desc')
+                                        ->get();
+        // Get the start and end date of the current month
+        $startOfMonth = Carbon::now()->startOfMonth();
+        $endOfMonth = Carbon::now()->endOfMonth();
+
+        // Fetch activities for the current month in descending order (latest first)
+        $monthactivities = Activity::whereBetween('created_at', [$startOfMonth, $endOfMonth])
+                                   ->orderBy('created_at', 'desc')
+                                   ->get();
+         // Get the start and end date of the last month
+        $startOfLastMonth = Carbon::now()->subMonth()->startOfMonth();
+        $endOfLastMonth = Carbon::now()->subMonth()->endOfMonth();
+
+        // Fetch activities for the last month in descending order (latest first)
+        $lastmonthactivities = Activity::whereBetween('created_at', [$startOfLastMonth, $endOfLastMonth])
+                                        ->orderBy('created_at', 'desc')
+                                        ->get();                          
+        // Get the start and end date of the current year
+        $startOfYear = Carbon::now()->startOfYear();
+        $endOfYear = Carbon::now()->endOfYear();
+
+        // Fetch activities for the current year in descending order (latest first)
+        $yearactivities = Activity::whereBetween('created_at', [$startOfYear, $endOfYear])
+                                   ->orderBy('created_at', 'desc')
+                                   ->get();
+        // Get the start and end date of last year
+        $startOfLastYear = Carbon::now()->subYear()->startOfYear();
+        $endOfLastYear = Carbon::now()->subYear()->endOfYear();
+
+        // Fetch activities for last year in descending order (latest first)
+        $lastyearactivities = Activity::whereBetween('created_at', [$startOfLastYear, $endOfLastYear])
+                                       ->orderBy('created_at', 'desc')
+                                       ->get();
         $payments = Payment::all();
         $tillpayment = Payment::where('transfer_type', 'Mpesa Till Number')
             ->orderBy('created_at', 'desc') // Sorting by 'created_at' in descending order
@@ -145,6 +190,12 @@ class ListController extends Controller
                 'homeservices' => $homeservices,
                 'contacts' => $contacts,
                 'activities' => $activities,
+                'todayactivities' => $todayactivities,
+                'yesterdayactivities' => $yesterdayactivities,
+                'monthactivities' => $monthactivities,
+                'lastmonthactivities' => $lastmonthactivities,
+                'yearactivities' => $yearactivities,
+                'lastyearactivities' => $lastyearactivities,
                 'payments' => $payments,
                 'tillpayment' => $tillpayment,
                 'sociallinks' => $sociallinks,

@@ -155,9 +155,54 @@
                   <h6>Filter</h6>
                 </li>
 
-                <li><a class="dropdown-item" href="#">Today</a></li>
-                <li><a class="dropdown-item" href="#">This Month</a></li>
-                <li><a class="dropdown-item" href="#">This Year</a></li>
+                <li>
+                  <router-link to="/todayactivities" custom v-slot="{ href, navigate, isActive }">
+                    <a
+                        :href="href"
+                        :class="{ active: isActive }"
+                        class="dropdown-item"
+                        @click="navigate"
+                    >
+                      Today
+                    </a>
+                  </router-link>
+                </li>
+                <li>
+                  <router-link to="/monthactivities" custom v-slot="{ href, navigate, isActive }">
+                    <a
+                        :href="href"
+                        :class="{ active: isActive }"
+                        class="dropdown-item"
+                        @click="navigate"
+                    >
+                      This Month
+                    </a>
+                  </router-link>
+                </li>
+                <li>
+                  <router-link to="/yearactivities" custom v-slot="{ href, navigate, isActive }">
+                    <a
+                        :href="href"
+                        :class="{ active: isActive }"
+                        class="dropdown-item"
+                        @click="navigate"
+                    >
+                      This Year
+                    </a>
+                  </router-link>
+                </li>
+                <li>
+                  <router-link to="/activities" custom v-slot="{ href, navigate, isActive }">
+                    <a
+                        :href="href"
+                        :class="{ active: isActive }"
+                        class="dropdown-item"
+                        @click="navigate"
+                    >
+                      Today
+                    </a>
+                  </router-link>
+                </li>
               </ul>
             </div>
 
@@ -176,9 +221,6 @@
                   {{ item.description }}
                 </div>
               </div>
-
-
-
 
               </div>
 
@@ -536,6 +578,16 @@ export default {
         this.lineChartData.datasets[0].data = data.monthlyRevenue; // Array of revenue data
         this.lineChartData.datasets[1].data = data.monthlyExpenses; // Array of expenses data
 
+        // Register activity on dashboard visit
+        const payload = {
+          description: `${this.current_user} visited dashboard page`,
+          user_id: this.current_user_id,
+        };
+
+        axios.post('/api/activity', payload).then((response) => {
+          console.log(response)
+        })
+
       });
     },
     getReports()
@@ -574,6 +626,9 @@ export default {
     this.getReports();
     this.getActivities();
     this.getCurrentYear();
+    this.currentUser = JSON.parse(localStorage.getItem('user')) || {};
+    this.current_user_id = this.currentUser.id;
+    this.current_user = this.currentUser.first_name + " " + this.currentUser.last_name;
   }
 };
 </script>

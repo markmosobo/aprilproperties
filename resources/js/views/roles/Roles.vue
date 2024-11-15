@@ -157,6 +157,17 @@
           axios.get('api/lists')
             .then((response) => {
               this.categories = response.data.lists.roles;
+
+              // Register activity after roles visit
+              const payload = {
+                description: `${this.current_user} visited roles page`,
+                user_id: this.current_user_id,
+              };
+
+              axios.post('/api/activity', payload).then((response) => {
+                console.log(response)
+              })
+
               setTimeout(() => {
                 $("#AllCategoriesTable").DataTable();
               }, 10);
@@ -174,6 +185,9 @@
       },
       mounted(){
         this.loadLists();
+        this.currentUser = JSON.parse(localStorage.getItem('user')) || {};
+        this.current_user_id = this.currentUser.id;
+        this.current_user = this.currentUser.first_name + " " + this.currentUser.last_name;
       }
     }
     </script>

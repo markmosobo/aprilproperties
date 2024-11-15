@@ -555,6 +555,17 @@
           axios.get('api/lists')
             .then((response) => {
               this.contacts = response.data.lists.contacts;
+
+              // Register activity after contacts visit
+              const payload = {
+                description: `${this.current_user} visited contacts page`,
+                user_id: this.current_user_id,
+              };
+
+              axios.post('/api/activity', payload).then((response) => {
+                console.log(response)
+              })
+
               setTimeout(() => {
                 $("#AllPropertiesTable").DataTable();
               }, 10);

@@ -457,6 +457,16 @@ export default {
         .then((response) => {
           this.users = response.data.lists.users;
           this.allPermissions = response.data.lists.permissions;
+          // Register activity after user visit
+          const payload = {
+            description: `${this.current_user} visited users page`,
+            user_id: this.current_user_id,
+          };
+
+          axios.post('/api/activity', payload).then((response) => {
+            console.log(response)
+          })
+
           setTimeout(() => {
             $("#AllUsersTable").DataTable();
           }, 10);

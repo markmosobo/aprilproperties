@@ -174,6 +174,7 @@ import axios from 'axios';
       const user = JSON.parse(localStorage.getItem('user'));
       console.log("Logged-in User before logout:", user);
       this.current_user = user.first_name + " " + user.last_name;
+      this.current_user_id = user.id;
 
 
       // Register activity on user logout
@@ -213,6 +214,9 @@ import axios from 'axios';
     mounted(){ 
       this.user = JSON.parse(localStorage.getItem('user'));
       // this.loadLists();
+      this.currentUser = JSON.parse(localStorage.getItem('user')) || {};
+      this.current_user_id = this.currentUser.id;
+      this.current_user = this.currentUser.first_name + " " + this.currentUser.last_name;
 
     }
     
