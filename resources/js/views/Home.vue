@@ -90,26 +90,26 @@
               </div>
             </div><!-- End Landlords Card -->
 
-          <!-- Tenants Card -->
-          <div @click="goTenants" class="col-xxl-2 col-md-3 col-sm-4 mb-3">
-            <div class="card info-card customers-card shadow-sm">
-              <div class="card-body">
-                <h5 class="card-title text-secondary">Tenants</h5>
-                <div class="d-flex align-items-center">
-                  <div class="card-icon rounded-circle d-flex align-items-center justify-content-center bg-light">
-                    <!-- Using bi-people for all tenants -->
-                    <i class="bi bi-people" style="color: darkslategray;"></i>
-                  </div>
-                  <div class="ps-3">
-                    <h6>{{ tenantscount }}</h6>
+            <!-- Tenants Card -->
+            <div @click="goTenants" class="col-xxl-2 col-md-3 col-sm-4 mb-3">
+              <div class="card info-card customers-card shadow-sm">
+                <div class="card-body">
+                  <h5 class="card-title text-secondary">Tenants</h5>
+                  <div class="d-flex align-items-center">
+                    <div class="card-icon rounded-circle d-flex align-items-center justify-content-center bg-light">
+                      <!-- Using bi-people for all tenants -->
+                      <i class="bi bi-people" style="color: darkslategray;"></i>
+                    </div>
+                    <div class="ps-3">
+                      <h6>{{ tenantscount }}</h6>
+                    </div>
                   </div>
                 </div>
               </div>
             </div>
-          </div>
-          <!-- End Tenants Card -->
+            <!-- End Tenants Card -->
 
-          <!-- Reports -->
+            <!-- Reports -->
             <div class="col-8">
               <div class="card">
 
@@ -145,90 +145,90 @@
             </div>
 
             <!-- Right side columns -->
-        <div class="col-lg-4">
-          <!-- Recent Activity -->
-          <div class="card">
-            <div class="filter">
-              <a class="icon" href="#" data-bs-toggle="dropdown"><i class="bi bi-three-dots"></i></a>
-              <ul class="dropdown-menu dropdown-menu-end dropdown-menu-arrow">
-                <li class="dropdown-header text-start">
-                  <h6>Filter</h6>
-                </li>
+            <div class="col-lg-4">
+              <!-- Recent Activity -->
+              <div class="card">
+                <div class="filter">
+                  <a class="icon" href="#" data-bs-toggle="dropdown"><i class="bi bi-three-dots"></i></a>
+                  <ul class="dropdown-menu dropdown-menu-end dropdown-menu-arrow">
+                    <li class="dropdown-header text-start">
+                      <h6>Filter</h6>
+                    </li>
 
-                <li>
-                  <router-link to="/todayactivities" custom v-slot="{ href, navigate, isActive }">
-                    <a
-                        :href="href"
-                        :class="{ active: isActive }"
-                        class="dropdown-item"
-                        @click="navigate"
-                    >
-                      Today
-                    </a>
-                  </router-link>
-                </li>
-                <li>
-                  <router-link to="/monthactivities" custom v-slot="{ href, navigate, isActive }">
-                    <a
-                        :href="href"
-                        :class="{ active: isActive }"
-                        class="dropdown-item"
-                        @click="navigate"
-                    >
-                      This Month
-                    </a>
-                  </router-link>
-                </li>
-                <li>
-                  <router-link to="/yearactivities" custom v-slot="{ href, navigate, isActive }">
-                    <a
-                        :href="href"
-                        :class="{ active: isActive }"
-                        class="dropdown-item"
-                        @click="navigate"
-                    >
-                      This Year
-                    </a>
-                  </router-link>
-                </li>
-                <li>
-                  <router-link to="/activities" custom v-slot="{ href, navigate, isActive }">
-                    <a
-                        :href="href"
-                        :class="{ active: isActive }"
-                        class="dropdown-item"
-                        @click="navigate"
-                    >
-                      Today
-                    </a>
-                  </router-link>
-                </li>
-              </ul>
-            </div>
+                    <li>
+                      <router-link to="/todayactivities" custom v-slot="{ href, navigate, isActive }">
+                        <a
+                            :href="href"
+                            :class="{ active: isActive }"
+                            class="dropdown-item"
+                            @click="navigate"
+                        >
+                          Today
+                        </a>
+                      </router-link>
+                    </li>
+                    <li>
+                      <router-link to="/monthactivities" custom v-slot="{ href, navigate, isActive }">
+                        <a
+                            :href="href"
+                            :class="{ active: isActive }"
+                            class="dropdown-item"
+                            @click="navigate"
+                        >
+                          This Month
+                        </a>
+                      </router-link>
+                    </li>
+                    <li>
+                      <router-link to="/yearactivities" custom v-slot="{ href, navigate, isActive }">
+                        <a
+                            :href="href"
+                            :class="{ active: isActive }"
+                            class="dropdown-item"
+                            @click="navigate"
+                        >
+                          This Year
+                        </a>
+                      </router-link>
+                    </li>
+                    <li>
+                      <router-link to="/activities" custom v-slot="{ href, navigate, isActive }">
+                        <a
+                            :href="href"
+                            :class="{ active: isActive }"
+                            class="dropdown-item"
+                            @click="navigate"
+                        >
+                          All Time
+                        </a>
+                      </router-link>
+                    </li>
+                  </ul>
+                </div>
 
-            <div class="card-body">
-              <h5 class="card-title">Recent Activity <span>| User Monitoring</span></h5>
+                <div class="card-body">
+                  <h5 class="card-title">Recent Activity <span>| User Monitoring</span></h5>
 
-              <div class="activity">
+                  <div class="activity">
 
-               <div v-for="item in dashboardactivities" :key="item.id" class="activity-item d-flex">
-                <div class="activite-label">{{ getRelativeTime(item.created_at) }}</div>
-                <i
-                  class="bi bi-circle-fill activity-badge align-self-start"
-                  :class="getRandomBadgeClass()"
-                ></i>
-                <div class="activity-content">
-                  {{ item.description }}
+                   <div v-for="item in dashboardactivities" :key="item.id" class="activity-item d-flex">
+                    <div class="activite-label">{{ getRelativeTime(item.created_at) }}</div>
+                    <i
+                      class="bi bi-circle-fill activity-badge align-self-start"
+                      :class="getRandomBadgeClass()"
+                    ></i>
+                    <div class="activity-content">
+                      {{ item.description }}
+                    </div>
+                  </div>
+
+                  </div>
+
                 </div>
               </div>
-
-              </div>
+              <!-- End Recent Activity -->
 
             </div>
-          </div>
-          <!-- End Recent Activity -->
-
-        </div>
 
           </div>
         </div><!-- End Left side columns -->
@@ -385,6 +385,92 @@
             </div>
             <!-- End Tenants Card -->
 
+            <!-- Right side columns -->
+            <div class="col-lg-4">
+              <!-- Recent Activity -->
+              <div class="card">
+                <div class="filter">
+                  <a class="icon" href="#" data-bs-toggle="dropdown"><i class="bi bi-three-dots"></i></a>
+                  <ul class="dropdown-menu dropdown-menu-end dropdown-menu-arrow">
+                    <li class="dropdown-header text-start">
+                      <h6>Filter</h6>
+                    </li>
+
+                    <li>
+                      <router-link to="/usertodayactivities" custom v-slot="{ href, navigate, isActive }">
+                        <a
+                            :href="href"
+                            :class="{ active: isActive }"
+                            class="dropdown-item"
+                            @click="navigate"
+                        >
+                          Today
+                        </a>
+                      </router-link>
+                    </li>
+                    <li>
+                      <router-link to="/usermonthactivities" custom v-slot="{ href, navigate, isActive }">
+                        <a
+                            :href="href"
+                            :class="{ active: isActive }"
+                            class="dropdown-item"
+                            @click="navigate"
+                        >
+                          This Month
+                        </a>
+                      </router-link>
+                    </li>
+                    <li>
+                      <router-link to="/useryearactivities" custom v-slot="{ href, navigate, isActive }">
+                        <a
+                            :href="href"
+                            :class="{ active: isActive }"
+                            class="dropdown-item"
+                            @click="navigate"
+                        >
+                          This Year
+                        </a>
+                      </router-link>
+                    </li>
+                    <li>
+                      <router-link to="/useractivities" custom v-slot="{ href, navigate, isActive }">
+                        <a
+                            :href="href"
+                            :class="{ active: isActive }"
+                            class="dropdown-item"
+                            @click="navigate"
+                        >
+                          All Time
+                        </a>
+                      </router-link>
+                    </li>
+                  </ul>
+                </div>
+
+                <div class="card-body">
+                  <h5 class="card-title">User Activity <span>| My Activities</span></h5>
+
+                  <div class="activity">
+
+                   <div v-for="item in userdashboardactivities" :key="item.id" class="activity-item d-flex">
+                    <div class="activite-label">{{ getRelativeTime(item.created_at) }}</div>
+                    <i
+                      class="bi bi-circle-fill activity-badge align-self-start"
+                      :class="getRandomBadgeClass()"
+                    ></i>
+                    <div class="activity-content">
+                      {{ item.description }}
+                    </div>
+                  </div>
+
+                  </div>
+
+                </div>
+              </div>
+              <!-- End Recent Activity -->
+
+            </div>            
+
           </div>
         </div><!-- End Left side columns -->
       </div>
@@ -431,6 +517,7 @@ export default {
         'text-muted',
       ],
       dashboardactivities: [],
+      userdashboardactivities: [],
       pmsPropertyCount: 0,
       pmsvacantpropertycount: 0,
       pmsrentedpropertycount: 0,
@@ -618,17 +705,27 @@ export default {
         
 
       });
+    },
+    getUserActivities()
+    {
+      axios.get('api/userdashboardactivities/'+this.current_user_id).then(response => {
+        this.userdashboardactivities = response.data.userdashboardactivities
+        console.log(response)
+        
+
+      });
     }
   },
   mounted() {
     this.user = JSON.parse(localStorage.getItem('user')) || {};
-    this.loadLists();
-    this.getReports();
-    this.getActivities();
-    this.getCurrentYear();
     this.currentUser = JSON.parse(localStorage.getItem('user')) || {};
     this.current_user_id = this.currentUser.id;
     this.current_user = this.currentUser.first_name + " " + this.currentUser.last_name;
+    this.loadLists();
+    this.getReports();
+    this.getActivities();
+    this.getUserActivities();
+    this.getCurrentYear();
   }
 };
 </script>

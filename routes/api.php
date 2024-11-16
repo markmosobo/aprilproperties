@@ -322,3 +322,5 @@ Route::get('/reports', [ReportController::class, 'index']);
 Route::post('/activity', [ActivityController::class, 'store']);
 Route::delete('activity/{id}', [ActivityController::class, 'destroy']);
 Route::get('/dashboardactivities', [ActivityController::class, 'dashboardActivities']);  //to display on dashboard page
+Route::get('/userdashboardactivities/{id}', [ActivityController::class, 'userDashboardActivities']); 
+Route::get('/useractivities/{id}', [ActivityController::class, 'userActivities']);  

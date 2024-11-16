@@ -164,6 +164,14 @@ import YearActivities from '../views/activities/YearActivities.vue'
 import LastYearActivities from '../views/activities/LastYearActivities.vue'
 import Activities from '../views/activities/Activities.vue'
 
+import UserTodayActivities from '../views/activities/UserTodayActivities.vue'
+import UserYesterdayActivities from '../views/activities/UserYesterdayActivities.vue'
+import UserMonthActivities from '../views/activities/UserMonthActivities.vue'
+import UserLastMonthActivities from '../views/activities/UserLastMonthActivities.vue'
+import UserYearActivities from '../views/activities/UserYearActivities.vue'
+import UserLastYearActivities from '../views/activities/UserLastYearActivities.vue'
+import UserActivities from '../views/activities/UserActivities.vue'
+
 function guardMyroute(to, from, next)
 {
  var isAuthenticated= false;
@@ -1053,7 +1061,7 @@ const routes = [
     },
     {
         path:'/yesterdayactivities',
-        name: 'yeasterdayactivities',
+        name: 'yesterdayactivities',
         component: YesterdayActivities,
         beforeEnter : guardMyroute,
     },
@@ -1086,7 +1094,50 @@ const routes = [
         name: 'activities',
         component: Activities,
         beforeEnter : guardMyroute,
+    },
+    {
+        path:'/usertodayactivities',
+        name: 'usertodayactivities',
+        component: UserTodayActivities,
+        beforeEnter : guardMyroute,
+    },
+    {
+        path:'/useryesterdayactivities',
+        name: 'useryesterdayactivities',
+        component: UserYesterdayActivities,
+        beforeEnter : guardMyroute,
+    },
+    {
+        path:'/usermonthactivities',
+        name: 'usermonthactivities',
+        component: UserMonthActivities,
+        beforeEnter : guardMyroute,
+    },
+    {
+        path:'/userlastmonthactivities',
+        name: 'userlastmonthactivities',
+        component: UserLastMonthActivities,
+        beforeEnter : guardMyroute,
+    },
+    {
+        path:'/useryearactivities',
+        name: 'useryearactivities',
+        component: UserYearActivities,
+        beforeEnter : guardMyroute,
+    },
+    {
+        path:'/userlastyearactivities',
+        name: 'userlastyearactivities',
+        component: UserLastYearActivities,
+        beforeEnter : guardMyroute,
+    },
+    {
+        path:'/useractivities',
+        name: 'useractivities',
+        component: UserActivities,
+        beforeEnter : guardMyroute,
     }                              
+
 ];
 
 const router = createRouter({
