@@ -486,12 +486,19 @@
         },
 
         prepareInvoiceData() {
-            // Ensure amounts are correctly set
-            this.commercialPropertyAmount = this.commercialPropertyAmount.toFixed(0) || 0;
-            this.residentialPropertyAmount = this.residentialPropertyAmount.toFixed(0) || 0;
-            this.totalAmountPaid = this.totalAmountPaid.toFixed(0) || 0;
-            this.totalDueForPayment = this.totalDueForPayment.toFixed(0) || 0;
+            // Safely convert to numbers, ensure fallback to 0
+            this.commercialPropertyAmount = Number(this.commercialPropertyAmount) || 0;
+            this.residentialPropertyAmount = Number(this.residentialPropertyAmount) || 0;
+            this.totalAmountPaid = Number(this.totalAmountPaid) || 0;
+            this.totalDueForPayment = Number(this.totalDueForPayment) || 0;
+
+            // Round the numbers to 0 decimal places
+            this.commercialPropertyAmount = Math.round(this.commercialPropertyAmount);
+            this.residentialPropertyAmount = Math.round(this.residentialPropertyAmount);
+            this.totalAmountPaid = Math.round(this.totalAmountPaid);
+            this.totalDueForPayment = Math.round(this.totalDueForPayment);
         },
+
 
 
 

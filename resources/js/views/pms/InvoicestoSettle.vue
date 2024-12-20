@@ -1528,7 +1528,7 @@
                         this.amountPaid = this.statement.paid;
                         this.balAmount = this.statement.balance;
                         // Share invoice via email
-                        this.sendMail(this.statement);
+                        // this.sendMail(this.statement);
                         // self.step = 1;
                         // toast.fire(
                         //     'Success!',
