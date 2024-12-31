@@ -679,7 +679,6 @@
         generateMonthsArray() {
           const date = new Date();
           const currentYear = date.getFullYear();
-          const nextYear = currentYear + 1;  // Calculate the next year temporal till Jan
           const monthsArray = [];
 
           const monthNames = [
@@ -688,7 +687,7 @@
           ];
 
           for (let i = 0; i < 12; i++) {
-            monthsArray.push(`${monthNames[i]} ${nextYear}`); //revert back to current year on new year
+            monthsArray.push(`${monthNames[i]} ${currentYear}`); //revert back to current year on new year
           }
 
           return monthsArray;
