@@ -114,7 +114,7 @@
 
                             <div class="row mt-4">
                                 <div class="col-sm-6">
-                                    <!-- <button @click.prevent="editStatement()" v-if="user.role_id == 1" style="background-color: orange; border-color: orange;" class="btn btn-dark w-100">Edit</button> -->
+                                    <button @click.prevent="editInvoice()" v-if="user.role_id == 1" style="background-color: orange; border-color: orange;" class="btn btn-dark w-100">Edit</button>
                                 </div>
                                 <div class="col-sm-6 text-end">
                                     <!-- Additional buttons can be added here if needed -->
@@ -646,17 +646,16 @@ export default {
           this.paid = -this.lastmonthstatement.balance + this.form.cash;
           console.log("changed", this.newTotal)
         },
-        editInvoice(statement)
+        editInvoice()
         {
-          this.selectedStatement = statement;
-          this.form.paid = this.selectedStatement.paid;
-          this.form.balance = this.selectedStatement.balance;
-          this.form.total = this.selectedStatement.total;
-          this.form.water_bill = this.selectedStatement.water_bill;
-          this.form.prev_arrears = this.selectedStatement.prev_arrears;
-          this.form.overpayment = this.selectedStatement.overpayment;
-          this.firstName = this.selectedStatement.tenant.first_name;
-          this.lastName = this.selectedStatement.tenant.last_name;
+          this.form.paid = this.statement.paid;
+          this.form.balance = this.statement.balance;
+          this.form.total = this.statement.total;
+          this.form.water_bill = this.statement.water_bill;
+          this.form.prev_arrears = this.statement.prev_arrears;
+          this.form.overpayment = this.statement.overpayment;
+          this.firstName = this.statement.tenant.first_name;
+          this.lastName = this.statement.tenant.last_name;
           this.tenant = this.firstName + " " + this.lastName;
           // Show the modal after fetching data
             const modal = new bootstrap.Modal(document.getElementById('EditInvoiceModal'));
