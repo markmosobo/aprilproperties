@@ -140,6 +140,8 @@ import axios from 'axios';
         user: [],
         query: "",
         searchResults: [],
+        idleTimeout: null,
+        idleTime: 600000, // 10 minutes in milliseconds
         // displaymessages: []
       }
     },
@@ -168,6 +170,41 @@ import axios from 'axios';
         console.error("Search error:", error);
         this.searchResults = [];
       }
+    },
+    startIdleTimer() {
+      this.clearIdleTimer();
+      this.idleTimeout = setTimeout(this.handleIdle, this.idleTime);
+    },
+    clearIdleTimer() {
+      if (this.idleTimeout) {
+        clearTimeout(this.idleTimeout);
+        this.idleTimeout = null;
+      }
+    },
+    handleIdle() {
+    // Register activity after time elapse
+    const payload = {
+        description: `${this.current_user} autologged out by system`,
+        user_id: this.current_user_id,
+      };
+
+      axios.post('/api/activity', payload).then((response) => {
+        console.log(response)
+      })      
+      this.logout(); // Call the logout function
+    },
+    resetIdleTimer() {
+      this.startIdleTimer();
+    },
+    addActivityListeners() {
+      window.addEventListener("mousemove", this.resetIdleTimer);
+      window.addEventListener("keydown", this.resetIdleTimer);
+      window.addEventListener("click", this.resetIdleTimer);
+    },
+    removeActivityListeners() {
+      window.removeEventListener("mousemove", this.resetIdleTimer);
+      window.removeEventListener("keydown", this.resetIdleTimer);
+      window.removeEventListener("click", this.resetIdleTimer);
     },
     logout() {
       // Get the user from localStorage before logging out
@@ -211,7 +248,13 @@ import axios from 'axios';
       //   })
       // },
     },
+    beforeDestroy() {
+      this.clearIdleTimer();
+      this.removeActivityListeners();
+    },
     mounted(){ 
+      this.startIdleTimer();
+      this.addActivityListeners();
       this.user = JSON.parse(localStorage.getItem('user'));
       // this.loadLists();
       this.currentUser = JSON.parse(localStorage.getItem('user')) || {};
