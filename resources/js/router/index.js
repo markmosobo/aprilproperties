@@ -22,8 +22,6 @@ import ManagedProperties from '../views/pms/ManagedProperties.vue'
 import AddPmsProperty from '../views/pms/AddPmsProperty.vue'
 import ViewPmsProperty from '../views/pms/ViewPmsProperty.vue'
 import EditPmsProperty from '../views/pms/EditPmsProperty.vue'
-import AddPmsLandlord from '../views/pms/AddPmsLandlord.vue'
-import EditPmsLandlord from '../views/pms/EditPmsLandlord.vue'
 import AddPmsTenant from '../views/pms/AddPmsTenant.vue'
 import AddPmsCurrentTenant from '../views/pms/AddPmsCurrentTenant.vue'
 import ViewProperty from '../views/properties/ViewProperty.vue'
@@ -66,14 +64,13 @@ import EditSocialLink from '../views/sociallinks/EditSocialLink.vue'
 import Profile from '../views/Profile.vue'
 import AllUsers from '../views/users/AllUsers.vue'
 import Permissions from '../views/users/Permissions.vue'
-import AddUser from '../views/users/AddUser.vue'
 import ViewUser from '../views/users/ViewUser.vue'
+import ViewUserActivity from '../views/activities/ViewUserActivity.vue'
 // import OurServices from '../views/OurServices.vue'
 // import Service from '../views/Service.vue'
 // import SearchResultPage from '../views/SearchResultPage.vue'
 // import Projects from '../views/Projects.vue'
 import Roles from '../views/roles/Roles.vue'
-import AddRole from '../views/roles/AddRole.vue'
 // import Project from '../views/Project.vue'
 import PmsLandlords from '../views/pms/PmsLandlords.vue'
 import PmsTenants from '../views/pms/PmsTenants.vue'
@@ -315,12 +312,6 @@ const routes = [
         name: 'permissions',
         component: Permissions,
         beforeEnter : guardMyroute,
-    },
-    {
-        path:'/add-user',
-        name: 'add-user',
-        component: AddUser,
-        beforeEnter : guardMyroute,
     },    
     //forms
     {
@@ -507,6 +498,13 @@ const routes = [
 
     },
     {
+        path: '/viewuseractivity/:id',
+        name: 'viewuseractivity',
+        component: ViewUserActivity,
+        beforeEnter : guardMyroute,
+
+    },
+    {
         path:'/add-blogcategory',
         name: 'add-blogcategory',
         component: AddBlogCategory,
@@ -535,13 +533,7 @@ const routes = [
         name: 'roles',
         component: Roles,
         beforeEnter : guardMyroute,
-    },    
-    {
-        path:'/add-role',
-        name: 'add-role',
-        component: AddRole,
-        beforeEnter : guardMyroute,
-    },    
+    },       
     {
         path:'/profile',
         name: 'profile',
@@ -624,18 +616,6 @@ const routes = [
         path:'/pmslandlords',
         name: 'pmslandlords',
         component: PmsLandlords,
-        beforeEnter : guardMyroute,
-    },
-    {
-        path:'/add-pmslandlord',
-        name: 'add-pmslandlord',
-        component: AddPmsLandlord,
-        beforeEnter : guardMyroute,
-    }, 
-    {
-        path:'/edit-pmslandlord/:id',
-        name: 'edit-pmslandlord',
-        component: EditPmsLandlord,
         beforeEnter : guardMyroute,
     },    
     {

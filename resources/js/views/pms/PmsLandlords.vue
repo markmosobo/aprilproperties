@@ -27,17 +27,17 @@
                           <div class="col d-flex">
                    
                    
-                            <router-link v-if="addLandlordPermission" to="/add-pmslandlord" custom v-slot="{ href, navigate, isActive }">
+                            <!-- <router-link v-if="addLandlordPermission" to="/add-pmslandlord" custom v-slot="{ href, navigate, isActive }"> -->
                                 <a
                                   :href="href"
                                   :class="{ active: isActive }"
                                   class="btn btn-sm btn-primary rounded-pill"
                                   style="background-color: darkgreen; border-color: darkgreen;"
-                                  @click="navigate"
+                                  @click="addLandlord()"
                                 >
                                   Add Landlord
                                 </a>
-                            </router-link>
+                            <!-- </router-link> -->
                           </div>
                           <div class="col-auto d-flex justify-content-end">
                           <div class="btn-group" role="group">
@@ -90,10 +90,10 @@
                                   Action
                                   </button>
                                   <div class="dropdown-menu" aria-labelledby="btnGroupDrop1" style="">
-                                  <!-- <a @click="navigateTo('/pmslandlord /'+landlord.id )" class="dropdown-item" href="#"><i class="ri-eye-fill mr-2"></i>View</a>  -->
+                                  <a @click="viewLandlord(landlord)" class="dropdown-item" href="#"><i class="ri-eye-fill mr-2"></i>View</a> 
                                   <a @click="navigateTo('/pmslandlordproperties/'+landlord.id )" class="dropdown-item" href="#"><i class="ri-eye-fill mr-2"></i>View Property</a>
                                    <!-- <a @click="navigateTo('/pmslandlordstatements/'+landlord.id )" class="dropdown-item" href="#"><i class="ri-eye-fill mr-2"></i>View Invoices</a>                                            -->
-                                  <a v-if="editLandlordPermission" @click="navigateTo('/edit-pmslandlord/'+landlord.id )" class="dropdown-item" href="#"><i class="ri-pencil-fill mr-2"></i>Edit</a>
+                                  <a v-if="editLandlordPermission" @click="editLandlord(landlord)" class="dropdown-item" href="#"><i class="ri-pencil-fill mr-2"></i>Edit</a>
                                   <a v-if="deleteLandlordPermission" @click="deleteLandlord(landlord.id)" class="dropdown-item" href="#"><i class="ri-delete-bin-line mr-2"></i>Delete</a>
                                   </div>
                               </div>
@@ -106,7 +106,401 @@
     
                   </div>
                 </div><!-- End Top Selling -->
+
+                <!-- Modal -->
+                <div class="modal fade" id="viewLandlordModal" tabindex="-1" aria-labelledby="viewLandlordModalLabel" aria-hidden="true">
+                      <div class="modal-dialog">
+                        <div class="modal-content">
+                          <div class="modal-header">
+                            <h5 class="modal-title" id="viewLandlordModalLabel">View Landlord</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                          </div>
+                          <div class="modal-body">
+                            <p v-if="selectedLandlord">
+                              <strong>Full Name:</strong> {{ selectedLandlord.first_name }} {{ selectedLandlord.last_name }}
+                            </p>
+                            <p v-if="selectedLandlord">
+                              <strong>Phone Number:</strong> {{ selectedLandlord.phone_no }}
+                            </p>
+                            <p v-else>
+                              <strong>Phone Number:</strong> N/A
+                            </p>
+                            <p v-if="selectedLandlord.email">
+                              <strong>Email Address:</strong> {{ selectedLandlord.email }}
+                            </p>
+                            <p v-else>
+                              
+                            </p>
+                            <p v-if="selectedLandlord.address">
+                              <strong>Physical Address:</strong> {{ selectedLandlord.address }}
+                            </p>
+                            <p v-else>
+                              
+                            </p>
+
+                            
+                          </div>
+                          <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                          </div>
+                        </div>
+                      </div>
+                </div>
+
+                <!--Add Landlord Modal -->
+                <div class="modal fade" id="AddLandlordModal" tabindex="-1" aria-labelledby="AddLandlordModalLabel" aria-hidden="true">
+                          <div class="modal-dialog">
+                            <div class="modal-content">
+                              <div class="modal-header">
+                                <h5 class="modal-title" id="AddLandlordModalLabel">Add Landlord</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                              </div>
+                              <div class="modal-body">
     
+                                <div class="row m-auto p-auto justify-content- g-3 needs-validation" novalidate="" autocomplete="off">
+                    
+                                    <div class="row mb-3"></div>
+                                    <div class="form-group row">
+                                      <input
+                                          type="hidden"
+                                          id="user_id"
+                                          name="user_id"
+                                          value="1"
+                                          class="form-control"
+                                      />
+                                        <div class="col-sm-6">
+                                          <label for="inputPassword" class="form-label">First Name*</label>
+                                          <div class="col-sm-12">
+                                            <input
+                                                type="text"
+                                                placeholder="First Name"
+                                                id="first_name"
+                                                name="first_name"
+                                                v-model="form.first_name"
+                                                class="form-control"
+                                                required=""
+                                            />
+                                            <div class="invalid-feedback" v-if="!form.first_name">Please enter first name!</div>
+                                          </div>
+                                      </div>
+                                      <div class="col-sm-6">
+                                          <label for="inputPassword" class="form-label">Last Name*</label>
+                                          <div class="col-sm-12">
+                                            <input
+                                                type="text"
+                                                placeholder="Last Name"
+                                                id="last_name"
+                                                name="last_name"
+                                                v-model="form.last_name"
+                                                class="form-control"
+                                                required=""
+                                            />
+                                            <div class="invalid-feedback" v-if="!form.last_name">Please enter last name!</div>
+                                          </div>
+                                      </div>
+                    
+                                    </div>
+                                    <div class="row mb-3"></div>
+                                    <div class="form-group row">
+                                      <div class="col-sm-6">
+                                          <label for="inputPassword" class="form-label">Email Address</label>
+                                          <div class="col-sm-12">
+                                            <input
+                                                type="text"
+                                                placeholder="Email Address"
+                                                id="title"
+                                                name="title"
+                                                v-model="form.email"
+                                                class="form-control"
+                                                required=""
+                                            />
+                                            <div class="invalid-feedback">Please enter title!</div>
+                                          </div>
+                                      </div>
+                                      <div class="col-sm-6">
+                                          <label for="inputPassword" class="form-label">Phone Number</label>
+                                          <div class="col-sm-12">
+                                            <input
+                                                type="text"
+                                                placeholder="Format 0XXX"
+                                                id="title"
+                                                name="title"
+                                                v-model="form.phone_no"
+                                                class="form-control"
+                                                required=""
+                                            />
+                                            <div class="invalid-feedback">Please enter title!</div>
+                                          </div>
+                                      </div>
+
+                                    </div>
+
+                                    <div class="row mb-3"></div>
+                                    <div class="form-group row">
+                                      <div class="col-sm-6">
+                                          <label for="inputPassword" class="form-label">Physical Address</label>
+                                          <div class="col-sm-12">
+                                            <input
+                                                type="text"
+                                                placeholder="Physical Address"
+                                                id="title"
+                                                name="title"
+                                                v-model="form.address"
+                                                class="form-control"
+                                                required=""
+                                            />
+                                            <div class="invalid-feedback">Please enter title!</div>
+                                          </div>
+                                      </div>
+                                      <div class="col-sm-6">
+                                          <label for="inputPassword" class="form-label">National ID Number</label>
+                                          <div class="col-sm-12">
+                                            <input
+                                                type="text"
+                                                placeholder="National ID Number"
+                                                id="title"
+                                                name="title"
+                                                v-model="form.id_number"
+                                                class="form-control"
+                                                required=""
+                                            />
+                                            <div class="invalid-feedback">Please enter title!</div>
+                                          </div>
+                                      </div>
+
+                                    </div>
+                                    <div class="row mb-3"></div>
+                                    <div class="form-group row">
+                                    <div class="col-sm-6">
+                                        <label for="inputPassword" class="form-label">Commission Percentage</label>
+                                        <div class="col-sm-12 input-group">
+                                            <input
+                                                type="number"
+                                                placeholder="Commission Percentage"
+                                                id="commission"
+                                                name="commission"
+                                                v-model="form.commission"
+                                                :disabled="disableCommission"                            
+                                                class="form-control"
+                                                required=""
+                                            />
+                                            <div class="input-group-append">
+                                                <span class="input-group-text">%</span>
+                                            </div>
+                                            <div class="invalid-feedback">Please enter title!</div>
+                                        </div>
+                                    </div>
+
+                                      <div class="col-sm-6">
+                                          <label for="inputPassword" class="form-label">Fixed Commission</label>
+                                          <div class="col-sm-12">
+                                            <input
+                                                type="number"
+                                                placeholder="Fixed Commission"
+                                                id="fixed_commission"
+                                                name="fixed_commission"
+                                                v-model="form.fixed_commission"
+                                                :disabled="disableFixedCommission"
+                                                class="form-control"
+                                                required=""
+                                            />
+                                            <div class="invalid-feedback">Please enter title!</div>
+                                          </div>
+                                      </div>
+
+                                    </div>
+
+                                </div>
+
+
+                                
+
+                              </div>
+                              <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                                <button type="button" style="background-color: darkgreen; border-color: darkgreen;" class="btn btn-primary" @click.prevent="submit()">Save changes</button>
+                              </div>
+                            </div>
+                          </div>
+                </div>
+
+                <!--Edit Landlord Modal -->
+                <div class="modal fade" id="EditLandlordModal" tabindex="-1" aria-labelledby="EditLandlordModalLabel" aria-hidden="true">
+                          <div class="modal-dialog">
+                            <div class="modal-content">
+                              <div class="modal-header">
+                                <h5 class="modal-title" id="AddLandlordModalLabel">Edit Landlord</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                              </div>
+                              <div class="modal-body">
+    
+                                <div class="row m-auto p-auto justify-content- g-3 needs-validation" novalidate="" autocomplete="off">
+                    
+                                    <div class="row mb-3"></div>
+                                    <div class="form-group row">
+                                      <input
+                                          type="hidden"
+                                          id="user_id"
+                                          name="user_id"
+                                          value="1"
+                                          class="form-control"
+                                      />
+                                        <div class="col-sm-6">
+                                          <label for="inputPassword" class="form-label">First Name*</label>
+                                          <div class="col-sm-12">
+                                            <input
+                                                type="text"
+                                                placeholder="First Name"
+                                                id="first_name"
+                                                name="first_name"
+                                                v-model="form.first_name"
+                                                class="form-control"
+                                                required=""
+                                            />
+                                            <div class="invalid-feedback" v-if="!form.first_name">Please enter first name!</div>
+                                          </div>
+                                      </div>
+                                      <div class="col-sm-6">
+                                          <label for="inputPassword" class="form-label">Last Name*</label>
+                                          <div class="col-sm-12">
+                                            <input
+                                                type="text"
+                                                placeholder="Last Name"
+                                                id="last_name"
+                                                name="last_name"
+                                                v-model="form.last_name"
+                                                class="form-control"
+                                                required=""
+                                            />
+                                            <div class="invalid-feedback" v-if="!form.last_name">Please enter last name!</div>
+                                          </div>
+                                      </div>
+                    
+                                    </div>
+                                    <div class="row mb-3"></div>
+                                    <div class="form-group row">
+                                      <div class="col-sm-6">
+                                          <label for="inputPassword" class="form-label">Email Address</label>
+                                          <div class="col-sm-12">
+                                            <input
+                                                type="text"
+                                                placeholder="Email Address"
+                                                id="title"
+                                                name="title"
+                                                v-model="form.email"
+                                                class="form-control"
+                                                required=""
+                                            />
+                                            <div class="invalid-feedback">Please enter title!</div>
+                                          </div>
+                                      </div>
+                                      <div class="col-sm-6">
+                                          <label for="inputPassword" class="form-label">Phone Number</label>
+                                          <div class="col-sm-12">
+                                            <input
+                                                type="text"
+                                                placeholder="Format 0XXX"
+                                                id="title"
+                                                name="title"
+                                                v-model="form.phone_no"
+                                                class="form-control"
+                                                required=""
+                                            />
+                                            <div class="invalid-feedback">Please enter title!</div>
+                                          </div>
+                                      </div>
+
+                                    </div>
+
+                                    <div class="row mb-3"></div>
+                                    <div class="form-group row">
+                                      <div class="col-sm-6">
+                                          <label for="inputPassword" class="form-label">Physical Address</label>
+                                          <div class="col-sm-12">
+                                            <input
+                                                type="text"
+                                                placeholder="Physical Address"
+                                                id="title"
+                                                name="title"
+                                                v-model="form.address"
+                                                class="form-control"
+                                                required=""
+                                            />
+                                            <div class="invalid-feedback">Please enter title!</div>
+                                          </div>
+                                      </div>
+                                      <div class="col-sm-6">
+                                          <label for="inputPassword" class="form-label">National ID Number</label>
+                                          <div class="col-sm-12">
+                                            <input
+                                                type="text"
+                                                placeholder="National ID Number"
+                                                id="title"
+                                                name="title"
+                                                v-model="form.id_number"
+                                                class="form-control"
+                                                required=""
+                                            />
+                                            <div class="invalid-feedback">Please enter title!</div>
+                                          </div>
+                                      </div>
+
+                                    </div>
+                                    <div class="row mb-3"></div>
+                                    <div class="form-group row">
+                                      <div class="col-sm-6">
+                                          <label for="inputPassword" class="form-label">Commission Percentage</label>
+                                          <div class="col-sm-10 input-group">
+                                            <input
+                                                type="text"
+                                                placeholder="Commission"
+                                                id="title"
+                                                name="title"
+                                                v-model="form.commission"
+                                                @input="clearFixedCommission"
+                                                class="form-control"
+                                                required=""
+                                            />
+                                            <div class="input-group-append">
+                                                <span class="input-group-text">%</span>
+                                            </div>
+                                            <div class="invalid-feedback">Please enter title!</div>
+                                          </div>
+                                      </div>
+                                      <div class="col-sm-6">
+                                          <label for="inputPassword" class="form-label">Fixed Commission</label>
+                                          <div class="col-sm-10">
+                                            <input
+                                                type="text"
+                                                placeholder="Fixed Commission"
+                                                id="title"
+                                                name="title"
+                                                v-model="form.fixed_commission"
+                                                @input="clearCommission"
+                                                class="form-control"
+                                                required=""
+                                            />
+                                            <div class="invalid-feedback">Please enter title!</div>
+                                          </div>
+                                      </div>
+
+                                    </div>
+
+                                </div>
+
+
+                                
+
+                              </div>
+                              <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                                <button type="button" style="background-color: darkgreen; border-color: darkgreen;" class="btn btn-primary" @click.prevent="submitChanges()">Save changes</button>
+                              </div>
+                            </div>
+                          </div>
+                </div>
+                    
+
             </div>
         </section>
     </TheMaster>
@@ -137,6 +531,17 @@
           categories: [],
           landlordtypes: [],
           user: [],
+          selectedLandlord: {},
+          form: {
+            first_name: '',
+            last_name: '',
+            email: '',
+            address: '',
+            id_number: '',
+            commission: '',
+            fixed_commission: ''
+          
+          },
           addLandlordPermission: '',
           editLandlordPermission: '',
           deleteLandlordPermission: '',
@@ -145,6 +550,188 @@
         }
       },
       methods: {
+        viewLandlord(landlord)
+        {
+          console.log(this.selectedLandlord)
+          this.selectedLandlord = landlord;
+          // Show the modal after fetching data
+          const modal = new bootstrap.Modal(document.getElementById('viewLandlordModal'));
+          modal.show();
+        },
+        clearCommission() {
+            if (this.form.commission) {
+                this.form.fixed_commission = '';
+            }
+        },
+        clearFixedCommission() {
+            if (this.form.fixed_commission) {
+                this.form.commission = '';
+            }
+        },
+        editLandlord(landlord)
+        {
+          this.form = landlord;
+          // Show the modal after fetching data
+          const modal = new bootstrap.Modal(document.getElementById('EditLandlordModal'));
+          modal.show();
+        },
+        validateFormChanges() {
+          let isValid = true;
+          if (!this.form.first_name) {
+              isValid = false;
+              document.getElementById('first_name').classList.add('is-invalid');
+          } else {
+              document.getElementById('first_name').classList.remove('is-invalid');
+          }
+          if (!this.form.last_name) {
+              isValid = false;
+              document.getElementById('last_name').classList.add('is-invalid');
+          } else {
+              document.getElementById('last_name').classList.remove('is-invalid');
+          }
+          return isValid;
+       },    
+        async submitChanges() {
+            if (this.validateFormChanges()) {        
+                // Start submitting process
+                this.submitting = true;
+                
+                try {
+                    // Simulate asynchronous submission process (you would replace this with your actual submission logic)
+                    await this.submitFormChanges();
+
+                    // Submission successful
+                    this.submitted = true;
+                } catch (error) {
+                    // Handle submission error
+                    console.error("Submission error:", error);
+                } finally {
+                    // End submitting process
+                    this.submitting = false;
+                }
+            }
+        },
+        async submitFormChanges() {
+          try {
+            // Update landlord details
+            const response = await axios.put(`/api/landlord/${this.form.id}`, this.form);
+            console.log(response);
+
+            // Show success notification
+            toast.fire(
+              'Success!',
+              'Landlord details updated!',
+              'success'
+            );
+
+            // Register activity after landlord edit
+            const payload = {
+              description: `${this.current_user} updated landlord ID ${this.$route.params.id}`,
+              user_id: this.current_user_id,
+            };
+
+            // Log activity
+            const activityResponse = await axios.post('/api/activity', payload);
+            console.log(activityResponse);
+
+            // Close the modal after submit
+            const modal = bootstrap.Modal.getInstance(document.getElementById('EditLandlordModal'));
+                modal.hide();
+                // this.form = '';
+                this.loadLists();
+            
+          } catch (error) {
+            console.error(error);
+            // Display an error notification
+            toast.fire(
+              'Error!',
+              error.response?.data?.message || 'An error occurred while updating the landlord details.',
+              'error'
+            );
+          }
+        },
+        addLandlord()
+        {
+          // Show the modal after fetching data
+          const modal = new bootstrap.Modal(document.getElementById('AddLandlordModal'));
+          modal.show();
+        },
+        async submit() {
+            if (this.validateForm()) {
+
+                // Start submitting process
+                this.submitting = true;
+                
+                try {
+                    // Simulate asynchronous submission process (you would replace this with your actual submission logic)
+                    await this.submitForm();
+
+                    // Submission successful
+                    this.submitted = true;
+                } catch (error) {
+                    // Handle submission error
+                    console.error("Submission error:", error);
+                } finally {
+                    // End submitting process
+                    this.submitting = false;
+                }
+            }
+        },
+        validateForm() {
+          let isValid = true;
+          if (!this.form.first_name) {
+              isValid = false;
+              document.getElementById('first_name').classList.add('is-invalid');
+          } else {
+              document.getElementById('first_name').classList.remove('is-invalid');
+          }
+          if (!this.form.last_name) {
+              isValid = false;
+              document.getElementById('last_name').classList.add('is-invalid');
+          } else {
+              document.getElementById('last_name').classList.remove('is-invalid');
+          }
+          return isValid;
+       },        
+       async submitForm() {
+          try {
+            // Create landlord and wait for the response
+            const response = await axios.post("api/landlords", this.form);
+            console.log(response);
+
+            // Assign createdLandlordId
+            this.createdLandlordId = response.data.landlord.id;
+            toast.fire(
+              'Success!',
+              'Landlord added!',
+              'success'
+            );
+
+            // Register activity after landlord creation
+            const payload = {
+              description: `${this.current_user} added landlord ID ${this.createdLandlordId}`,
+              user_id: this.current_user_id,
+            };
+
+            // Wait for the activity registration to complete
+            const activityResponse = await axios.post('/api/activity', payload);
+            console.log(activityResponse);
+
+            // Close the modal after submit
+            const modal = bootstrap.Modal.getInstance(document.getElementById('AddLandlordModal'));
+                modal.hide();
+                this.form = '';
+                this.loadLists();
+          } catch (error) {
+            console.log(error);
+            // Display error notification
+            toast.fire(
+              'Error!',
+              error.response?.data?.message || 'An error occurred while adding the landlord.',
+              'error'
+            );
+          }
+        },
         getPhoto()
         {
             return "/storage/landlords/";
@@ -277,6 +864,14 @@
               this.initializing = false; // Stop spinner
             });
         }
+      },
+      computed: {
+          disableFixedCommission() {
+              return this.form.commission !== '';
+          },
+          disableCommission() {
+              return this.form.fixed_commission !== '';
+          }
       },
       components : {
           TheMaster,

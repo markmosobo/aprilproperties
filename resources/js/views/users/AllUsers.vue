@@ -20,16 +20,16 @@
             <div class="card-body pb-0">
               <h5 class="card-title">System Users <span>| All Users</span></h5>
               <p class="card-text">
-                <router-link to="/add-user" custom v-slot="{ href, navigate, isActive }">
+                <!-- <router-link to="/add-user" custom v-slot="{ href, navigate, isActive }"> -->
                   <a
                     :href="href"
                     :class="{ active: isActive }"
                     class="btn btn-sm btn-success rounded-pill"
-                    @click="navigate"
+                    @click="addUser()"
                   >
                     Add User
                   </a>
-                </router-link>
+                <!-- </router-link> -->
               </p>
 
               <table id="AllUsersTable" class="table table-borderless">
@@ -89,6 +89,9 @@
                           <a @click="navigateTo('/viewuser/' + user.id)" class="dropdown-item" href="#">
                             <i class="ri-eye-fill mr-2"></i> View
                           </a>
+                          <a @click="navigateTo('/viewuseractivity/' + user.id)" class="dropdown-item" href="#">
+                            <i class="ri-eye-fill mr-2"></i> View Activity
+                          </a>                          
                           <a @click="resetPassword(user.id)" class="dropdown-item" href="#">
                             <i class="ri-lock-fill mr-2"></i> Reset Password
                           </a>
@@ -157,6 +160,129 @@
               </div>
             </div>
 
+            <!--Add User Modal -->
+            <div class="modal fade" id="AddUserModal" tabindex="-1" aria-labelledby="AddUserModalLabel" aria-hidden="true">
+                      <div class="modal-dialog">
+                        <div class="modal-content">
+                          <div class="modal-header">
+                            <h5 class="modal-title" id="AddUserModalLabel">Add User</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                          </div>
+                          <div class="modal-body">
+ 
+                            <div class="row m-auto p-auto justify-content- g-3 needs-validation" novalidate="" autocomplete="off">
+
+                                <div class="row mb-3"></div>
+                                <div class="form-group row">
+                                  <input
+                                      type="hidden"
+                                      id="user_id"
+                                      name="user_id"
+                                      value="1"
+                                      class="form-control"
+                                  />
+                                    <div class="col-sm-6">
+                                      <label for="inputPassword" class="form-label">First Name*</label>
+                                      <div class="col-sm-10">
+                                        <input
+                                            type="text"
+                                            placeholder="First Name"
+                                            id="first_name"
+                                            name="first_name"
+                                            v-model="form.first_name"
+                                            class="form-control"
+                                            required=""
+                                        />
+                                        <div class="invalid-feedback" v-if="!form.first_name">Please enter first name!</div>
+                                      </div>
+                                  </div>
+                                  <div class="col-sm-6">
+                                      <label for="inputPassword" class="form-label">Last Name</label>
+                                      <div class="col-sm-10">
+                                        <input
+                                            type="text"
+                                            placeholder="Last Name"
+                                            id="last_name"
+                                            name="last_name"
+                                            v-model="form.last_name"
+                                            class="form-control"
+                                            required=""
+                                        />
+                                        <div class="invalid-feedback" v-if="!form.last_name">Please enter last name!</div>
+                                      </div>
+                                  </div>
+
+                                </div>
+                                <div class="row mb-3"></div>
+                                <div class="form-group row">
+                                  <div class="col-sm-6">
+                                      <label for="inputPassword" class="form-label">Email Address</label>
+                                      <div class="col-sm-10">
+                                        <input
+                                            type="text"
+                                            placeholder="Email Address"
+                                            id="email"
+                                            name="email"
+                                            v-model="form.email"
+                                            class="form-control"
+                                            required=""
+                                        />
+                                        <div class="invalid-feedback" v-if="!form.email">Please enter email address!</div>
+                                      </div>
+                                  </div>
+                                  <div class="col-sm-6">
+                                      <label for="validationCustom04" class="form-label"
+                                      >Role</label
+                                      >
+                                      <div class="col-sm-10">
+                                        <select name="role" v-model="form.role_id" class="form-select" id="role">
+                                            <option value="0" selected>Select Role</option>
+                                            <option v-for="role in roles" :value="role.id"
+                                            :selected="role.id == form.role_id" :key="role.id">{{ role.name}}</option>
+
+                                        </select>
+
+                                        <div class="invalid-feedback" v-if="!form.role_id">Please select role!</div>
+                                      </div>
+                                  </div>
+
+                                </div>
+                                <div class="row mb-3"></div>
+                                <div class="form-group row">
+                                  <div class="col-sm-6">
+                                      <label for="inputPassword" class="form-label">Phone Number</label>
+                                      <div class="col-sm-10">
+                                        <input
+                                            type="text"
+                                            placeholder="Phone Number"
+                                            id="phone_number"
+                                            name="phone_number"
+                                            v-model="form.phone_number"
+                                            class="form-control"
+                                            required=""
+                                        />
+                                        <div class="invalid-feedback" v-if="!form.phone_number">Please enter phone number!</div>
+                                      </div>
+                                  </div>
+
+                                </div>
+
+                            </div>
+
+                              <p class="mt-3">Users should change it after first time login. The default password is: <strong>aprilproperties</strong></p>
+
+
+                            
+
+                          </div>
+                          <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                            <button type="button" style="background-color: darkgreen; border-color: darkgreen;" class="btn btn-primary" @click.prevent="submit()">Save changes</button>
+                          </div>
+                        </div>
+                      </div>
+            </div>
+
           </div>
         </div><!-- End Top Selling -->
 
@@ -191,7 +317,18 @@ export default {
   data() {
     return {
       users: [],
+      roles: [],
       user: [],
+      form: {
+        first_name: '',
+        last_name: '',
+        email: '',
+        phone_number: '',
+        role_id: '',
+        title: '',
+        password: 'password'
+        
+      },
       permissionUser: '',
       permissions: [],
       assignAllChecked: false,
@@ -200,6 +337,86 @@ export default {
     }
   },
   methods: {
+   addUser()
+    {
+      // Show the modal after fetching data
+      const modal = new bootstrap.Modal(document.getElementById('AddUserModal'));
+      modal.show();
+    },
+    validateForm() {
+          let isValid = true;
+          if (!this.form.first_name) {
+              isValid = false;
+              document.getElementById('first_name').classList.add('is-invalid');
+          } else {
+              document.getElementById('first_name').classList.remove('is-invalid');
+          }
+          if (!this.form.last_name) {
+              isValid = false;
+              document.getElementById('last_name').classList.add('is-invalid');
+          } else {
+              document.getElementById('last_name').classList.remove('is-invalid');
+          }
+          if (!this.form.phone_number) {
+              isValid = false;
+              document.getElementById('phone_number').classList.add('is-invalid');
+          } else {
+              document.getElementById('phone_number').classList.remove('is-invalid');
+          }
+          if (!this.form.email) {
+              isValid = false;
+              document.getElementById('email').classList.add('is-invalid');
+          } else {
+              document.getElementById('email').classList.remove('is-invalid');
+          }
+          if (!this.form.role_id) {
+              isValid = false;
+              document.getElementById('role').classList.add('is-invalid');
+          } else {
+              document.getElementById('role').classList.remove('is-invalid');
+          }
+          return isValid;
+       },
+       async submit() {
+           if (this.validateForm()) {
+             try {
+               // Create user request
+               const userResponse = await axios.post("api/users", this.form);
+               console.log(userResponse);
+               
+               // Store created user ID
+              //  this.createdUserId = userResponse.data.user.id;
+
+               // Show success notification
+               toast.fire('Success!', 'User added!', 'success');
+
+               // Register activity after user creation
+              //  const payload = {
+              //    description: `${this.current_user} added a new user ID ${this.createdUserId}`,
+              //    user_id: this.current_user_id
+              //  };
+
+               // Await the activity logging request
+              //  const activityResponse = await axios.post("api/activity", payload);
+              //  console.log(activityResponse);
+
+               // Close the modal after submit
+               const modal = bootstrap.Modal.getInstance(document.getElementById('AddUserModal'));
+                modal.hide();
+                this.form = '';
+                this.loadLists();
+             } catch (error) {
+               console.error(error);
+
+               // Handle error based on the request that failed
+               Swal.fire(
+                 'Error!',
+                 error.response?.data?.message || 'An error occurred',
+                 'error'
+               );
+             }
+           }
+         },
     format_date(value) {
       if (value) {
         return moment(String(value)).format('DD/MM/YYYY')
@@ -456,6 +673,7 @@ export default {
       axios.get('api/lists')
         .then((response) => {
           this.users = response.data.lists.users;
+          this.roles = response.data.lists.roles;
           this.allPermissions = response.data.lists.permissions;
           // Register activity after user visit
           const payload = {

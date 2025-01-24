@@ -7,7 +7,7 @@
                 <div class="col-12">
                   <div class="card top-selling overflow-auto">
     
-                    <div class="filter">
+                    <!-- <div class="filter">
                       <a class="icon" href="#" data-bs-toggle="dropdown"><i class="bi bi-three-dots"></i></a>
                       <ul class="dropdown-menu dropdown-menu-end dropdown-menu-arrow">
                         <li class="dropdown-header text-start">
@@ -18,22 +18,22 @@
                         <li><a class="dropdown-item" href="#">This Month</a></li>
                         <li><a class="dropdown-item" href="#">This Year</a></li>
                       </ul>
-                    </div>
+                    </div> -->
     
                     <div class="card-body pb-0">
                       <h5 class="card-title">All Roles <span>| Today</span></h5>
                       <p class="card-text">
                    
-                      <router-link to="/add-role" custom v-slot="{ href, navigate, isActive }">
+                      <!-- <router-link to="/add-role" custom v-slot="{ href, navigate, isActive }"> -->
                           <a
                             :href="href"
                             :class="{ active: isActive }"
                             class="btn btn-sm btn-success rounded-pill "
-                            @click="navigate"
+                            @click="addRole()"
                           >
                             Add Role
                           </a>
-                      </router-link>
+                      <!-- </router-link> -->
             
                       </p>
 
@@ -75,6 +75,44 @@
                       </table>
     
                     </div>
+
+                    <!--Add Role Modal -->
+                    <div class="modal fade" id="AddRoleModal" tabindex="-1" aria-labelledby="AddRoleModalLabel" aria-hidden="true">
+                              <div class="modal-dialog">
+                                <div class="modal-content">
+                                  <div class="modal-header">
+                                    <h5 class="modal-title" id="AddUserModalLabel">Add Role</h5>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                  </div>
+                                  <div class="modal-body">
+        
+                                    <div class="row m-auto p-auto justify-content- g-3 needs-validation" novalidate="" autocomplete="off">
+
+                                        <div class="row mb-3"></div>
+                                        <div class="form-group row">
+                                            <div class="col-sm-12">
+                                              <label for="inputPassword" class="form-label">Name*</label>
+                                              <div class="col-sm-12">
+                                                <input type="text" v-model="form.name" class="form-control" id="inputNanme4">
+                                                <div class="invalid-feedback" v-if="!form.first_name">Please enter first name!</div>
+                                              </div>
+                                          </div>
+
+                                        </div>
+
+                                    </div>
+
+                                   
+
+                                  </div>
+                                  <div class="modal-footer">
+                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                                    <button type="button" style="background-color: darkgreen; border-color: darkgreen;" class="btn btn-primary" @click.prevent="submit()">Save changes</button>
+                                  </div>
+                                </div>
+                              </div>
+                    </div>
+
     
                   </div>
                 </div><!-- End Top Selling -->
@@ -107,11 +145,47 @@
       data(){
         return {
           categories: [],
+          form : {
+              name: ''
+          },
           initializing: true
 
         }
       },
       methods: {
+        addRole()
+        {
+          // Show the modal 
+          const modal = new bootstrap.Modal(document.getElementById('AddRoleModal'));
+          modal.show();
+        },
+        async submit() {
+        try {
+          // Create role and wait for response
+          const response = await axios.post("/api/roles", this.form);
+          console.log(response);
+          this.createdRoleId = response.data.role.id;
+
+          // Show success notification
+          toast.fire('Success!', 'Role added!', 'success');
+
+           // Close the modal after submit
+           const modal = bootstrap.Modal.getInstance(document.getElementById('AddRoleModal'));
+                modal.hide();
+                this.form = '';
+                this.loadLists();
+
+        } catch (error) {
+          console.error("Error occurred:", error);
+
+          // Display error message if available
+          Swal.fire(
+            'Error!',
+            error.response?.data?.message || 'An error occurred while adding the role.',
+            'error'
+          );
+        }
+        },
         format_date(value){
           if(value){
             return moment(String(value)).format('MMM Do YYYY')
