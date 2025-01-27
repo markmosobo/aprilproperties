@@ -16,7 +16,7 @@
                   <strong>Security Fee:</strong> KES. {{form.security_fee}}<br>
                   <strong>Status: </strong>
                   <span v-if="form.status == 0" class="badge bg-warning text-dark"><i class="bi bi-exclamation-triangle me-1"></i> Vacant</span>   
-                  <span v-else-if="form.status == 1" class="badge bg-success"><i class="bi bi-check-circle me-1"></i> Occupied</span>
+                     <span v-else-if="form.status == 1" class="badge bg-success"><i class="bi bi-check-circle me-1"></i> Occupied</span>
                   <span v-else class="badge bg-light text-dark"><i class="bi bi-star me-1"></i> Closed </span>                  
                </p>
                <div class="bg-light clearfix">

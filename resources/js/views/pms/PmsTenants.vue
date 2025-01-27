@@ -21,7 +21,7 @@
                     </div>
     
                     <div class="card-body pb-0">
-                      <h5 class="card-title">All Tenants <span>| Today</span></h5>
+                      <h5 class="card-title">All Tenants <span>| Tenants under April management</span></h5>
                       <p class="card-text">
                          <div class="row">
                           <div class="col d-flex">
@@ -38,17 +38,17 @@
                                 </a>
                             </router-link>
 
-                            <router-link to="/add-pmscurrenttenant" custom v-slot="{ href, navigate, isActive }">
+                            <!-- <router-link to="/add-pmscurrenttenant" custom v-slot="{ href, navigate, isActive }"> -->
                                 <a
                                   :href="href"
                                   :class="{ active: isActive }"
                                   class="btn btn-sm btn-primary rounded-pill"
                                   style="background-color: orange; border-color: orange;"
-                                  @click="navigate"
+                                  @click="addTenant()"
                                 >
                                   Add Tenant
                                 </a>
-                            </router-link> 
+                            <!-- </router-link>  -->
                             </div>
                           <div class="col-auto d-flex justify-content-end">
                           <div class="btn-group" role="group">
@@ -112,7 +112,7 @@
                                   Action
                                   </button>
                                   <div class="dropdown-menu" aria-labelledby="btnGroupDrop1" style="">
-                                  <a class="dropdown-item" @click="navigateTo('/pmstenant/'+tenant.id )" href="#"><i class="ri-eye-fill mr-2"></i>View</a>                                            
+                                  <a class="dropdown-item" @click="viewTenant(tenant )" href="#"><i class="ri-eye-fill mr-2"></i>View</a>                                            
                                   <!-- <a @click="navigateTo('/pmstenantstatements/'+tenant.id )" class="dropdown-item" href="#"><i class="ri-eye-fill mr-2"></i>View Statements</a> -->
                                   <a @click="navigateTo('/pmstenantinvoices/'+tenant.id )" class="dropdown-item" href="#"><i class="ri-eye-fill mr-2"></i>View Invoices</a>
                                   <a v-if="editTenantPermission" @click="navigateTo('/edit-pmstenant/'+tenant.id )" class="dropdown-item" href="#"><i class="ri-pencil-fill mr-2"></i>Edit</a>
@@ -131,6 +131,222 @@
     
                   </div>
                 </div><!-- End Top Selling -->
+
+                <!-- Modal -->
+                <div class="modal fade" id="viewTenantModal" tabindex="-1" aria-labelledby="viewTenantModalLabel" aria-hidden="true">
+                      <div class="modal-dialog">
+                        <div class="modal-content">
+                          <div class="modal-header">
+                            <h5 class="modal-title" id="viewTenantModalLabel">View Tenant</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                          </div>
+                          <div class="modal-body">
+                            <p v-if="selectedTenant.first_name">
+                              <strong>Full Name:</strong> {{ selectedTenant.first_name }} {{ selectedTenant.last_name }}
+                            </p>
+                            <p v-if="selectedTenant.phone_number">
+                              <strong>Phone Number:</strong> {{ selectedTenant.phone_number }}
+                            </p>
+                            <p v-else>
+                              <strong>Phone Number:</strong> N/A
+                            </p>
+                            <p v-if="selectedTenant.email_address">
+                              <strong>Email Address:</strong> {{ selectedTenant.email_address }}
+                            </p>
+                            <p v-else>
+                              
+                            </p>
+                            <p>added on {{ format_date(selectedTenant.created_at) }}</p>
+
+                            
+                          </div>
+                          <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                          </div>
+                        </div>
+                      </div>
+                </div>
+
+                <!--Add Tenant Modal -->
+                <div class="modal fade" id="AddTenantModal" tabindex="-1" aria-labelledby="AddTenantModalLabel" aria-hidden="true">
+                          <div class="modal-dialog">
+                            <div class="modal-content">
+                              <div class="modal-header">
+                                <h5 class="modal-title" id="AddTenantModalLabel">Add Tenant</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                              </div>
+                              <div class="modal-body">
+    
+                                <div class="row m-auto p-auto justify-content- g-3 needs-validation" novalidate="" autocomplete="off">
+ 
+                                  <div class="row mb-3"></div>
+                                  <div class="form-group row">
+                                    <input
+                                        type="hidden"
+                                        id="user_id"
+                                        name="user_id"
+                                        value="1"
+                                        class="form-control"
+                                    />
+                                    <div class="col-sm-6">
+                                        <label for="inputPassword" class="form-label">First Name*</label>
+                                        <div class="col-sm-12">
+                                          <input
+                                              type="text"
+                                              placeholder="First Name"
+                                              id="first_name"
+                                              name="first_name"
+                                              v-model="form.first_name"
+                                              class="form-control"
+                                              required=""
+                                          />
+                                          <div class="invalid-feedback" v-if="!form.first_name">Please enter first name!</div>
+                                        </div>
+                                    </div>
+                                    <div class="col-sm-6">
+                                        <label for="inputPassword" class="form-label">Middle Name</label>
+                                        <div class="col-sm-12">
+                                          <input
+                                              type="text"
+                                              placeholder="Middle Name"
+                                              id="middle_name"
+                                              name="middle_name"
+                                              v-model="form.middle_name"
+                                              class="form-control"
+                                              required=""
+                                          />
+                                        </div>
+                                    </div>
+                  
+                                  </div>
+                                  <div class="row mb-3"></div>
+                                  <div class="form-group row">
+                                    <input
+                                        type="hidden"
+                                        id="user_id"
+                                        name="user_id"
+                                        value="1"
+                                        class="form-control"
+                                    />
+                                    <div class="col-sm-6">
+                                        <label for="inputPassword" class="form-label">Last Name*</label>
+                                        <div class="col-sm-12">
+                                          <input
+                                              type="text"
+                                              placeholder="Last Name"
+                                              id="last_name"
+                                              name="last_name"
+                                              v-model="form.last_name"
+                                              class="form-control"
+                                              required=""
+                                          />
+                                          <div class="invalid-feedback" v-if="!form.last_name">Please enter last name!</div>
+                                        </div>
+                                    </div>
+                                    <div class="col-sm-6">
+                                        <label for="inputPassword" class="form-label">ID Number*</label>
+                                        <div class="col-sm-12">
+                                          <input
+                                              type="text"
+                                              placeholder="ID Number"
+                                              id="title"
+                                              name="title"
+                                              v-model="form.id_number"
+                                              class="form-control"
+                                              required=""
+                                          />
+                                          <div class="invalid-feedback">Please enter ID number!</div>
+                                        </div>
+                                    </div>
+                  
+                                  </div>
+                                  <div class="row mb-3"></div>
+                                  <div class="form-group row">
+                                    <input
+                                        type="hidden"
+                                        id="user_id"
+                                        name="user_id"
+                                        value="1"
+                                        class="form-control"
+                                    />
+                                    <div class="col-sm-6">
+                                        <label for="inputPassword" class="form-label">Email Address*</label>
+                                        <div class="col-sm-12">
+                                          <input
+                                              type="text"
+                                              placeholder="Email Address"
+                                              id="email_address"
+                                              name="email_address"
+                                              v-model="form.email_address"
+                                              class="form-control"
+                                              required=""
+                                          />
+                                          <div class="invalid-feedback">Please enter email address!</div>
+                                        </div>
+                                    </div>
+                                    <div class="col-sm-6">
+                                        <label for="inputPassword" class="form-label">Phone Number*</label>
+                                        <div class="col-sm-12">
+                                          <input
+                                              type="text"
+                                              placeholder="Phone Number"
+                                              id="phone_number"
+                                              name="phone_number"
+                                              v-model="form.phone_number"
+                                              class="form-control"
+                                              required=""
+                                          />
+                                          <div class="invalid-feedback" v-if="!form.phone_number">Please enter phone number!</div>
+                                        </div>
+                                    </div>
+                  
+                                  </div>
+                                  <div class="row mb-3"></div>
+                                  <div class="form-group row">
+                                    <div class="col-sm-6">
+                                        <label for="validationCustom04" class="form-label"
+                                        >Property*</label
+                                        >
+                                        <div class="col-sm-12">
+                                          <select @change="getUnits" name="property" v-model="form.pms_property_id" class="form-select" id="property">
+                                              <option value="0" selected disabled>Select Property</option>
+                                              <option v-for="property in properties" :value="property.id"
+                                              :selected="property.id == form.pms_property_id" :key="property.id">{{ property.name}} </option>
+                  
+                                          </select>
+                  
+                                          <div class="invalid-feedback" v-if="!form.pms_property_id">Please select property!</div>
+                                        </div>
+                                    </div>  
+                                    <div class="col-sm-6">
+                                        <label for="validationCustom04" class="form-label"
+                                        >Unit*</label
+                                        >
+                                        <div class="col-sm-12">
+                                          <select @change="getUnitInfo" :disabled="!form.pms_property_id" name="unit" v-model="form.pms_unit_id" class="form-select" id="unit">
+                                              <option value="0" selected disabled>Select Unit</option>
+                                              <option v-for="unit in propunits" :value="unit.id"
+                                              :selected="unit.id == form.unit_id" :key="unit.id">{{ unit.unit_number}}</option>
+                  
+                                          </select>
+                  
+                                          <div class="invalid-feedback" v-if="!form.pms_unit_id">Please select unit!</div>
+                                          <div v-if="showNoUnitsMessage" class="text-danger">No units available for selected property.</div>
+
+
+                                        </div>
+                                    </div>                     
+                                  </div>
+                              </div>
+
+                              </div>
+                              <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                                <button type="button" style="background-color: darkgreen; border-color: darkgreen;" class="btn btn-primary" @click.prevent="submit()">Save changes</button>
+                              </div>
+                            </div>
+                          </div>
+                </div>
     
           </div>
         </section>
@@ -140,6 +356,7 @@
     <script>
      import TheMaster from "@/components/dashboard/TheMaster.vue";
      import axios from "axios";
+     import moment from 'moment';
     import Swal from 'sweetalert2';
     import "jquery/dist/jquery.min.js";
     import "datatables.net-dt/js/dataTables.dataTables";
@@ -161,6 +378,22 @@
           tenants: [],
           categories: [],
           user: [],
+          propunits: [],
+          properties: [],
+          form:
+          {
+            first_name: '',
+            middle_name: '',
+            last_name: '',
+            id_number: '',
+            email_address: '',
+            phone_number: '',
+            mpesa_code: '',
+            balance: '',
+            pms_property_id: '',
+            pms_unit_id: ''
+          },
+          selectedTenant: '',
           addTenantPermission: '',
           editTenantPermission: '',
           deleteTenantPermission: '',
@@ -170,6 +403,98 @@
         }
       },
       methods: {
+        addTenant()
+        {
+          // Show the modal after fetching data
+          const modal = new bootstrap.Modal(document.getElementById('AddTenantModal'));
+          modal.show();          
+        },
+        submit() {
+          if (this.validateForm()) {        
+
+            this.submitForm(); 
+          }           
+        },
+        submitForm()
+        {
+          let self = this;
+          axios.post("api/tenants", this.form)
+          .then(function (response) {
+             console.log(response);
+             self.tenantId = response.data.tenant.id;
+             // this.tenantId = tenantid;
+             console.log("tenant", self.tenantId);
+
+             // this.step = 1;
+             toast.fire(
+                'Success!',
+                'Tenant added!',
+                'success'
+             )
+
+            // Close the modal after submit
+            const modal = bootstrap.Modal.getInstance(document.getElementById('AddTenantModal'));
+            modal.hide();
+            this.form = '';
+            this.loadLists();
+          })
+          .catch(function (error) {
+             console.log(error);
+             // Swal.fire(
+             //    'error!',
+             //    // phone_error + id_error + pass_number,
+             //    'error'
+             // )
+          });
+          // this.$router.push('/pmstenants')
+ 
+       },
+        validateForm() {
+          let isValid = true;
+          if (!this.form.first_name) {
+              isValid = false;
+              document.getElementById('first_name').classList.add('is-invalid');
+          } else {
+              document.getElementById('first_name').classList.remove('is-invalid');
+          }
+          if (!this.form.last_name) {
+              isValid = false;
+              document.getElementById('last_name').classList.add('is-invalid');
+          } else {
+              document.getElementById('last_name').classList.remove('is-invalid');
+          }
+          if (!this.form.phone_number) {
+              isValid = false;
+              document.getElementById('phone_number').classList.add('is-invalid');
+          } else {
+              document.getElementById('phone_number').classList.remove('is-invalid');
+          }
+          if (!this.form.pms_property_id) {
+              isValid = false;
+              document.getElementById('property').classList.add('is-invalid');
+          } else {
+              document.getElementById('property').classList.remove('is-invalid');
+          }
+          if (!this.form.pms_unit_id) {
+              isValid = false;
+              document.getElementById('unit').classList.add('is-invalid');
+          } else {
+              document.getElementById('unit').classList.remove('is-invalid');
+          }
+          return isValid;
+       }, 
+        format_date(value){
+          if(value){
+            return moment(String(value)).format('lll')
+          }
+        },
+        viewTenant(tenant)
+        {
+          this.selectedTenant = tenant;
+          // Show the modal after fetching data
+          const modal = new bootstrap.Modal(document.getElementById('viewTenantModal'));
+          modal.show();
+        },
         getPhoto()
         {
             return "/storage/properties/";
@@ -177,6 +502,67 @@
         navigateTo(location){
             this.$router.push(location)
         },
+        validateForm() {
+          let isValid = true;
+          if (!this.form.first_name) {
+              isValid = false;
+              document.getElementById('first_name').classList.add('is-invalid');
+          } else {
+              document.getElementById('first_name').classList.remove('is-invalid');
+          }
+          if (!this.form.last_name) {
+              isValid = false;
+              document.getElementById('last_name').classList.add('is-invalid');
+          } else {
+              document.getElementById('last_name').classList.remove('is-invalid');
+          }
+          if (!this.form.phone_number) {
+              isValid = false;
+              document.getElementById('phone_number').classList.add('is-invalid');
+          } else {
+              document.getElementById('phone_number').classList.remove('is-invalid');
+          }
+          if (!this.form.pms_property_id) {
+              isValid = false;
+              document.getElementById('property').classList.add('is-invalid');
+          } else {
+              document.getElementById('property').classList.remove('is-invalid');
+          }
+          if (!this.form.pms_unit_id) {
+              isValid = false;
+              document.getElementById('unit').classList.add('is-invalid');
+          } else {
+              document.getElementById('unit').classList.remove('is-invalid');
+          }
+          return isValid;
+       },  
+       submit(){
+          let self = this;
+          axios.post("api/tenants", this.form)
+          .then(function (response) {
+             console.log(response);
+             self.tenantId = response.data.tenant.id;
+             // this.tenantId = tenantid;
+             console.log("tenant", self.tenantId);
+
+             // this.step = 1;
+             // toast.fire(
+             //    'Success!',
+             //    'Tenant added!',
+             //    'success'
+             // )
+          })
+          .catch(function (error) {
+             console.log(error);
+             // Swal.fire(
+             //    'error!',
+             //    // phone_error + id_error + pass_number,
+             //    'error'
+             // )
+          });
+          // this.$router.push('/pmstenants')
+ 
+       },
         vacateTenant(id){
           axios.put('api/vacatetenant/'+ id).then(() => {
             toast.fire(
@@ -327,10 +713,54 @@
                 this.vacateTenantPermission = false;
               });
         },
+        getUnits() {
+             axios.get('/api/pmsvacantunits/'+this.form.pms_property_id).then((response) => {
+     
+             this.propunits = response.data.units;
+             console.log("props", response)
+    
+             });
+
+         // try {
+         //   //const propunits = this.units.find(unit => unit.pms_property_id === this.form.pms_property_id);
+         //   this.propunits = this.units.filter(item => item.pms_property_id === this.form.pms_property_id && item.status === 0);
+
+         //   console.log("amoit", this.propunits)
+         // } catch (error) {
+         //   console.error(error);
+         // }
+       }, 
+       getUnitInfo()
+       {
+            axios.get('/api/pmsunit/'+this.form.pms_unit_id).then((response) => {
+     
+             this.unitinfo = response.data.unit;
+             this.deposit = parseInt(this.unitinfo.deposit);
+             this.monthly_rent = parseInt(this.unitinfo.monthly_rent);
+             this.garbage_fee = parseInt(this.unitinfo.garbage_fee);
+             this.security_fee = parseInt(this.unitinfo.security_fee);
+             this.water_deposit = parseInt(this.unitinfo.water_deposit);
+             this.electricity_deposit = parseInt(this.unitinfo.electricity_deposit);
+             this.depositAmount = this.unitinfo.deposit;
+             this.monthRent = this.unitinfo.monthly_rent;
+             this.garbageFee = this.unitinfo.garbage_fee;
+             this.securityFee = this.unitinfo.security_fee;
+             this.waterDeposit = this.unitinfo.water_deposit;
+             this.electricityDeposit = this.unitinfo.electricity_deposit;
+             this.waterDeposit = this.unitinfo.water_deposit;
+             this.depositRent = this.deposit + this.monthly_rent + this.garbage_fee + this.security_fee + this.water_deposit + this.electricity_deposit;
+             this.unitNumber = this.unitinfo.unit_number;
+             this.unitId = this.unitinfo.id;
+             console.log("unitinfo", response)
+    
+             });
+       }, 
         loadLists() {
           this.initializing = true; // Start spinner
           axios.get('api/lists')
             .then((response) => {
+              this.properties = response.data.lists.pmsproperties;
+              this.units = response.data.lists.units;
               this.tenants = response.data.lists.pmstenants;
               setTimeout(() => {
                 $("#AllPropertiesTable").DataTable();
@@ -347,6 +777,11 @@
       components : {
           TheMaster,
       },
+      computed: {
+        showNoUnitsMessage() {
+          return !this.propunits || this.propunits.length === 0;
+        }
+    },  
       mounted(){
         this.loadLists();
         this.user = localStorage.getItem('user');

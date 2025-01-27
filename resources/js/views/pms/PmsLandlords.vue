@@ -636,9 +636,9 @@
 
             // Close the modal after submit
             const modal = bootstrap.Modal.getInstance(document.getElementById('EditLandlordModal'));
-                modal.hide();
-                // this.form = '';
-                this.loadLists();
+            modal.hide();
+            // this.form = '';
+            this.loadLists();
             
           } catch (error) {
             console.error(error);
@@ -719,9 +719,10 @@
 
             // Close the modal after submit
             const modal = bootstrap.Modal.getInstance(document.getElementById('AddLandlordModal'));
-                modal.hide();
-                this.form = '';
-                this.loadLists();
+            modal.hide();
+            this.form = '';
+            this.loadLists();
+
           } catch (error) {
             console.log(error);
             // Display error notification

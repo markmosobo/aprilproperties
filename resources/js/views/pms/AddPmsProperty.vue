@@ -134,51 +134,51 @@ export default {
           this.showFixedCommission = true;
       },
       async submitForm() {
-    if (this.validateForm()) {
-        this.submitting = true;
-        try {
-            // Create the property and wait for the response
-            const response = await axios.post("api/pmsproperties", this.form);
-            console.log(response);
+            if (this.validateForm()) {
+                this.submitting = true;
+                try {
+                    // Create the property and wait for the response
+                    const response = await axios.post("api/pmsproperties", this.form);
+                    console.log(response);
 
-            // Retrieve property ID
-            this.propertyId = response.data.property.id;
-            console.log("property", this.propertyId);
+                    // Retrieve property ID
+                    this.propertyId = response.data.property.id;
+                    console.log("property", this.propertyId);
 
-            // Display success notification
-            toast.fire(
-                'Success!',
-                'Property added!',
-                'success'
-            );
+                    // Display success notification
+                    toast.fire(
+                        'Success!',
+                        'Property added!',
+                        'success'
+                    );
 
-            // Register activity after property creation
-            const payload = {
-                description: `${this.current_user} added property ID ${this.propertyId}`,
-                user_id: this.current_user_id,
-            };
+                    // Register activity after property creation
+                    const payload = {
+                        description: `${this.current_user} added property ID ${this.propertyId}`,
+                        user_id: this.current_user_id,
+                    };
 
-            // Wait for the activity logging request to complete
-            const activityResponse = await axios.post('api/activity', payload);
-            console.log(activityResponse);
+                    // Wait for the activity logging request to complete
+                    const activityResponse = await axios.post('api/activity', payload);
+                    console.log(activityResponse);
 
-            // Navigate to the units page of the newly created property
-            this.$router.push('/pmsunits/' + this.propertyId);
-        } catch (error) {
-            console.error("Submission error:", error);
+                    // Navigate to the units page of the newly created property
+                    this.$router.push('/pmsunits/' + this.propertyId);
+                } catch (error) {
+                    console.error("Submission error:", error);
 
-            // Handle the error appropriately with a notification
-            toast.fire(
-                'Error!',
-                error.response?.data?.message || 'An error occurred while adding the property.',
-                'error'
-            );
-        } finally {
-            // Reset the submitting state
-            this.submitting = false;
-        }
-    }
-},
+                    // Handle the error appropriately with a notification
+                    toast.fire(
+                        'Error!',
+                        error.response?.data?.message || 'An error occurred while adding the property.',
+                        'error'
+                    );
+                } finally {
+                    // Reset the submitting state
+                    this.submitting = false;
+                }
+            }
+       },
 
       validateForm() {
           let isValid = true;

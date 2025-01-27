@@ -241,14 +241,14 @@
     data () {
        return {
           form: {
-          unit_number: '',
-          type: '',
-          deposit: '',
-          monthly_rent: '',
-          garbage_fee: '0.00',
-          security_fee: '0.00',
-          electricity_deposit: '0.00',
-          water_deposit: '0.00'
+            unit_number: '',
+            type: '',
+            deposit: '',
+            monthly_rent: '',
+            garbage_fee: '0.00',
+            security_fee: '0.00',
+            electricity_deposit: '0.00',
+            water_deposit: '0.00'
           
           },
           message: "",
@@ -273,89 +273,89 @@
          }
          reader.readAsDataURL(file);
        },
-        async submit() {
-            if (this.validateForm()) {
-                // Start submitting process
-                this.submitting = true;
-                
-                try {
-                    // Simulate asynchronous submission process (you would replace this with your actual submission logic)
-                    await this.submitForm();
+          async submit() {
+              if (this.validateForm()) {
+                  // Start submitting process
+                  this.submitting = true;
+                  
+                  try {
+                      // Simulate asynchronous submission process (you would replace this with your actual submission logic)
+                      await this.submitForm();
 
-                    // Submission successful
-                    this.submitted = true;
-                } catch (error) {
-                    // Handle submission error
-                    console.error("Submission error:", error);
-                } finally {
-                    // End submitting process
-                    this.submitting = false;
-                }
+                      // Submission successful
+                      this.submitted = true;
+                  } catch (error) {
+                      // Handle submission error
+                      console.error("Submission error:", error);
+                  } finally {
+                      // End submitting process
+                      this.submitting = false;
+                  }
+              }
+          },
+          validateForm() {
+            let isValid = true;
+            if (!this.form.unit_number) {
+                isValid = false;
+                document.getElementById('unit_number').classList.add('is-invalid');
+            } else {
+                document.getElementById('unit_number').classList.remove('is-invalid');
             }
+            if (!this.form.type) {
+                isValid = false;
+                document.getElementById('type').classList.add('is-invalid');
+            } else {
+                document.getElementById('type').classList.remove('is-invalid');
+            }
+            if (!this.form.deposit) {
+                isValid = false;
+                document.getElementById('deposit').classList.add('is-invalid');
+            } else {
+                document.getElementById('deposit').classList.remove('is-invalid');
+            }
+            if (!this.form.monthly_rent) {
+                isValid = false;
+                document.getElementById('monthly_rent').classList.add('is-invalid');
+            } else {
+                document.getElementById('monthly_rent').classList.remove('is-invalid');
+            }
+            return isValid;
         },
-        validateForm() {
-          let isValid = true;
-          if (!this.form.unit_number) {
-              isValid = false;
-              document.getElementById('unit_number').classList.add('is-invalid');
-          } else {
-              document.getElementById('unit_number').classList.remove('is-invalid');
-          }
-          if (!this.form.type) {
-              isValid = false;
-              document.getElementById('type').classList.add('is-invalid');
-          } else {
-              document.getElementById('type').classList.remove('is-invalid');
-          }
-          if (!this.form.deposit) {
-              isValid = false;
-              document.getElementById('deposit').classList.add('is-invalid');
-          } else {
-              document.getElementById('deposit').classList.remove('is-invalid');
-          }
-          if (!this.form.monthly_rent) {
-              isValid = false;
-              document.getElementById('monthly_rent').classList.add('is-invalid');
-          } else {
-              document.getElementById('monthly_rent').classList.remove('is-invalid');
-          }
-          return isValid;
-       },
-       async submitForm() {
-          if (this.validateForm()) {
-            this.submitting = true;
-            try {
-              // Step 1: Create the unit and wait for the response
-              const response = await axios.post(`/api/pmsunits/${this.$route.params.id}`, this.form);
-              
-              // Step 2: Capture the created unit ID
-              this.createdUnitId = response.data.unit.id;
-              console.log("Created Unit ID:", this.createdUnitId);
+        async submitForm() {
+            if (this.validateForm()) {
+              this.submitting = true;
+              try {
+                // Step 1: Create the unit and wait for the response
+                const response = await axios.post(`/api/pmsunits/${this.$route.params.id}`, this.form);
+                
+                // Step 2: Capture the created unit ID
+                this.createdUnitId = response.data.unit.id;
+                console.log("Created Unit ID:", this.createdUnitId);
 
-              // Display success message
-              toast.fire('Success!', 'Unit added!', 'success');
+                // Display success message
+                toast.fire('Success!', 'Unit added!', 'success');
 
-              // Step 3: Register activity after unit creation
-              const payload = {
-                description: `${this.current_user} added unit ID ${this.createdUnitId}`,
-                user_id: this.current_user_id,
-              };
+                // Step 3: Register activity after unit creation
+                const payload = {
+                  description: `${this.current_user} added unit ID ${this.createdUnitId}`,
+                  user_id: this.current_user_id,
+                };
 
-              // Wait for the activity log to complete
-              await axios.post('/api/activity', payload);
-              console.log("Activity logged successfully.");
+                // Wait for the activity log to complete
+                await axios.post('/api/activity', payload);
+                console.log("Activity logged successfully.");
 
-              // Step 4: Redirect to units list
-              this.$router.push(`/pmsunits/${this.$route.params.id}`);
-            } catch (error) {
-              console.error("Submission error:", error);
-              // Optionally handle errors with a toast message
-              toast.fire('Error!', error.response?.data?.message || 'Failed to add unit', 'error');
-            } finally {
-              this.submitting = false;
+                // Step 4: Redirect to units list
+                this.$router.push(`/pmsunits/${this.$route.params.id}`);
+              } catch (error) {
+                console.error("Submission error:", error);
+                // Optionally handle errors with a toast message
+                toast.fire('Error!', error.response?.data?.message || 'Failed to add unit', 'error');
+              } finally {
+                this.submitting = false;
+              }
             }
           }
-        }
 
  
     },

@@ -553,7 +553,7 @@
     `;
 
     return receiptHTML;
-},
+      },
 
       formatMonth(value){
           if(value){
