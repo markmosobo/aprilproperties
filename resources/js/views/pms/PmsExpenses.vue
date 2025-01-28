@@ -21,21 +21,21 @@
                     </div>
     
                     <div class="card-body pb-0">
-                      <h5 class="card-title">All Expenses <span>| Today</span></h5>
+                      <h5 class="card-title">All Expenses <span>| All expenses incurred</span></h5>
                       <p class="card-text">
                    
-                      <router-link to="/add-pmsexpense" custom v-slot="{ href, navigate, isActive }">
+                      <!-- <router-link to="/add-pmsexpense" custom v-slot="{ href, navigate, isActive }"> -->
                           <a
                             :href="href"
                             v-if="addExpensePermission"
                             :class="{ active: isActive }"
                             class="btn btn-sm btn-primary rounded-pill"
                             style="background-color: darkgreen; border-color: darkgreen;"
-                            @click="navigate"
+                            @click="addExpense()"
                           >
                             Add Expense
                           </a>
-                      </router-link>
+                      <!-- </router-link> -->
             
                       </p>
     
@@ -75,7 +75,7 @@
                                   Action
                                   </button>
                                   <div class="dropdown-menu" aria-labelledby="btnGroupDrop1" style="">
-                                  <!-- <a class="dropdown-item" href="#"><i class="ri-eye-fill mr-2"></i>View</a>                                             -->
+                                  <a class="dropdown-item" @click="viewExpense(expense)" href="#"><i class="ri-eye-fill mr-2"></i>View</a>                                            
                                   <a v-if="expense.created_by == user.id" @click="navigateTo('/editexpense/'+expense.id )" class="dropdown-item" href="#"><i class="ri-pencil-fill mr-2"></i>Edit</a>
                                   <a class="dropdown-item" @click="generateInvoice(expense.id)" href="#"><i class="ri-printer-fill mr-2"></i>Download Invoice</a>
                                   <a v-if="editExpensePermission" @click="editExpense(expense)" class="dropdown-item" href="#"><i class="ri-pencil-fill mr-2"></i>Edit</a>
@@ -89,6 +89,174 @@
                       <div><strong>Total Amount Paid: {{ formatNumber(calculateTotal()) }}</strong></div>
 
                     </div>
+
+                    <!-- Modal -->
+                    <div class="modal fade" id="viewExpenseModal" tabindex="-1" aria-labelledby="viewExpenseModalLabel" aria-hidden="true">
+                          <div class="modal-dialog">
+                            <div class="modal-content">
+                              <div class="modal-header">
+                                <h5 class="modal-title" id="viewExpenseModalLabel">View Expense</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                              </div>
+                              <div class="modal-body">
+                                <p v-if="selectedExpense.ref_no">
+                                  <strong></strong> #{{ selectedExpense.ref_no }} 
+                                </p>
+                                <p v-if="selectedExpense.amount_paid">
+                                  <strong>Amount:</strong> {{ selectedExpense.amount_paid }}
+                                </p>
+                                <p v-else>
+                                  <strong></strong>
+                                </p>
+                                <p v-if="selectedExpense.rent_month">
+                                  <strong>Month:</strong> {{ selectedExpense.rent_month }}
+                                </p>
+                                <p v-else>
+                                  
+                                </p>
+                                <p v-if="selectedExpense.paid_to">
+                                  <strong>Paid To:</strong> {{ selectedExpense.paid_to }}
+                                </p>
+                                <p v-else>
+                                  
+                                </p>
+                                <p v-if="selectedExpense.checked_by">
+                                  <strong>Served By:</strong> {{ selectedExpense.user.first_name }} {{ selectedExpense.user.last_name }}
+                                </p>
+                                <p v-else>
+                                  
+                                </p>
+                                <p v-if="selectedExpense.payment_type">
+                                  <strong>Remarks:</strong> {{ selectedExpense.payment_type }}
+                                </p>
+                                <p v-else>
+                                  
+                                </p>
+                                <p>served on {{ format_date(selectedExpense.created_at) }}</p>
+
+                                
+                              </div>
+                              <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                              </div>
+                            </div>
+                          </div>
+                    </div>
+
+                    <!--Add Expense Modal -->
+                    <div class="modal fade" id="AddExpenseModal" tabindex="-1" aria-labelledby="AddExpenseModalLabel" aria-hidden="true">
+                              <div class="modal-dialog">
+                                <div class="modal-content">
+                                  <div class="modal-header">
+                                    <h5 class="modal-title" id="AddExpenseModalLabel">Add Expense</h5>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                  </div>
+                                  <div class="modal-body">
+        
+                                    <div class="row m-auto p-auto justify-content- g-3 needs-validation" novalidate="" autocomplete="off">
+                                        <div class="row  mb-3"></div>
+                                        <div class="form-group row">
+                                          <div class="col-sm-6">
+                                              <label for="validationCustom04" class="form-label"
+                                              >Property*</label
+                                              >
+                                              <div class="col-sm-12">
+                                                <select name="landlord" id="pms_property_id" v-model="data.pms_property_id" class="form-select">
+                                                    <option value="0" selected disabled>Select Property</option>
+                                                    <option v-for="property in properties" :value="property.id"
+                                                    :selected="property.id == data.pms_property_id" :key="property.id">{{ property.name}} </option>
+                        
+                                                </select>
+                        
+                                                <div class="invalid-feedback" v-if="!data.pms_property_id">Please choose property!</div>
+                                              </div>
+                                          </div>  
+                                          <div class="col-sm-6">
+                                              <label for="inputPassword" class="form-label">Rent Month*</label>
+                                              <div class="col-sm-12">
+                                                <select id="rentMonth" v-model="data.rentMonth" class="form-control">
+                                                <option v-for="month in months" :key="month" :value="month">{{ month }}</option>
+                                              </select>
+                                              <div class="invalid-feedback" v-if="!data.rentMonth">Please choose month!</div>
+                                            </div>
+                                          </div>                    
+                                        </div>
+                                        <div class="row mb-3"></div>
+                                        <div class="form-group row">
+                                          <input
+                                              type="hidden"
+                                              id="user_id"
+                                              name="user_id"
+                                              value="1"
+                                              class="form-control"
+                                          />
+                                          <div class="col-sm-6">
+                                              <label for="inputPassword" class="form-label">Amount Paid*</label>
+                                              <div class="col-sm-12">
+                                                <input
+                                                    type="number"
+                                                    placeholder="Amount Paid"
+                                                    id="amount_paid"
+                                                    name="title"
+                                                    v-model="data.amount_paid"
+                                                    class="form-control"
+                                                    required=""
+                                                />
+                                                <div class="invalid-feedback" v-if="!data.amount_paid">Please enter amount paid!</div>
+                                              </div>
+                                          </div>
+                                          <div class="col-sm-6">
+                                              <label for="inputPassword" class="form-label">Paid To*</label>
+                                              <div class="col-sm-12">
+                                                <input
+                                                    type="text"
+                                                    placeholder="Paid To"
+                                                    id="paid_to"
+                                                    name="title"
+                                                    v-model="data.paid_to"
+                                                    class="form-control"
+                                                    required=""
+                                                />
+                                                <div class="invalid-feedback" v-if="!data.paid_to">Please enter name of recepient!</div>
+                                              </div>
+                                          </div>
+                        
+                                        </div>
+                                        <div class="row mb-3"></div>
+                                        <div class="form-group row">
+
+
+
+                                          <div class="col-sm-12">
+                                              <label for="inputPassword" class="form-label">Remarks*</label>
+                                              <div class="col-sm-12">
+                                                <input
+                                                    type="text"
+                                                    placeholder="e.g Slashing or Repair Works"
+                                                    id="payment_type"
+                                                    name="title"
+                                                    v-model="data.payment_type"
+                                                    class="form-control"
+                                                    required=""
+                                                />
+                                                <div class="invalid-feedback">Please describe payment type!</div>
+                                              </div>
+                                          </div>
+
+
+                                        </div>
+
+                                    </div>
+
+                                  </div>
+                                  <div class="modal-footer">
+                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                                    <button type="button" style="background-color: darkgreen; border-color: darkgreen;" class="btn btn-primary" @click.prevent="submit()">Save changes</button>
+                                  </div>
+                                </div>
+                              </div>
+                    </div>
+
 
                     <!--Edit Expense Modal -->
                     <div class="modal fade" id="EditExpenseModal" tabindex="-1" aria-labelledby="EditExpenseModalLabel" aria-hidden="true">
@@ -205,9 +373,17 @@
           properties: [],
           units: [],
           user: [],
+          months: [],
           pmsexpense: [],
           selectedExpense: '',
           form: {
+            pms_property_id: '',
+            pms_unit_id: '',
+            paid_to: '',
+            amount_paid: '',
+            payment_type: ''
+          },
+          data: {
             pms_property_id: '',
             pms_unit_id: '',
             paid_to: '',
@@ -222,6 +398,87 @@
         }
       },
       methods: {
+        viewExpense(expense)
+        {
+          this.selectedExpense = expense;
+          // Show the modal after fetching data
+          const modal = new bootstrap.Modal(document.getElementById('viewExpenseModal'));
+          modal.show();
+        },
+        addExpense()
+        {
+          // Show the modal after fetching data
+          const modal = new bootstrap.Modal(document.getElementById('AddExpenseModal'));
+          modal.show();          
+        },
+        submit() {
+          if (this.validateForm()) {        
+
+            this.submitForm(); 
+          }           
+        },
+        validateForm() {
+          let isValid = true;
+          if (!this.data.pms_property_id) {
+              isValid = false;
+              document.getElementById('pms_property_id').classList.add('is-invalid');
+          } else {
+              document.getElementById('pms_property_id').classList.remove('is-invalid');
+          }
+          if (!this.data.amount_paid) {
+              isValid = false;
+              document.getElementById('amount_paid').classList.add('is-invalid');
+          } else {
+              document.getElementById('amount_paid').classList.remove('is-invalid');
+          }
+          if (!this.data.paid_to) {
+              isValid = false;
+              document.getElementById('paid_to').classList.add('is-invalid');
+          } else {
+              document.getElementById('paid_to').classList.remove('is-invalid');
+          }
+          if (!this.data.rentMonth) {
+              isValid = false;
+              document.getElementById('rentMonth').classList.add('is-invalid');
+          } else {
+              document.getElementById('rentMonth').classList.remove('is-invalid');
+          }
+          if (!this.data.payment_type) {
+              isValid = false;
+              document.getElementById('payment_type').classList.add('is-invalid');
+          } else {
+              document.getElementById('payment_type').classList.remove('is-invalid');
+          }
+          return isValid;
+       },
+        submitForm(){
+          axios.post("api/pmsexpenses", this.data)
+          .then(function (response) {
+             console.log(response);
+             self.expenseId = response.data.expense.id;
+             console.log("expense", self.expenseId);
+
+             // this.step = 1;
+             toast.fire(
+                'Success!',
+                'Expense added!',
+                'success'
+             )
+
+            // Close the modal after submit
+            const modal = bootstrap.Modal.getInstance(document.getElementById('AddExpenseModal'));
+            modal.hide();
+            this.loadLists();
+          })
+          .catch(function (error) {
+             console.log(error);
+            //  Swal.fire(
+            //     'error!',
+            //     response.message,
+            //     'error'
+            //  )
+          });
+       },
         editExpense(expense)
         {
           this.selectedExpense = expense;
@@ -483,6 +740,22 @@
                 console.error('Error fetching permissions:', error);
               });
         },
+        generateMonthsArray() {
+          const date = new Date();
+          const currentYear = date.getFullYear();
+          const monthsArray = [];
+
+          const monthNames = [
+            "January", "February", "March", "April", "May", "June",
+            "July", "August", "September", "October", "November", "December"
+          ];
+
+          for (let i = 0; i < 12; i++) {
+            monthsArray.push(`${monthNames[i]} ${currentYear}`);
+          }
+
+          return monthsArray;
+        },  
         loadLists() {
           this.initializing = true; // Start spinner
           axios.get('api/lists')
@@ -507,13 +780,16 @@
       },
       mounted(){
         this.loadLists();
+        this.months = this.generateMonthsArray();
         this.user = localStorage.getItem('user');
         this.user = JSON.parse(this.user);
         this.userId = this.user.id;
         this.getUserPermissions(this.userId);
         this.currentUser = JSON.parse(localStorage.getItem('user')) || {};
         this.current_user_id = this.currentUser.id;
+        this.data.checked_by = this.currentUser.id;
         this.current_user = this.currentUser.first_name + " " + this.currentUser.last_name;
+        console.log("backtard", this.current_user)
 
       }
     }

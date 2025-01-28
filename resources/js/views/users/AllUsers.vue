@@ -86,7 +86,7 @@
                           Action
                         </button>
                         <div class="dropdown-menu" aria-labelledby="btnGroupDrop1" style="">
-                          <a @click="navigateTo('/viewuser/' + user.id)" class="dropdown-item" href="#">
+                          <a @click="viewUser(user)" class="dropdown-item" href="#">
                             <i class="ri-eye-fill mr-2"></i> View
                           </a>
                           <a @click="navigateTo('/viewuseractivity/' + user.id)" class="dropdown-item" href="#">
@@ -118,6 +118,53 @@
               </table>
 
             </div>
+
+            <!-- Modal -->
+            <div class="modal fade" id="viewUserModal" tabindex="-1" aria-labelledby="viewUserModalLabel" aria-hidden="true">
+                      <div class="modal-dialog">
+                        <div class="modal-content">
+                          <div class="modal-header">
+                            <h5 class="modal-title" id="viewUserModalLabel">View User</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                          </div>
+                          <div class="modal-body">
+                            <p v-if="selectedUser.first_name">
+                              <strong>Full Name:</strong> {{ selectedUser.first_name }} {{ selectedUser.last_name }}
+                              <span v-if="selectedUser.status == 0" class="badge bg-warning text-dark">
+                                <i class="bi bi-exclamation-triangle me-1"></i> Pending
+                              </span>
+                              <span v-else-if="selectedUser.status == 1" class="badge bg-success">
+                                <i class="bi bi-check-circle me-1"></i> Active
+                              </span>
+                              <span v-else class="badge bg-light text-dark">
+                                <i class="bi bi-star me-1"></i> Inactive
+                              </span>
+                            </p>
+                            <p v-if="selectedUser.phone">
+                              <strong>Phone Number:</strong> {{ selectedUser.phone }}
+                            </p>
+                            <p v-if="selectedUser.email">
+                              <strong>Email Address:</strong> {{ selectedUser.email }}
+                            </p>
+                            <p v-if="selectedUser.role_id == 1">
+                              <strong>Role:</strong> Administrator
+                            </p>
+                            <p v-else-if="selectedUser.role_id == 2">
+                              <strong>Role:</strong> Staff
+                            </p>
+                            <p v-else>
+                              <strong>Role:</strong> User
+                            </p>
+                            <p>added on {{ format_date(selectedUser.created_at) }}</p>
+
+                            
+                          </div>
+                          <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                          </div>
+                        </div>
+                      </div>
+                </div>
 
             <!-- Modal -->
             <div class="modal fade" id="invoiceTenantModal" tabindex="-1" aria-labelledby="invoiceTenantModalLabel" aria-hidden="true">
@@ -183,7 +230,7 @@
                                   />
                                     <div class="col-sm-6">
                                       <label for="inputPassword" class="form-label">First Name*</label>
-                                      <div class="col-sm-10">
+                                      <div class="col-sm-12">
                                         <input
                                             type="text"
                                             placeholder="First Name"
@@ -198,7 +245,7 @@
                                   </div>
                                   <div class="col-sm-6">
                                       <label for="inputPassword" class="form-label">Last Name</label>
-                                      <div class="col-sm-10">
+                                      <div class="col-sm-12">
                                         <input
                                             type="text"
                                             placeholder="Last Name"
@@ -217,7 +264,7 @@
                                 <div class="form-group row">
                                   <div class="col-sm-6">
                                       <label for="inputPassword" class="form-label">Email Address</label>
-                                      <div class="col-sm-10">
+                                      <div class="col-sm-12">
                                         <input
                                             type="text"
                                             placeholder="Email Address"
@@ -234,7 +281,7 @@
                                       <label for="validationCustom04" class="form-label"
                                       >Role</label
                                       >
-                                      <div class="col-sm-10">
+                                      <div class="col-sm-12">
                                         <select name="role" v-model="form.role_id" class="form-select" id="role">
                                             <option value="0" selected>Select Role</option>
                                             <option v-for="role in roles" :value="role.id"
@@ -251,7 +298,7 @@
                                 <div class="form-group row">
                                   <div class="col-sm-6">
                                       <label for="inputPassword" class="form-label">Phone Number</label>
-                                      <div class="col-sm-10">
+                                      <div class="col-sm-12">
                                         <input
                                             type="text"
                                             placeholder="Phone Number"
@@ -330,6 +377,7 @@ export default {
         
       },
       permissionUser: '',
+      selectedUser: [],
       permissions: [],
       assignAllChecked: false,
       loading: false,
@@ -337,6 +385,13 @@ export default {
     }
   },
   methods: {
+    viewUser(user)
+    {
+      this.selectedUser = user;
+      // Show the modal after fetching data
+      const modal = new bootstrap.Modal(document.getElementById('viewUserModal'));
+      modal.show();
+    },
    addUser()
     {
       // Show the modal after fetching data

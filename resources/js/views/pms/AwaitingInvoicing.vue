@@ -360,6 +360,7 @@
                           <div class="modal-footer">
                             <button type="button" class="btn btn-secondary" data-dismiss="modal" @click="closeModal">Close</button>
                             <!-- Additional buttons or actions -->
+                            <button type="button" @click="createAddInvoice" class="btn btn-primary" style="background-color: forestgreen; border-color: darkgreen;">Save and add another</button>
                             <button type="button" @click="createInvoice" class="btn btn-primary" style="background-color: darkgreen; border-color: darkgreen;">Save</button>
                           </div>
                         </div>
@@ -519,7 +520,7 @@
             
           } catch (error) {
             console.error("Error fetching last month tenant statements:", error);
-            throw error; // Propagate the error upwards
+            // throw error; // Propagate the error upwards
           }
         },
 
@@ -560,6 +561,48 @@
 
             // Load fresh data and ensure it completes
             await this.loadLists();
+
+          }
+        },
+
+        
+        async createAddInvoice() {
+          // Validate tenant
+          if (!this.form.pms_tenant_id) {
+            this.errors.tenant = 'Tenant name is required.';
+            return;
+          }
+
+          // Validate rent month
+          if (!this.form.rentMonth) {
+            this.errors.rentmonth = 'Rent month is required.';
+            return;
+          }
+
+          try {
+            // Proceed to create the invoice
+            const response = await axios.post("/api/pmsinvoicestatement", this.form);
+            console.log("samantha", response);
+            await this.updateLastMonthStatement(response.data.data.pms_tenant_id);
+            this.successMessage = 'Tenant invoice created!';
+            toast.fire('Success!', 'Invoice created!', 'success');
+          } catch (error) {
+            console.log(error);
+            Swal.fire('Error!', error.response?.data?.message || 'An error occurred', 'error');
+          } finally {
+            this.loading = false;
+
+            // Close the modal after invoicing
+
+
+            // Reset form fields
+            this.form.pms_tenant_id = '';
+            this.form.rentMonth = '';
+            this.form.water_bill = '';
+
+            // Load fresh data and ensure it completes
+            await this.loadLists();
+
           }
         },
 

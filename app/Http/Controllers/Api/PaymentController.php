@@ -30,10 +30,12 @@ class PaymentController extends Controller
     public function store(Request $request)
     {
         $payment = Payment::create([
+            'till_number' => $request->till_number,
             'account_number' => $request->account_number,
             'account_name' => $request->account_name,
             'transfer_type' => $request->transfer_type,
-            'paybill' => $request->paybill
+            'paybill' => $request->paybill,
+            'bank_name' => $request->bank_name
         ]);
 
         return response()->json([

@@ -154,26 +154,25 @@
                             <!-- Modal body content -->
                             <div class="modal-body">
                               <p>
-                                <strong>Primary Phone:</strong>
-                                <input type="text" name="phone" v-model="form.phone" class="form-control">
-                                <div v-if="errors.phone" class="text-danger">{{ errors.phone }}</div>
+                                <strong>Primary Phone:*</strong>
+                                <input type="text" id="phone" name="phone" v-model="form.phone" class="form-control">
+                                <div class="invalid-feedback" v-if="!form.phone">Please enter phone no!</div>
                               </p> 
                               <p>
-                                <strong>Secondary Phone:*</strong>
+                                <strong>Secondary Phone:</strong>
                                 <input type="text" name="phone_2" v-model="form.phone_2" class="form-control">
-                                <div v-if="errors.phone_2" class="text-danger">{{ errors.phone_2 }}</div>
                               </p>
 
                               <p>
                                 <strong>Email Address:</strong>
-                                <input type="text" name="email" v-model="form.email" class="form-control">
-                                <div v-if="errors.email" class="text-danger">{{ errors.email }}</div>
+                                <input type="text" id="email" name="email" v-model="form.email" class="form-control">
+                                <div class="invalid-feedback" v-if="!form.email">Please enter email address!</div>
                               </p>
 
                               <p>
                                 <strong>Physical Address:</strong>
-                                <input type="text" name="address" v-model="form.address" class="form-control">
-                                <div v-if="errors.address" class="text-danger">{{ errors.address }}</div>
+                                <textarea type="text" id="address" rows="2" name="address" v-model="form.address" class="form-control"/>
+                                <div class="invalid-feedback" v-if="!form.address">Please enter address!</div>
                               </p>
 
                             </div>
@@ -199,8 +198,8 @@
                             <p>#{{selectedContact.id}}</p>
                               <p>
                                 <strong>Primary Phone:</strong>
-                                <input type="text" name="phone" v-model="form.phone" class="form-control">
-                                <div v-if="errors.phone" class="text-danger">{{ errors.phone }}</div>
+                                <input type="text" id="edit_phone" name="edit_phone" v-model="form.phone" class="form-control">
+                                <div class="invalid-feedback" v-if="!form.phone">Please enter phone!</div>
                               </p> 
                               <p>
                                 <strong>Secondary Phone:*</strong>
@@ -210,14 +209,14 @@
 
                               <p>
                                 <strong>Email Address:</strong>
-                                <input type="text" name="email" v-model="form.email" class="form-control">
-                                <div v-if="errors.email" class="text-danger">{{ errors.email }}</div>
+                                <input type="text" id="edit_email" name="edit_email" v-model="form.email" class="form-control">
+                                <div class="invalid-feedback" v-if="!form.email">Please enter email address!</div>
                               </p>
 
                               <p>
                                 <strong>Physical Address:</strong>
-                                <input type="text" name="address" v-model="form.address" class="form-control">
-                                <div v-if="errors.address" class="text-danger">{{ errors.address }}</div>
+                                <input type="text" id="edit_address" name="edit_address" v-model="form.address" class="form-control">
+                                <div class="invalid-feedback" v-if="!form.address">Please enter address!</div>
                               </p>           
 
                           </div>
@@ -315,21 +314,14 @@
           const modal = bootstrap.Modal.getInstance(document.getElementById('addContactModal'));
           modal.hide();
         },
-        async createContact() {
+        createContact() {
+          if (this.validateForm()) {        
+
+            this.createContactForm(); 
+          }           
+        },
+        async createContactForm() {
           try {
-            // Validate phone
-            if (!this.form.phone) {
-              this.errors.phone = 'Primary phone is required.';
-              return;
-            }
-
-            // Validate email
-            if (!this.form.email) {
-              this.errors.email = 'Email address is required.';
-              return;
-            }
-
-            console.log(this.form);
             
             // Make the API call to create a contact and wait for the response
             const response = await axios.post("/api/contacts", this.form);
@@ -373,7 +365,28 @@
             this.loadLists();
           }
         },
-
+        validateForm() {
+          let isValid = true;
+          if (!this.form.phone) {
+              isValid = false;
+              document.getElementById('phone').classList.add('is-invalid');
+          } else {
+              document.getElementById('phone').classList.remove('is-invalid');
+          }
+          if (!this.form.email) {
+              isValid = false;
+              document.getElementById('email').classList.add('is-invalid');
+          } else {
+              document.getElementById('email').classList.remove('is-invalid');
+          }
+          if (!this.form.address) {
+              isValid = false;
+              document.getElementById('address').classList.add('is-invalid');
+          } else {
+              document.getElementById('address').classList.remove('is-invalid');
+          }
+          return isValid;
+        },
         editContact(contact)
         {
           this.selectedContact = contact;
@@ -386,7 +399,36 @@
             const modal = new bootstrap.Modal(document.getElementById('EditContactModal'));
             modal.show();
         },
-        async confirmEditContact() {
+        confirmEditContact()
+        {
+          if (this.validateFormChanges()) {        
+
+          this.confirmEditContactChanges(); 
+          }    
+        },
+        validateFormChanges() {
+          let isValid = true;
+          if (!this.form.phone) {
+              isValid = false;
+              document.getElementById('edit_phone').classList.add('is-invalid');
+          } else {
+              document.getElementById('edit_phone').classList.remove('is-invalid');
+          }
+          if (!this.form.email) {
+              isValid = false;
+              document.getElementById('edit_email').classList.add('is-invalid');
+          } else {
+              document.getElementById('edit_email').classList.remove('is-invalid');
+          }
+          if (!this.form.address) {
+              isValid = false;
+              document.getElementById('edit_address').classList.add('is-invalid');
+          } else {
+              document.getElementById('edit_address').classList.remove('is-invalid');
+          }
+          return isValid;
+        },
+        async confirmEditContactChanges() {
           if (this.selectedContact && this.selectedContact.id) {
             // Implement your logic to edit contact here
             console.log("Editing contact with contact ID:", this.selectedContact.id);

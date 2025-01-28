@@ -93,8 +93,8 @@
                                             <div class="col-sm-12">
                                               <label for="inputPassword" class="form-label">Name*</label>
                                               <div class="col-sm-12">
-                                                <input type="text" v-model="form.name" class="form-control" id="inputNanme4">
-                                                <div class="invalid-feedback" v-if="!form.first_name">Please enter first name!</div>
+                                                <input type="text" v-model="form.name" class="form-control" id="name">
+                                                <div class="invalid-feedback" v-if="!form.name">Please enter name!</div>
                                               </div>
                                           </div>
 
@@ -159,7 +159,23 @@
           const modal = new bootstrap.Modal(document.getElementById('AddRoleModal'));
           modal.show();
         },
-        async submit() {
+        submit() {
+          if (this.validateForm()) {        
+
+            this.submitForm(); 
+          }           
+        },
+        validateForm() {
+          let isValid = true;
+          if (!this.form.name) {
+              isValid = false;
+              document.getElementById('name').classList.add('is-invalid');
+          } else {
+              document.getElementById('name').classList.remove('is-invalid');
+          }
+          return isValid;
+       },
+        async submitForm() {
         try {
           // Create role and wait for response
           const response = await axios.post("/api/roles", this.form);

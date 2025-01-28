@@ -118,20 +118,8 @@
                             <p v-else>
                               <strong>Transfer Type:</strong> N/A
                             </p>
-                            <p v-if="selectedPayment.bank_name">
-                              <strong>Bank Name:</strong> {{ selectedPayment.bank_name }}
-                            </p>
-                            <p v-else>
-                              
-                            </p>
                             <p v-if="selectedPayment.paybill_number">
                               <strong>Paybill Number:</strong> {{ selectedPayment.paybill_number }}
-                            </p>
-                            <p v-else>
-                              
-                            </p>
-                            <p v-if="selectedPayment.till_number">
-                              <strong>Till Number:</strong> {{ selectedPayment.till_number }}
                             </p>
                             <p v-else>
                               
@@ -140,15 +128,12 @@
                             <p v-if="selectedPayment.bank_name">
                               <strong>Bank Name:</strong> {{ selectedPayment.bank_name }}
                             </p>
-                            <p v-else>
-                              
-                            </p>
 
                             <p v-if="selectedPayment.account_number">
                               <strong>Account Number:</strong> {{ selectedPayment.account_number }}
                             </p>
-                            <p v-else>
-                              <strong>Account Number:</strong> N/A
+                            <p v-if="selectedPayment.till_number">
+                              <strong>Till Number:</strong> {{ selectedPayment.till_number }}
                             </p>
                             
                           </div>
@@ -390,6 +375,11 @@
         async createPayment() {
         try {
           // Validate transfer type
+          if (!this.form.account_name) {
+            this.errors.account_name = 'Account name is required.';
+            return;
+          }
+
           if (!this.form.transfer_type) {
             this.errors.transfer_type = 'Transfer type is required.';
             return;

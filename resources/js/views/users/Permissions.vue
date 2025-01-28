@@ -98,9 +98,11 @@
                   <div class="modal-body">
                     <p>
                       <strong>Code:</strong>
-                      <input type="text" name="code" v-model="form.add_code" class="form-control">
+                      <input type="text" id="add_code" name="add_code" v-model="form.add_code" class="form-control">
+                      <div class="invalid-feedback" v-if="!form.add_code">Please enter code!</div>
                       <strong>Name:</strong>
-                      <input type="text" name="name" v-model="form.add_name" class="form-control">
+                      <input type="text" id="add_name" name="name" v-model="form.add_name" class="form-control">
+                      <div class="invalid-feedback" v-if="!form.add_name">Please enter name!</div>
                       <div class="row">
         
                       </div>
@@ -132,9 +134,11 @@
                   <div class="modal-body">
                     <p>
                       <strong>Code:</strong>
-                      <input type="text" name="code" v-model="form.code" class="form-control">
+                      <input type="text" id="code" name="code" v-model="form.code" class="form-control">
+                      <div class="invalid-feedback" v-if="!form.code">Please enter code!</div>
                       <strong>Name:</strong>
-                      <input type="text" name="name" v-model="form.name" class="form-control">
+                      <input type="text" id="name" name="name" v-model="form.name" class="form-control">
+                      <div class="invalid-feedback" v-if="!form.name">Please enter name!</div>
                       <div class="row">
         
                       </div>
@@ -219,7 +223,29 @@ export default {
       const modal = new bootstrap.Modal(document.getElementById('addPermissionModal'));
       modal.show();
     },
-    async savePermission() {
+    savePermission() {
+      if (this.validateForm()) {        
+
+        this.savePermissionData(); 
+      }           
+    },
+    validateForm() {
+      let isValid = true;
+      if (!this.form.add_code) {
+          isValid = false;
+          document.getElementById('add_code').classList.add('is-invalid');
+      } else {
+          document.getElementById('add_code').classList.remove('is-invalid');
+      }
+      if (!this.form.add_name) {
+          isValid = false;
+          document.getElementById('add_name').classList.add('is-invalid');
+      } else {
+          document.getElementById('add_name').classList.remove('is-invalid');
+      }
+      return isValid;
+    },
+    async savePermissionData() {
       try {
         this.loading = true;
 
@@ -279,7 +305,13 @@ export default {
       const modal = new bootstrap.Modal(document.getElementById('editPermissionModal'));
       modal.show();
     },
-    async confirmPermissions() {
+    confirmPermissions() {
+      if (this.validateFormChanges()) {        
+
+        this.confirmPermissionsChanges(); 
+      }           
+    },
+    async confirmPermissionsChanges() {
       if (this.selectedPermission && this.selectedPermission.id) {
         // Implement your logic to invoice the tenant here
         console.log("Editing permission ID:", this.selectedPermission.id);
@@ -290,6 +322,22 @@ export default {
         modal.hide();
         this.loadLists();
       }
+    },
+    validateFormChanges() {
+      let isValid = true;
+      if (!this.form.code) {
+          isValid = false;
+          document.getElementById('code').classList.add('is-invalid');
+      } else {
+          document.getElementById('code').classList.remove('is-invalid');
+      }
+      if (!this.form.name) {
+          isValid = false;
+          document.getElementById('name').classList.add('is-invalid');
+      } else {
+          document.getElementById('name').classList.remove('is-invalid');
+      }
+      return isValid;
     },
     saveEditPermission() {
         return new Promise((resolve, reject) => {
