@@ -156,22 +156,36 @@
                                     <div class="row m-auto p-auto justify-content- g-3 needs-validation" novalidate="" autocomplete="off">
                                         <div class="row  mb-3"></div>
                                         <div class="form-group row">
-                                          <div class="col-sm-6">
+                                          <div class="col-sm-12">
                                               <label for="validationCustom04" class="form-label"
                                               >Property*</label
                                               >
                                               <div class="col-sm-12">
-                                                <select name="landlord" id="pms_property_id" v-model="data.pms_property_id" class="form-select">
-                                                    <option value="0" selected disabled>Select Property</option>
-                                                    <option v-for="property in properties" :value="property.id"
-                                                    :selected="property.id == data.pms_property_id" :key="property.id">{{ property.name}} </option>
-                        
+                                                <input
+                                                  type="text"
+                                                  id="pms_property_id"
+                                                  v-model="searchQuery"
+                                                  @input="filterProperties"
+                                                  placeholder="Search property..."
+                                                  class="form-control"
+                                                />
+                                                <select v-model="data.pms_property_id" class="form-control" size="5">
+                                                  <option
+                                                    v-for="property in filteredProperties"
+                                                    :key="property.id"
+                                                    :value="property.id"
+                                                  >
+                                                    {{ property.name }} 
+                                                  </option>
                                                 </select>
                         
                                                 <div class="invalid-feedback" v-if="!data.pms_property_id">Please choose property!</div>
                                               </div>
-                                          </div>  
-                                          <div class="col-sm-6">
+                                          </div>                      
+                                        </div>
+                                        <div class="row mb-3"></div>
+                                        <div class="form-group row">
+                                          <div class="col-sm-12">
                                               <label for="inputPassword" class="form-label">Rent Month*</label>
                                               <div class="col-sm-12">
                                                 <select id="rentMonth" v-model="data.rentMonth" class="form-control">
@@ -356,6 +370,7 @@
     import $ from "jquery";
     import moment  from 'moment';
     import jsPDF from 'jspdf';
+import { property } from "lodash";
 
     const toast = Swal.mixin({
         toast: true,
@@ -376,6 +391,8 @@
           months: [],
           pmsexpense: [],
           selectedExpense: '',
+          searchQuery: '',
+          filteredProperties: [],
           form: {
             pms_property_id: '',
             pms_unit_id: '',
@@ -558,6 +575,13 @@
            console.error(error);
          }
        },
+       filterProperties() {
+          const query = this.searchQuery.toLowerCase();
+          this.filteredProperties = this.properties.filter(property => {
+            const fullName = `${property.name}`.toLowerCase();
+            return fullName.includes(query);
+          });
+        },
         format_date(value){
           if(value){
             return moment(String(value)).format('MMM Do YYYY')
@@ -762,7 +786,10 @@
             .then((response) => {
                this.expenses = response.data.lists.pmsexpenses;
                this.units = response.data.lists.units;
+               this.tenants = response.data.lists.pmstenants;
+               this.filteredTenants = this.tenants;
                this.properties = response.data.lists.pmsproperties;
+               this.filteredProperties = this.properties;
               setTimeout(() => {
                 $("#AllPropertiesTable").DataTable();
               }, 10);
@@ -789,7 +816,6 @@
         this.current_user_id = this.currentUser.id;
         this.data.checked_by = this.currentUser.id;
         this.current_user = this.currentUser.first_name + " " + this.currentUser.last_name;
-        console.log("backtard", this.current_user)
 
       }
     }

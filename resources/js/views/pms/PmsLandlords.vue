@@ -176,11 +176,11 @@
                                                 placeholder="First Name"
                                                 id="first_name"
                                                 name="first_name"
-                                                v-model="form.first_name"
+                                                v-model="data.first_name"
                                                 class="form-control"
                                                 required=""
                                             />
-                                            <div class="invalid-feedback" v-if="!form.first_name">Please enter first name!</div>
+                                            <div class="invalid-feedback" v-if="!data.first_name">Please enter first name!</div>
                                           </div>
                                       </div>
                                       <div class="col-sm-6">
@@ -191,11 +191,11 @@
                                                 placeholder="Last Name"
                                                 id="last_name"
                                                 name="last_name"
-                                                v-model="form.last_name"
+                                                v-model="data.last_name"
                                                 class="form-control"
                                                 required=""
                                             />
-                                            <div class="invalid-feedback" v-if="!form.last_name">Please enter last name!</div>
+                                            <div class="invalid-feedback" v-if="!data.last_name">Please enter last name!</div>
                                           </div>
                                       </div>
                     
@@ -210,7 +210,7 @@
                                                 placeholder="Email Address"
                                                 id="title"
                                                 name="title"
-                                                v-model="form.email"
+                                                v-model="data.email"
                                                 class="form-control"
                                                 required=""
                                             />
@@ -225,7 +225,7 @@
                                                 placeholder="Format 0XXX"
                                                 id="title"
                                                 name="title"
-                                                v-model="form.phone_no"
+                                                v-model="data.phone_no"
                                                 class="form-control"
                                                 required=""
                                             />
@@ -245,7 +245,7 @@
                                                 placeholder="Physical Address"
                                                 id="title"
                                                 name="title"
-                                                v-model="form.address"
+                                                v-model="data.address"
                                                 class="form-control"
                                                 required=""
                                             />
@@ -260,7 +260,7 @@
                                                 placeholder="National ID Number"
                                                 id="title"
                                                 name="title"
-                                                v-model="form.id_number"
+                                                v-model="data.id_number"
                                                 class="form-control"
                                                 required=""
                                             />
@@ -279,8 +279,8 @@
                                                 placeholder="Commission Percentage"
                                                 id="commission"
                                                 name="commission"
-                                                v-model="form.commission"
-                                                :disabled="disableCommission"                            
+                                                v-model="data.commission"
+                                                @input="clearFixedModalCommission"                            
                                                 class="form-control"
                                                 required=""
                                             />
@@ -299,8 +299,8 @@
                                                 placeholder="Fixed Commission"
                                                 id="fixed_commission"
                                                 name="fixed_commission"
-                                                v-model="form.fixed_commission"
-                                                :disabled="disableFixedCommission"
+                                                v-model="data.fixed_commission"
+                                                @input="clearModalCommission"
                                                 class="form-control"
                                                 required=""
                                             />
@@ -542,6 +542,16 @@
             fixed_commission: ''
           
           },
+          data: {
+            first_name: '',
+            last_name: '',
+            email: '',
+            address: '',
+            id_number: '',
+            commission: '',
+            fixed_commission: ''
+          
+          },
           addLandlordPermission: '',
           editLandlordPermission: '',
           deleteLandlordPermission: '',
@@ -563,9 +573,19 @@
                 this.form.fixed_commission = '';
             }
         },
+        clearModalCommission() {
+            if (this.data.commission) {
+                this.data.fixed_commission = '';
+            }
+        },
         clearFixedCommission() {
             if (this.form.fixed_commission) {
                 this.form.commission = '';
+            }
+        },
+        clearFixedModalCommission() {
+            if (this.data.fixed_commission) {
+                this.data.commission = '';
             }
         },
         editLandlord(landlord)
@@ -679,13 +699,13 @@
         },
         validateForm() {
           let isValid = true;
-          if (!this.form.first_name) {
+          if (!this.data.first_name) {
               isValid = false;
               document.getElementById('first_name').classList.add('is-invalid');
           } else {
               document.getElementById('first_name').classList.remove('is-invalid');
           }
-          if (!this.form.last_name) {
+          if (!this.data.last_name) {
               isValid = false;
               document.getElementById('last_name').classList.add('is-invalid');
           } else {
@@ -696,7 +716,7 @@
        async submitForm() {
           try {
             // Create landlord and wait for the response
-            const response = await axios.post("api/landlords", this.form);
+            const response = await axios.post("api/landlords", this.data);
             console.log(response);
 
             // Assign createdLandlordId
@@ -720,7 +740,7 @@
             // Close the modal after submit
             const modal = bootstrap.Modal.getInstance(document.getElementById('AddLandlordModal'));
             modal.hide();
-            this.form = '';
+            this.data = '';
             this.loadLists();
 
           } catch (error) {

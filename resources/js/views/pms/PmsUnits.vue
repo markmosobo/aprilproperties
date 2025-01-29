@@ -99,231 +99,231 @@
                 </div><!-- End Top Selling -->
 
                 <!-- Modal -->
-                    <div class="modal fade" id="viewModal" tabindex="-1" aria-labelledby="viewModalLabel" aria-hidden="true">
-                        <div class="modal-dialog">
-                          <div class="modal-content">
-                            <div class="modal-header">
-                              <h5 class="modal-title" id="viewModalLabel">Unit Info</h5>
-                              <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                            </div>
-                            <div class="modal-body">          
+                <div class="modal fade" id="viewModal" tabindex="-1" aria-labelledby="viewModalLabel" aria-hidden="true">
+                    <div class="modal-dialog">
+                      <div class="modal-content">
+                        <div class="modal-header">
+                          <h5 class="modal-title" id="viewModalLabel">Unit Info</h5>
+                          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <div class="modal-body">          
 
-                              <p><strong>Unit Number:</strong> {{selectedUnit.unit_number}}
-                                <span v-if="selectedUnit.status == 0" class="badge bg-warning text-dark"><i class="bi bi-exclamation-triangle me-1"></i> Vacant</span>   
-                                <span v-else-if="selectedUnit.status == 1" class="badge bg-success"><i class="bi bi-check-circle me-1"></i> Rented</span>
-                                <span v-else class="badge bg-light text-dark"><i class="bi bi-star me-1"></i> Closed</span> </p>
-                              <p><strong>Type:</strong> {{selectedUnit.type}} </p>
-                              <p><strong>Monthly Rent:</strong> {{selectedUnit.monthly_rent}} </p>
-                              <p><strong>Rent Deposit:</strong> {{selectedUnit.deposit}}</p>
-                              <p><strong>Electricity Deposit:</strong> {{selectedUnit.electricity_deposit}} </p>
-                              <p><strong>Water Deposit:</strong> {{selectedUnit.water_deposit}} </p>
-                              <p><strong>Garbage Fee:</strong> {{selectedUnit.garbage_fee}} </p>
-                              <p><strong>Security Fee:</strong> {{selectedUnit.security_fee}} </p>
-                              <p>(*all charges in KES.)</p>
-                              
-                            </div>
-                            <div class="modal-footer">
-                              <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                          <p><strong>Unit Number:</strong> {{selectedUnit.unit_number}}
+                            <span v-if="selectedUnit.status == 0" class="badge bg-warning text-dark"><i class="bi bi-exclamation-triangle me-1"></i> Vacant</span>   
+                            <span v-else-if="selectedUnit.status == 1" class="badge bg-success"><i class="bi bi-check-circle me-1"></i> Rented</span>
+                            <span v-else class="badge bg-light text-dark"><i class="bi bi-star me-1"></i> Closed</span> </p>
+                          <p v-if="selectedUnit.type"><strong>Type:</strong> {{selectedUnit.type}} </p>
+                          <p v-if="selectedUnit.monthly_rent"><strong>Monthly Rent:</strong> {{selectedUnit.monthly_rent}} </p>
+                          <p v-if="selectedUnit.deposit"><strong>Rent Deposit:</strong> {{selectedUnit.deposit}}</p>
+                          <p v-if="selectedUnit.electricity_deposit"><strong>Electricity Deposit:</strong> {{selectedUnit.electricity_deposit}} </p>
+                          <p v-if="selectedUnit.water_deposit"><strong>Water Deposit:</strong> {{selectedUnit.water_deposit}} </p>
+                          <p v-if="selectedUnit.garbage_fee"><strong>Garbage Fee:</strong> {{selectedUnit.garbage_fee}} </p>
+                          <p v-if="selectedUnit.security_fee"><strong>Security Fee:</strong> {{selectedUnit.security_fee}} </p>
+                          <p>(*all charges in KES.)</p>
+                          
+                        </div>
+                        <div class="modal-footer">
+                          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                        </div>
+                      </div>
+                    </div>
+                </div>
+
+                <!--Add Unit Modal -->
+                <div class="modal fade" id="AddUnitModal" tabindex="-1" aria-labelledby="AddUnitModalLabel" aria-hidden="true">
+                          <div class="modal-dialog">
+                            <div class="modal-content">
+                              <div class="modal-header">
+                                <h5 class="modal-title" id="AddUnitModalLabel">Add Unit</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                              </div>
+                              <div class="modal-body">
+    
+                                <div class="row m-auto p-auto justify-content- g-3 needs-validation" novalidate="" autocomplete="off">                       
+                                    <div class="row mb-3"></div>
+                                    <div class="form-group row">
+                                      <input
+                                          type="hidden"
+                                          id="user_id"
+                                          name="user_id"
+                                          value="1"
+                                          class="form-control"
+                                      />
+                                        <div class="col-sm-6">
+                                          <label for="inputPassword" class="form-label">Unit Number*</label>
+                                          <div class="col-sm-12">
+                                            <input
+                                                type="text"
+                                                placeholder="Unit Number"
+                                                id="unit_number"
+                                                name="unit_number"
+                                                v-model="data.unit_number"
+                                                class="form-control"
+                                                required=""
+                                            />
+                                            <div class="invalid-feedback" v-if="!data.unit_number">Please enter unit number!</div>
+                                          </div>
+                                      </div>
+                                      <div class="col-sm-6">
+                                          <label for="inputPassword" class="form-label">Type*</label>
+                                          <div class="col-sm-12">
+                                            <select name="type" v-model="data.type" class="form-select" id="type">
+                                                <option value="0" selected disabled>Select Type</option>
+                                                <option value="Residential">Residential</option>
+                                                <option value="Commercial">Commercial</option>
+                    
+                                            </select>
+                                            <div class="invalid-feedback" v-if="!data.type">Please select type!</div>
+                                          </div>
+                                      </div>
+                    
+                                    </div>
+                                    <div class="row mb-3"></div>
+                                    <div class="form-group row">
+                                      <div class="col-sm-6">
+                                          <label for="inputPassword" class="form-label">Rent Deposit*</label>
+                                          <div class="col-sm-12">
+                                            <input
+                                                type="number"
+                                                placeholder="Deposit"
+                                                id="deposit"
+                                                name="deposit"
+                                                v-model="data.deposit"
+                                                class="form-control"
+                                                required=""
+                                            />
+                                            <div class="invalid-feedback" v-if="!data.deposit">Please enter deposit!</div>
+                                          </div>
+                                      </div>
+                                      <div class="col-sm-6">
+                                          <label for="inputPassword" class="form-label">Monthly Rent*</label>
+                                          <div class="col-sm-12">
+                                            <input
+                                                type="number"
+                                                placeholder="Monthly Rent"
+                                                id="monthly_rent"
+                                                name="monthly_rent"
+                                                v-model="data.monthly_rent"
+                                                class="form-control"
+                                                required=""
+                                            />
+                                            <div class="invalid-feedback" v-if="!data.monthly_rent">Please enter monthly rent!</div>
+                                          </div>
+                                      </div>
+
+                                    </div>
+                                    <div class="row mb-3"></div>
+                                    <div class="form-group row">
+                                      <div class="col-sm-6">
+                                          <label for="inputPassword" class="form-label">Monthly Garbage Collection Fee</label>
+                                          <div class="col-sm-12">
+                                            <input
+                                                type="number"
+                                                placeholder="Optional e.g 500"
+                                                id="title"
+                                                name="title"
+                                                v-model="data.garbage_fee"
+                                                class="form-control"
+                                                required=""
+                                            />
+                                            <div class="invalid-feedback">Please enter title!</div>
+                                          </div>
+                                      </div>
+                                      <div class="col-sm-6">
+                                          <label for="inputPassword" class="form-label">Monthly Security Fee</label>
+                                          <div class="col-sm-12">
+                                            <input
+                                                type="number"
+                                                placeholder="Optional e.g 500"
+                                                id="title"
+                                                name="title"
+                                                v-model="data.security_fee"
+                                                class="form-control"
+                                                required=""
+                                            />
+                                            <div class="invalid-feedback">Please enter title!</div>
+                                          </div>
+                                      </div>
+
+                                    </div>
+                                    <div class="row mb-3"></div>
+                                    <div class="form-group row">
+                                      <div class="col-sm-6">
+                                          <label for="inputPassword" class="form-label">Electricity Deposit</label>
+                                          <div class="col-sm-102">
+                                            <input
+                                                type="number"
+                                                placeholder="Optional e.g 500"
+                                                id="title"
+                                                name="title"
+                                                v-model="data.electricity_deposit"
+                                                class="form-control"
+                                                required=""
+                                            />
+                                            <div class="invalid-feedback">Please enter title!</div>
+                                          </div>
+                                      </div>
+                                      <div class="col-sm-6">
+                                          <label for="inputPassword" class="form-label">Water Deposit</label>
+                                          <div class="col-sm-12">
+                                            <input
+                                                type="number"
+                                                placeholder="Optional e.g 500"
+                                                id="title"
+                                                name="title"
+                                                v-model="data.water_deposit"
+                                                class="form-control"
+                                                required=""
+                                            />
+                                            <div class="invalid-feedback">Please enter title!</div>
+                                          </div>
+                                      </div>
+
+                                    </div>
+                                    <div class="row mb-3"></div>
+                                    <div class="form-group row">
+                                      <div class="col-sm-6">
+                                          <label for="inputPassword" class="form-label">Electricity Meter No</label>
+                                          <div class="col-sm-12">
+                                            <input
+                                                type="number"
+                                                placeholder="Optional"
+                                                id="title"
+                                                name="title"
+                                                v-model="data.electricity_meter"
+                                                class="form-control"
+                                                required=""
+                                            />
+                                            <div class="invalid-feedback">Please enter title!</div>
+                                          </div>
+                                      </div>
+                                      <div class="col-sm-6">
+                                          <label for="inputPassword" class="form-label">Water Meter No</label>
+                                          <div class="col-sm-12">
+                                            <input
+                                                type="number"
+                                                placeholder="Optional"
+                                                id="title"
+                                                name="title"
+                                                v-model="data.water_meter"
+                                                class="form-control"
+                                                required=""
+                                            />
+                                            <div class="invalid-feedback">Please enter title!</div>
+                                          </div>
+                                      </div>
+
+                                    </div>
+                                </div>                                
+
+                              </div>
+                              <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                                <button type="button" style="background-color: darkgreen; border-color: darkgreen;" class="btn btn-primary" @click.prevent="submit()">Save changes</button>
+                              </div>
                             </div>
                           </div>
-                        </div>
-                    </div>
-
-                    <!--Add Unit Modal -->
-                    <div class="modal fade" id="AddUnitModal" tabindex="-1" aria-labelledby="AddUnitModalLabel" aria-hidden="true">
-                              <div class="modal-dialog">
-                                <div class="modal-content">
-                                  <div class="modal-header">
-                                    <h5 class="modal-title" id="AddUnitModalLabel">Add Unit</h5>
-                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                                  </div>
-                                  <div class="modal-body">
-        
-                                    <div class="row m-auto p-auto justify-content- g-3 needs-validation" novalidate="" autocomplete="off">                       
-                                        <div class="row mb-3"></div>
-                                        <div class="form-group row">
-                                          <input
-                                              type="hidden"
-                                              id="user_id"
-                                              name="user_id"
-                                              value="1"
-                                              class="form-control"
-                                          />
-                                            <div class="col-sm-6">
-                                              <label for="inputPassword" class="form-label">Unit Number*</label>
-                                              <div class="col-sm-12">
-                                                <input
-                                                    type="text"
-                                                    placeholder="Unit Number"
-                                                    id="unit_number"
-                                                    name="unit_number"
-                                                    v-model="data.unit_number"
-                                                    class="form-control"
-                                                    required=""
-                                                />
-                                                <div class="invalid-feedback" v-if="!data.unit_number">Please enter unit number!</div>
-                                              </div>
-                                          </div>
-                                          <div class="col-sm-6">
-                                              <label for="inputPassword" class="form-label">Type*</label>
-                                              <div class="col-sm-12">
-                                                <select name="type" v-model="data.type" class="form-select" id="type">
-                                                    <option value="0" selected disabled>Select Type</option>
-                                                    <option value="Residential">Residential</option>
-                                                    <option value="Commercial">Commercial</option>
-                        
-                                                </select>
-                                                <div class="invalid-feedback" v-if="!data.type">Please select type!</div>
-                                              </div>
-                                          </div>
-                        
-                                        </div>
-                                        <div class="row mb-3"></div>
-                                        <div class="form-group row">
-                                          <div class="col-sm-6">
-                                              <label for="inputPassword" class="form-label">Rent Deposit*</label>
-                                              <div class="col-sm-12">
-                                                <input
-                                                    type="number"
-                                                    placeholder="Deposit"
-                                                    id="deposit"
-                                                    name="deposit"
-                                                    v-model="data.deposit"
-                                                    class="form-control"
-                                                    required=""
-                                                />
-                                                <div class="invalid-feedback" v-if="!data.deposit">Please enter deposit!</div>
-                                              </div>
-                                          </div>
-                                          <div class="col-sm-6">
-                                              <label for="inputPassword" class="form-label">Monthly Rent*</label>
-                                              <div class="col-sm-12">
-                                                <input
-                                                    type="number"
-                                                    placeholder="Monthly Rent"
-                                                    id="monthly_rent"
-                                                    name="monthly_rent"
-                                                    v-model="data.monthly_rent"
-                                                    class="form-control"
-                                                    required=""
-                                                />
-                                                <div class="invalid-feedback" v-if="!data.monthly_rent">Please enter monthly rent!</div>
-                                              </div>
-                                          </div>
-
-                                        </div>
-                                        <div class="row mb-3"></div>
-                                        <div class="form-group row">
-                                          <div class="col-sm-6">
-                                              <label for="inputPassword" class="form-label">Monthly Garbage Collection Fee</label>
-                                              <div class="col-sm-12">
-                                                <input
-                                                    type="number"
-                                                    placeholder="Optional e.g 500"
-                                                    id="title"
-                                                    name="title"
-                                                    v-model="data.garbage_fee"
-                                                    class="form-control"
-                                                    required=""
-                                                />
-                                                <div class="invalid-feedback">Please enter title!</div>
-                                              </div>
-                                          </div>
-                                          <div class="col-sm-6">
-                                              <label for="inputPassword" class="form-label">Monthly Security Fee</label>
-                                              <div class="col-sm-12">
-                                                <input
-                                                    type="number"
-                                                    placeholder="Optional e.g 500"
-                                                    id="title"
-                                                    name="title"
-                                                    v-model="data.security_fee"
-                                                    class="form-control"
-                                                    required=""
-                                                />
-                                                <div class="invalid-feedback">Please enter title!</div>
-                                              </div>
-                                          </div>
-
-                                        </div>
-                                        <div class="row mb-3"></div>
-                                        <div class="form-group row">
-                                          <div class="col-sm-6">
-                                              <label for="inputPassword" class="form-label">Electricity Deposit</label>
-                                              <div class="col-sm-102">
-                                                <input
-                                                    type="number"
-                                                    placeholder="Optional e.g 500"
-                                                    id="title"
-                                                    name="title"
-                                                    v-model="data.electricity_deposit"
-                                                    class="form-control"
-                                                    required=""
-                                                />
-                                                <div class="invalid-feedback">Please enter title!</div>
-                                              </div>
-                                          </div>
-                                          <div class="col-sm-6">
-                                              <label for="inputPassword" class="form-label">Water Deposit</label>
-                                              <div class="col-sm-12">
-                                                <input
-                                                    type="number"
-                                                    placeholder="Optional e.g 500"
-                                                    id="title"
-                                                    name="title"
-                                                    v-model="data.water_deposit"
-                                                    class="form-control"
-                                                    required=""
-                                                />
-                                                <div class="invalid-feedback">Please enter title!</div>
-                                              </div>
-                                          </div>
-
-                                        </div>
-                                        <div class="row mb-3"></div>
-                                        <div class="form-group row">
-                                          <div class="col-sm-6">
-                                              <label for="inputPassword" class="form-label">Electricity Meter No</label>
-                                              <div class="col-sm-12">
-                                                <input
-                                                    type="number"
-                                                    placeholder="Optional"
-                                                    id="title"
-                                                    name="title"
-                                                    v-model="data.electricity_meter"
-                                                    class="form-control"
-                                                    required=""
-                                                />
-                                                <div class="invalid-feedback">Please enter title!</div>
-                                              </div>
-                                          </div>
-                                          <div class="col-sm-6">
-                                              <label for="inputPassword" class="form-label">Water Meter No</label>
-                                              <div class="col-sm-12">
-                                                <input
-                                                    type="number"
-                                                    placeholder="Optional"
-                                                    id="title"
-                                                    name="title"
-                                                    v-model="data.water_meter"
-                                                    class="form-control"
-                                                    required=""
-                                                />
-                                                <div class="invalid-feedback">Please enter title!</div>
-                                              </div>
-                                          </div>
-
-                                        </div>
-                                    </div>                                
-
-                                  </div>
-                                  <div class="modal-footer">
-                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-                                    <button type="button" style="background-color: darkgreen; border-color: darkgreen;" class="btn btn-primary" @click.prevent="submit()">Save changes</button>
-                                  </div>
-                                </div>
-                              </div>
-                    </div>
+                </div>
 
                 <!--Edit Unit Modal -->
                 <div class="modal fade" id="EditUnitModal" tabindex="-1" aria-labelledby="EditUnitModalLabel" aria-hidden="true">
@@ -960,8 +960,8 @@
 
               // Display success notification
               toast.fire(
-                        'Units Info!',
-                        'Please update details if necessary',
+                        'Reminder!',
+                        'Please update details (if necessary)',
                         'warning'
                     );
 

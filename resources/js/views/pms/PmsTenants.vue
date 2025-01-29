@@ -308,11 +308,23 @@
                                         >Property*</label
                                         >
                                         <div class="col-sm-12">
-                                          <select @change="getUnits" name="property" v-model="form.pms_property_id" class="form-select" id="property">
-                                              <option value="0" selected disabled>Select Property</option>
-                                              <option v-for="property in properties" :value="property.id"
-                                              :selected="property.id == form.pms_property_id" :key="property.id">{{ property.name}} </option>
-                  
+
+                                          <input
+                                            type="text"
+                                            id="pms_property_id"
+                                            v-model="searchQuery"
+                                            @input="filterProperties"
+                                            placeholder="Search property..."
+                                            class="form-control"
+                                          />
+                                          <select @change="getUnits" v-model="form.pms_property_id" class="form-control" size="5">
+                                            <option
+                                              v-for="property in filteredProperties"
+                                              :key="property.id"
+                                              :value="property.id"
+                                            >
+                                              {{ property.name }} 
+                                            </option>
                                           </select>
                   
                                           <div class="invalid-feedback" v-if="!form.pms_property_id">Please select property!</div>
@@ -555,6 +567,8 @@
           user: [],
           propunits: [],
           properties: [],
+          searchQuery: '',
+          filteredProperties: [],
           form:
           {
             first_name: '',
@@ -716,6 +730,13 @@
         navigateTo(location){
             this.$router.push(location)
         },  
+        filterProperties() {
+          const query = this.searchQuery.toLowerCase();
+          this.filteredProperties = this.properties.filter(property => {
+            const fullName = `${property.name}`.toLowerCase();
+            return fullName.includes(query);
+          });
+        },
         vacateTenant(id){
           axios.put('api/vacatetenant/'+ id).then(() => {
             toast.fire(
@@ -904,6 +925,7 @@
           axios.get('api/lists')
             .then((response) => {
               this.properties = response.data.lists.pmsproperties;
+              this.filteredProperties = this.properties;
               this.units = response.data.lists.units;
               this.tenants = response.data.lists.pmstenants;
               setTimeout(() => {

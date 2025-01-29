@@ -360,6 +360,30 @@
                 </a>
               </router-link>
           </li>
+          <li>
+              <router-link to="/rentedunits" custom v-slot="{ href, navigate, isActive }">
+                <a
+                  :href="href"
+                  :class="{ active: isActive }"
+                  class="nav-link"
+                  @click="navigate"
+                >
+                <i class="bi bi-circle"></i><span>Rented Units</span>
+                </a>
+              </router-link>
+          </li>
+          <li>
+              <router-link to="/vacantunits" custom v-slot="{ href, navigate, isActive }">
+                <a
+                  :href="href"
+                  :class="{ active: isActive }"
+                  class="nav-link"
+                  @click="navigate"
+                >
+                <i class="bi bi-circle"></i><span>Vacant Units</span>
+                </a>
+              </router-link>
+          </li>
         </ul>
       </li>
       <!-- End Icons Nav -->
