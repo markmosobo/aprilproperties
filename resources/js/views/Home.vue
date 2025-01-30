@@ -26,7 +26,7 @@
             <div @click="goRentedUnits" class="col-xxl-2 col-md-3 col-sm-4 mb-3">
               <div class="card info-card revenue-card shadow-sm">
                 <div class="card-body">
-                  <h5 class="card-title text-warning">Rented Units</h5>
+                  <h5 class="card-title text-warning">Rented</h5>
                   <div class="d-flex align-items-center">
                     <div class="card-icon rounded-circle d-flex align-items-center justify-content-center bg-light">
                       <i class="bi bi-house-door" style="color: orange;"></i>
@@ -43,7 +43,7 @@
             <div @click="goVacantUnits" class="col-xxl-2 col-md-3 col-sm-4 mb-3">
               <div class="card info-card revenue-card shadow-sm">
                 <div class="card-body">
-                  <h5 class="card-title text-danger">Vacated Units</h5>
+                  <h5 class="card-title text-danger">Vacant</h5>
                   <div class="d-flex align-items-center">
                     <div class="card-icon rounded-circle d-flex align-items-center justify-content-center bg-light">
                     <i class="bi bi-box-arrow-right" style="color: darkslategray;"></i>
@@ -60,7 +60,7 @@
             <div @click="goUsers" class="col-xxl-2 col-md-3 col-sm-4 mb-3">
               <div class="card info-card customers-card shadow-sm">
                 <div class="card-body">
-                  <h5 class="card-title text-primary">System Users</h5>
+                  <h5 class="card-title text-primary">Users</h5>
                   <div class="d-flex align-items-center">
                     <div class="card-icon rounded-circle d-flex align-items-center justify-content-center bg-light">
                       <i class="bi bi-people" style="color: blue;"></i>

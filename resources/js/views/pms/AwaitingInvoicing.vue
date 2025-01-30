@@ -218,7 +218,7 @@
                                       Action
                                     </button>
                                     <div class="dropdown-menu" aria-labelledby="btnGroupDrop1">
-                                      <a @click="navigateTo('/viewstatement/' + statement.id)" class="dropdown-item" href="#"><i class="ri-eye-fill mr-2"></i>View</a>
+                                      <a @click="viewInvoice(statement)" class="dropdown-item" href="#"><i class="ri-eye-fill mr-2"></i>View</a>
                                       <a v-if="statement.status == 0 && statement.water_bill == null" @click="invoiceTenant(statement)" class="dropdown-item" href="#"><i class="ri-bill-line mr-2"></i>Invoice</a>
                                       <a v-if="statement.status == 0 && statement.water_bill !== null" @click="settleTenant(statement.id, statement.pms_tenant_id)" class="dropdown-item" href="#"><i class="ri-check-fill mr-2"></i>Settle</a>
                                       <a @click="editInvoice(statement)" class="dropdown-item" href="#"><i class="ri-pencil-fill mr-2"></i>Edit</a> 
@@ -296,6 +296,37 @@
                           </div>
                         </div>
                       </div>
+                    </div>
+
+                    <!-- Modal -->
+                    <div class="modal fade" id="viewInvoiceModal" tabindex="-1" aria-labelledby="viewInvoiceModalLabel" aria-hidden="true">
+                        <div class="modal-dialog">
+                          <div class="modal-content">
+                            <div class="modal-header">
+                              <h5 class="modal-title" id="viewInvoiceModalLabel">View Invoice</h5>
+                              <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                            </div>
+                            <div class="modal-body">          
+
+                              <p><strong>Invoice Number:</strong> {{refNo}}
+                                <span v-if="selectedStatement.status == 0" class="badge bg-warning text-dark"><i class="bi bi-exclamation-triangle me-1"></i> Not Invoiced </span>
+                              </p>   
+                              <p><strong>Rent Month:</strong> {{rentMonth}} </p>
+                              <p><strong>Creation Date:</strong> {{format_date(selectedStatement.created_at)}} </p>
+                              <p><strong>Property:</strong> {{propertyName}} </p>
+                              <p><strong>Unit:</strong> {{unitName}} </p>
+                              <p><strong>Tenant:</strong> {{tenantName}} </p>
+                              <p><strong>Phone:</strong> {{phoneNumber}} </p>
+                              <p><strong>Details:</strong> {{details}} </p>
+                              <p>(*all charges in KES.)</p>
+
+                                            
+                            </div>
+                            <div class="modal-footer">
+                              <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                            </div>
+                          </div>
+                        </div>
                     </div>
 
                     <!-- Add InvoiceModal -->
@@ -440,6 +471,8 @@
           collectedTotal: 0,
           expensesTotal: 0,
           user: [],
+          rentMonth: '',
+          
           selectedStatement: {}, // Initialize as an empty object
           currentMonth: '',
           logoBase64: '',
@@ -477,6 +510,25 @@
         }
       },
       methods: {
+        viewInvoice(invoice)
+        {
+          this.selectedStatement = invoice;
+          this.refNo = this.selectedStatement.ref_no;
+          this.rentMonth = this.selectedStatement.rent_month;
+          this.invoiceDate = this.selectedStatement.created_at;
+          this.propertyName = this.selectedStatement.property.name;
+          this.unitName = this.selectedStatement.unit.unit_number;
+          this.tenantName = this.selectedStatement.tenant.first_name +' '+ this.selectedStatement.tenant.first_name;
+          this.phoneNumber = this.selectedStatement.tenant.phone_number;
+          this.details = this.selectedStatement.details;
+          this.emailCount = this.selectedStatement.email_count;
+          this.whatsappCount = this.selectedStatement.whatsapp_count;
+          this.smsCount = this.selectedStatement.sms_count;
+          console.log("pussy",this.selectedInvoice)
+          // Show the modal after fetching data
+          const modal = new bootstrap.Modal(document.getElementById('viewInvoiceModal'));
+          modal.show();
+        },
         navigateTo(location){
             this.$router.push(location)
         },
