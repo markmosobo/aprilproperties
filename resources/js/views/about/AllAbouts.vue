@@ -56,16 +56,17 @@
                       <h5 class="card-title">All Our Services <span>| Today</span></h5>
                       <p class="card-text">
                       
-                      <router-link to="/add-service" custom v-slot="{ href, navigate, isActive }">
+                      <!-- <router-link to="/add-service" custom v-slot="{ href, navigate, isActive }">
                           <a
                             :href="href"
                             :class="{ active: isActive }"
+                            style="background-color: darkgreen; border-color: darkgreen;"
                             class="btn btn-sm btn-primary rounded-pill "
                             @click="navigate"
                           >
                             Add Service 
                           </a>
-                      </router-link>
+                      </router-link> -->
             
                       </p>    
                       <table id="AllServicesTable" class="table table-borderless">
@@ -82,12 +83,12 @@
                             <td>{{truncate(service.description, 100)}}</td>
                             <td>
                               <div class="btn-group" role="group">
-                                  <button id="btnGroupDrop1" type="button" class="btn btn-sm btn-primary rounded-pill dropdown-toggle" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-                                  Action
+                                  <button id="btnGroupDrop1" type="button" style="background-color: darkgreen; border-color: darkgreen;" class="btn btn-sm btn-primary rounded-pill dropdown-toggle" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                                      Action
                                   </button>
-                                  <div class="dropdown-menu" aria-labelledby="btnGroupDrop1" style="">
-                                    <a @click="navigateTo('/edit-service/'+service.id )" class="dropdown-item" href="#"><i class="ri-pencil-fill mr-2"></i>Edit</a>
-                                    <a @click="deleteService(service.id)" class="dropdown-item" href="#"><i class="ri-eye-fill mr-2"></i>Delete</a>   
+                                  <div class="dropdown-menu" aria-labelledby="btnGroupDrop1">
+                                      <a @click="navigateTo('/edit-service/' + service.id)" class="dropdown-item" href="#" role="button"><i class="ri-pencil-fill mr-2"></i>Edit</a>
+                                      <a @click="deleteService(service.id)" class="dropdown-item" href="#" role="button"><i class="ri-eye-fill mr-2"></i>Delete</a>
                                   </div>
                               </div>
                             </td>

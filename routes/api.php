@@ -35,6 +35,15 @@ use App\Http\Controllers\Api\PmsStatementController;
 use App\Http\Controllers\Api\PmsInvoiceController;
 use App\Http\Controllers\Api\ReceiptController;
 use App\Http\Controllers\Api\ReminderController;
+use App\Http\Controllers\Api\TeamController;
+use App\Http\Controllers\Api\ValueController;
+use App\Http\Controllers\Api\PartnerController;
+use App\Http\Controllers\Api\AwardController;
+use App\Http\Controllers\Api\MissionController;
+use App\Http\Controllers\Api\TestimonialController;
+use App\Http\Controllers\Api\HistoryController;
+use App\Http\Controllers\Api\FaqController;
+use App\Http\Controllers\Api\ContactMessageController;
 
 /*
 |--------------------------------------------------------------------------
@@ -72,6 +81,14 @@ Route::post('landlords', [LandlordController::class, 'store']);
 Route::post('tenants', [PmsTenantController::class, 'store']);
 Route::post('pmsexpenses', [PmsExpenseController::class, 'store']);
 Route::post('pmsstatements', [PmsStatementController::class, 'store']);
+Route::post('team', [TeamController::class, 'store']);
+Route::post('values', [ValueController::class, 'store']);
+Route::post('partners', [PartnerController::class, 'store']);
+Route::post('awards', [AwardController::class, 'store']);
+Route::post('missions', [MissionController::class, 'store']);
+Route::post('testimonials', [TestimonialController::class, 'store']);
+Route::post('history', [HistoryController::class, 'store']);
+Route::post('faqs', [FaqController::class, 'store']);
 Route::post('pmsunits/{id}', [PmsUnitController::class, 'store']);
 //create invoice
 Route::post('pmsinvoicestatement', [PmsStatementController::class, 'createInvoice']);
@@ -212,6 +229,15 @@ Route::put('pmsinvoicestatement/{id}', [PmsStatementController::class, 'invoice'
 Route::put('pmslastmonthtenantstatement/{id}', [PmsStatementController::class, 'updateTenantLastMonthStatement']);
 Route::put('edit-statement/{id}', [PmsStatementController::class, 'editStatement']);
 Route::put('edit-permission/{id}', [ListController::class, 'editPermission']);
+Route::put('team/{id}', [TeamController::class, 'update']);
+Route::put('value/{id}', [ValueController::class, 'update']);
+Route::put('partner/{id}', [PartnerController::class, 'update']);
+Route::put('award/{id}', [AwardController::class, 'update']);
+Route::put('mission/{id}', [MissionController::class, 'update']);
+Route::put('testimonial/{id}', [TestimonialController::class, 'update']);
+Route::put('history/{id}', [HistoryController::class, 'update']);
+Route::put('faq/{id}', [FaqController::class, 'update']);
+Route::put('contactmessage/{id}', [ContactMessageController::class, 'update']);
 
 Route::delete('property/{id}', [PropertyController::class, 'destroy']);
 Route::delete('category/{id}', [CategoryController::class, 'destroy']);
@@ -236,6 +262,15 @@ Route::delete('pmstenant/{id}', [PmsTenantController::class, 'destroy']);
 Route::delete('pmsunit/{id}', [PmsUnitController::class, 'destroy']);
 Route::delete('pmsexpense/{id}', [PmsExpenseController::class, 'destroy']);
 Route::delete('pmsstatement/{id}', [PmsStatementController::class, 'destroy']);
+Route::delete('team/{id}', [TeamController::class, 'destroy']);
+Route::delete('value/{id}', [ValueController::class, 'destroy']);
+Route::delete('partner/{id}', [PartnerController::class, 'destroy']);
+Route::delete('award/{id}', [AwardController::class, 'destroy']);
+Route::delete('mission/{id}', [MissionController::class, 'destroy']);
+Route::delete('testimonial/{id}', [TestimonialController::class, 'destroy']);
+Route::delete('history/{id}', [HistoryController::class, 'destroy']);
+Route::delete('faq/{id}', [FaqController::class, 'destroy']);
+Route::delete('contactmessage/{id}', [ContactMessageController::class, 'destroy']);
 
 Route::put('vacatetenant/{id}',[PmsTenantController::class,'vacate']);
 Route::put('vacateunit/{id}',[PmsUnitController::class,'vacate']);

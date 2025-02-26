@@ -203,11 +203,10 @@
             <div class="col-xs-12 col-sm-10">
                 <!-- breadcrumb -->
                 <ol class="breadcrumb breadcrumb1">
-                    <li><a href="#">Home</a></li>
-                    <li><a href="#">Pages</a></li>
-                    <li class="active">Blog</li>
+                    <li><a href="/">Home</a></li>
+                    <li class="active"><a>@yield('title')</a></li>
                 </ol>
-                <h1 class="fontNeuron">Blog</h1>
+                <h1 class="fontNeuron">@yield('title')</h1>
             </div>
             <div class="col-xs-12 col-sm-2">
                 <!-- viewFilterLinks -->
@@ -220,158 +219,30 @@
         <div class="row">
             <!-- content -->
             <div id="content">
+                @foreach($blogs as $blog)
                 <div class="col-xs-12 col-sm-6 col-md-4">
                     <!-- newsPostColumn -->
                     <article class="newsPostColumn newsPostColumn2 bgWhite bdr-none mb-30">
                         <div class="aligncenter">
-                            <a href="properties-single1.html">
-                                <img src="web/images/img40.jpg" alt="image description">
+                            <a href="/blogs/{{ $blog->id }}">
+                            <img src="{{ asset('storage/blogs/' . $blog->image_path) }}" alt="Property Image">
                             </a>
                         </div>
-                        <h2 class="fontNeuron"><a href="properties-single1.html">Getting Started Designing Apps for the Apple Watch</a></h2>
+                        <h2 class="fontNeuron"><a href="/blogs/{{ $blog->id }}">{!! $blog->title !!}</a></h2>
                         <p>
-                            <a href="#" class="btn btnSmall btn-info">Ali Tufan</a>
-                            <time datetime="2011-01-12">February 9, 2017</time>
-                            <a href="#" class="commentsCount">12 comment</a>
+                            <a href="#" class="btn btnSmall btn-info">{!! $blog->author->first_name !!} {!! $blog->author->last_name !!}</a>
+                            <time datetime="2011-01-12">{{ $blog->created_at->format('F j, Y') }}</time>
+                            <!-- <a href="#" class="commentsCount">12 comment</a> -->
                         </p>
-                        <p>Integer mattis magna volutpat euismod habitant mi faucibus elementum proin mi, lobortis iaculis dolor torquent...</p>
+                        <p>{{ Str::limit($blog->content, 120, '...') }}</p>
                         <footer class="PostColumnFoot">
-                            <a href="#" class="elemenBlock readMore text-capitalize">Read Article <i class="fi flaticon-arrows readMoreIcn"></i></a>
+                            <a href="/blogs/{{ $blog->id }}" class="elemenBlock readMore text-capitalize">Read Article <i class="fi flaticon-arrows readMoreIcn"></i></a>
                         </footer>
                     </article>
                 </div>
-                <div class="col-xs-12 col-sm-6 col-md-4">
-                    <!-- newsPostColumn -->
-                    <article class="newsPostColumn newsPostColumn2 bgWhite bdr-none mb-30">
-                        <div class="aligncenter">
-                            <a href="properties-single1.html">
-                                <img src="web/images/img41.jpg" alt="image description">
-                            </a>
-                        </div>
-                        <h2 class="fontNeuron"><a href="properties-single1.html">Getting Started Designing Apps for the Apple Watch</a></h2>
-                        <p>
-                            <a href="#" class="btn btnSmall btn-info">Ali Tufan</a>
-                            <time datetime="2011-01-12">February 9, 2017</time>
-                            <a href="#" class="commentsCount">12 comment</a>
-                        </p>
-                        <p>Integer mattis magna volutpat euismod habitant mi faucibus elementum proin mi, lobortis iaculis dolor torquent...</p>
-                        <footer class="PostColumnFoot">
-                            <a href="#" class="elemenBlock readMore text-capitalize">Read Article <i class="fi flaticon-arrows readMoreIcn"></i></a>
-                        </footer>
-                    </article>
-                </div>
-                <div class="col-xs-12 col-sm-6 col-md-4">
-                    <!-- newsPostColumn -->
-                    <article class="newsPostColumn newsPostColumn2 bgWhite bdr-none mb-30">
-                        <div class="aligncenter">
-                            <a href="properties-single1.html">
-                                <img src="web/images/img42.jpg" alt="image description">
-                            </a>
-                        </div>
-                        <h2 class="fontNeuron"><a href="properties-single1.html">Take Away You Can Get<br class="hidden-xs"> From</a></h2>
-                        <p>
-                            <a href="#" class="btn btnSmall btn-info">Ali Tufan</a>
-                            <time datetime="2011-01-12">February 9, 2017</time>
-                            <a href="#" class="commentsCount">12 comment</a>
-                        </p>
-                        <p>Integer mattis magna volutpat euismod habitant mi faucibus elementum proin mi, lobortis iaculis dolor torquent...</p>
-                        <footer class="PostColumnFoot">
-                            <a href="#" class="elemenBlock readMore text-capitalize">Read Article <i class="fi flaticon-arrows readMoreIcn"></i></a>
-                        </footer>
-                    </article>
-                </div>
-                <div class="col-xs-12 col-sm-6 col-md-4">
-                    <!-- newsPostColumn -->
-                    <article class="newsPostColumn newsPostColumn2 bgWhite bdr-none mb-30">
-                        <div class="aligncenter">
-                            <a href="properties-single1.html">
-                                <img src="web/images/img43.jpg" alt="image description">
-                            </a>
-                        </div>
-                        <h2 class="fontNeuron"><a href="properties-single1.html">One Thing That Is Really Make This Blog ...</a></h2>
-                        <p>
-                            <a href="#" class="btn btnSmall btn-info">Ali Tufan</a>
-                            <time datetime="2011-01-12">February 9, 2017</time>
-                            <a href="#" class="commentsCount">12 comment</a>
-                        </p>
-                        <p>Integer mattis magna volutpat euismod habitant mi faucibus elementum proin mi, lobortis iaculis dolor torquent...</p>
-                        <footer class="PostColumnFoot">
-                            <a href="#" class="elemenBlock readMore text-capitalize">Read Article <i class="fi flaticon-arrows readMoreIcn"></i></a>
-                        </footer>
-                    </article>
-                </div>
-                <div class="col-xs-12 col-sm-6 col-md-4">
-                    <!-- newsPostColumn -->
-                    <article class="newsPostColumn newsPostColumn2 bgWhite bdr-none mb-30">
-                        <div class="aligncenter">
-                            <a href="properties-single1.html">
-                                <img src="web/images/img44.jpg" alt="image description">
-                            </a>
-                        </div>
-                        <h2 class="fontNeuron"><a href="properties-single1.html">This Week I Thought It Would Be Good ...</a></h2>
-                        <p>
-                            <a href="#" class="btn btnSmall btn-info">Ali Tufan</a>
-                            <time datetime="2011-01-12">February 9, 2017</time>
-                            <a href="#" class="commentsCount">12 comment</a>
-                        </p>
-                        <p>Integer mattis magna volutpat euismod habitant mi faucibus elementum proin mi, lobortis iaculis dolor torquent...</p>
-                        <footer class="PostColumnFoot">
-                            <a href="#" class="elemenBlock readMore text-capitalize">Read Article <i class="fi flaticon-arrows readMoreIcn"></i></a>
-                        </footer>
-                    </article>
-                </div>
-                <div class="col-xs-12 col-sm-6 col-md-4">
-                    <!-- newsPostColumn -->
-                    <article class="newsPostColumn newsPostColumn2 bgWhite bdr-none mb-30">
-                        <div class="aligncenter">
-                            <a href="properties-single1.html">
-                                <img src="web/images/img45.jpg" alt="image description">
-                            </a>
-                        </div>
-                        <h2 class="fontNeuron"><a href="properties-single1.html">The Leader In Real Estate Information Systems</a></h2>
-                        <p>
-                            <a href="#" class="btn btnSmall btn-info">Ali Tufan</a>
-                            <time datetime="2011-01-12">February 9, 2017</time>
-                            <a href="#" class="commentsCount">12 comment</a>
-                        </p>
-                        <p>Integer mattis magna volutpat euismod habitant mi faucibus elementum proin mi, lobortis iaculis dolor torquent...</p>
-                        <footer class="PostColumnFoot">
-                            <a href="#" class="elemenBlock readMore text-capitalize">Read Article <i class="fi flaticon-arrows readMoreIcn"></i></a>
-                        </footer>
-                    </article>
-                </div>
-                <div class="col-xs-12">
-                    <!-- navigation pagination -->
-                    <nav class="navigation pagination pagination1 fontNeuron" role="navigation">
-                        <div class="nav-links">
-                            <a class="prev page-numbers" href="#">Previous</a>
-                            <a class="page-numbers" href="#">1</a>
-                            <span class="page-numbers current">2</span>
-                            <a class="page-numbers" href="#">3</a>
-                            <span class="page-numbers dots">&hellip;</span>
-                            <a class="page-numbers" href="#">22</a>
-                            <a class="next page-numbers" href="#">Next</a>
-                        </div>
-                    </nav>
-                </div>
+                @endforeach
             </div>
         </div>
     </section>
-    <!-- signupFormAside -->
-    <form action="#" class="bgWhite signupFormAside">
-        <div class="container signupFormAsideHolder">
-            <span class="icnAbsolute elemenBlock fi flaticon-message"></span>
-            <div class="col-xs-12 col-md-offset-2 col-md-6">
-                <h3 class="fontNeuron textSecondary">Sign up for our newsletter.</h3>
-                <p>Lorem molestie odio. Interdum et malesuada fames ac ante ipsum primis in faucibus.</p>
-            </div>
-            <div class="col-xs-12 col-md-4">
-                <div class="form-group">
-                    <input type="email" id="email" class="form-control elemenBlock" placeholder="Your email">
-                    <button type="button" class="buttonReset fi flaticon-navigation"></button>
-                </div>
-            </div>
-        </div>
-    </form>
 
 @endsection

@@ -204,10 +204,9 @@
                 <!-- breadcrumb -->
                 <ol class="breadcrumb breadcrumb1">
                     <li><a href="#">Home</a></li>
-                    <li><a href="#">Pages</a></li>
-                    <li class="active">Blog</li>
+                    <li class="active"><a>@yield('title')</a></li>
                 </ol>
-                <h1 class="fontNeuron">Blog</h1>
+                <h1 class="fontNeuron">@yield('title')</h1>
             </div>
             <div class="col-xs-12 col-sm-2">
                 <!-- viewFilterLinks -->
@@ -222,70 +221,30 @@
                 <!-- content -->
                 <div id="content">
                     <!-- newsPostColumn -->
+                     @foreach($blogs as $blog)
                     <article class="newsPostColumn newsPostColumn2 bgWhite bdr-none mb-30">
                         <div class="aligncenter">
                             <a href="properties-single1.html">
-                                <img src="web/images/img57.jpg" alt="image description">
+                            <img src="{{ asset('storage/blogs/' . $blog->image_path) }}" alt="Blog Image">
                             </a>
                         </div>
-                        <h2 class="fontNeuron"><a href="properties-single1.html">Getting Started Designing Apps for the Apple Watch</a></h2>
+                        <h2 class="fontNeuron"><a href="properties-single1.html">{!! $blog->title !!}</a></h2>
                         <p>
                             <a href="#" class="btn btnSmall btn-info">Ali Tufan</a>
                             <time datetime="2011-01-12">February 9, 2017</time>
                             <a href="#" class="commentsCount">12 comment</a>
                         </p>
-                        <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Duis mollis et sem sed sollicitudin. Donec non odio neque. Aliquam hendrerit sollicitudin purus, quis rutrum mi accumsan nec. Quisque bibendum orci ac nibh is a text link libero tempus congue. Duis mattis laoreet neque, […]</p>
+                        <p>{!! $blog->content !!}</p>
                         <footer class="PostColumnFoot">
                             <a href="#" class="elemenBlock readMore text-capitalize">Read Article <i class="fi flaticon-arrows readMoreIcn"></i></a>
                         </footer>
                     </article>
-                    <!-- newsPostColumn -->
-                    <article class="newsPostColumn newsPostColumn2 bgWhite bdr-none mb-30">
-                        <div class="aligncenter">
-                            <a href="properties-single1.html">
-                                <img src="web/images/img58.jpg" alt="image description">
-                            </a>
-                        </div>
-                        <h2 class="fontNeuron"><a href="properties-single1.html">Getting Started Designing Apps for the Apple Watch</a></h2>
-                        <p>
-                            <a href="#" class="btn btnSmall btn-info">Ali Tufan</a>
-                            <time datetime="2011-01-12">February 9, 2017</time>
-                            <a href="#" class="commentsCount">12 comment</a>
-                        </p>
-                        <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Duis mollis et sem sed sollicitudin. Donec non odio neque. Aliquam hendrerit sollicitudin purus, quis rutrum mi accumsan nec. Quisque bibendum orci ac nibh is a text link libero tempus congue. Duis mattis laoreet neque, […]</p>
-                        <footer class="PostColumnFoot">
-                            <a href="#" class="elemenBlock readMore text-capitalize">Read Article <i class="fi flaticon-arrows readMoreIcn"></i></a>
-                        </footer>
-                    </article>
-                    <!-- newsPostColumn -->
-                    <article class="newsPostColumn newsPostColumn2 bgWhite bdr-none mb-30">
-                        <div class="aligncenter">
-                            <a href="properties-single1.html">
-                                <img src="web/images/img59.jpg" alt="image description">
-                            </a>
-                        </div>
-                        <h2 class="fontNeuron"><a href="properties-single1.html">Take Away You Can Get From</a></h2>
-                        <p>
-                            <a href="#" class="btn btnSmall btn-info">Ali Tufan</a>
-                            <time datetime="2011-01-12">February 9, 2017</time>
-                            <a href="#" class="commentsCount">12 comment</a>
-                        </p>
-                        <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Duis mollis et sem sed sollicitudin. Donec non odio neque. Aliquam hendrerit sollicitudin purus, quis rutrum mi accumsan nec. Quisque bibendum orci ac nibh is a text link libero tempus congue. Duis mattis laoreet neque, […]</p>
-                        <footer class="PostColumnFoot">
-                            <a href="#" class="elemenBlock readMore text-capitalize">Read Article <i class="fi flaticon-arrows readMoreIcn"></i></a>
-                        </footer>
-                    </article>
+                    @endforeach
                     <div class="col-xs-12">
                         <!-- navigation pagination -->
                         <nav class="navigation pagination pagination1 fontNeuron" role="navigation">
                             <div class="nav-links">
-                                <a class="prev page-numbers" href="#">Previous</a>
-                                <a class="page-numbers" href="#">1</a>
-                                <span class="page-numbers current">2</span>
-                                <a class="page-numbers" href="#">3</a>
-                                <span class="page-numbers dots">&hellip;</span>
-                                <a class="page-numbers" href="#">22</a>
-                                <a class="next page-numbers" href="#">Next</a>
+                            {!! $blogs->links() !!}
                             </div>
                         </nav>
                     </div>
@@ -293,20 +252,5 @@
             </div>
         </div>
     </section>
-    <!-- signupFormAside -->
-    <form action="#" class="bgWhite signupFormAside">
-        <div class="container signupFormAsideHolder">
-            <span class="icnAbsolute elemenBlock fi flaticon-message"></span>
-            <div class="col-xs-12 col-md-offset-2 col-md-6">
-                <h3 class="fontNeuron textSecondary">Sign up for our newsletter.</h3>
-                <p>Lorem molestie odio. Interdum et malesuada fames ac ante ipsum primis in faucibus.</p>
-            </div>
-            <div class="col-xs-12 col-md-4">
-                <div class="form-group">
-                    <input type="email" id="email" class="form-control elemenBlock" placeholder="Your email">
-                    <button type="button" class="buttonReset fi flaticon-navigation"></button>
-                </div>
-            </div>
-        </div>
-    </form>
+
 @endsection

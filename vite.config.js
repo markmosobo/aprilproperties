@@ -15,7 +15,11 @@ export default defineConfig({
             },
         }),
         laravel({
-            input: ['resources/css/app.css',
+            input: [
+             'resources/web/css/bootstrap.css',
+             'resources/web/css/fancybox.css',
+             'resources/web/style.css',
+             'resources/css/app.css',
              'resources/js/app.js'],
             refresh: true,
         }),

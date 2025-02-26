@@ -30,7 +30,7 @@
                         <!-- <button @click.prevent="prev()" class="btn btn-dark">Previous</button> -->
                     </div>
                     <div class="col-sm-6 col-lg-6 text-end">
-                        <button type="submit" @click.prevent="submit()" class="btn btn-primary">Submit</button>
+                        <button type="submit" style="background-color: darkgreen; border-color: darkgreen;" @click.prevent="submit()" class="btn btn-primary">Submit</button>
                     </div>
                 </div>
         </form><!-- Vertical Form -->

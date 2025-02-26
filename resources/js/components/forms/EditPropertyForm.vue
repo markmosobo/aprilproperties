@@ -612,7 +612,7 @@
                 })
                 this.getData();
             })
-            this.$router.push('/all-properties');
+            this.$router.push('/all-listings');
         },
     },
     mounted(){

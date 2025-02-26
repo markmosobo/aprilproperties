@@ -4,16 +4,16 @@
 					<div class="container">
 						<div class="row">
 							<div class="col-xs-12 col-sm-4 col">
-								<h2 class="fontNeuron fwSemi text-uppercase">LemanHouse</h2>
-								<p>Lorem ipsum dolor amet, consectetur adipiscing elit. Sed ut purus eget nunc ut dignissim cursus.</p>
+								<h2 class="fontNeuron fwSemi text-uppercase">April Properties</h2>
+								<p>We specialize in buying, selling, renting, managing, or developing properties, including residential homes, commercial buildings, land, and industrial spaces.</p>
 								<address>
 									<dl>
 										<dt><i class="fi flaticon-navigation"></i></dt>
-										<dd>Collins Street West, Victoria 8007, Australia.</dd>
+										<dd>{!! $contact->address !!}</dd>
 										<dt><i class="fi flaticon-24-hours"></i></dt>
-										<dd><a href="tel:+12463450695">+1 246-345-0695</a></dd>
+										<dd><a href="tel:+12463450695">+254{{ substr(ltrim($contact->phone, '0'), -9) }}</a></dd>
 										<dt><i class="fi flaticon-mail"></i></dt>
-										<dd><a href="mailto:info@homesweet.com">&#105;&#110;&#102;&#111;&#064;&#104;&#111;&#109;&#101;&#115;&#119;&#101;&#101;&#116;&#046;&#099;&#111;&#109;</a></dd>
+										<dd><a href="mailto:info@homesweet.com">{!! $contact->email !!}</a></dd>
 									</dl>
 								</address>
 							</div>
@@ -23,47 +23,39 @@
 								<div class="ftNavListsHolder">
 									<ul class="list-unstyled">
 										<li><a href="#">Terms of Use</a></li>
-										<li><a href="#">About US</a></li>
+										<li><a href="/about">About US</a></li>
 										<li><a href="#">Privacy Policy</a></li>
-										<li><a href="#">Contact Support</a></li>
+										<li><a href="/contact">Contact Support</a></li>
 										<li><a href="#">Careers</a></li>
-										<li><a href="#">FAQs</a></li>
+										<li><a href="/properties-faqs">FAQs</a></li>
 									</ul>
 									<ul class="list-unstyled">
-										<li><a href="#">FAQ</a></li>
-										<li><a href="#">Blog</a></li>
-										<li><a href="#">Our Agents</a></li>
+										<li><a href="/properties-faqs">FAQ</a></li>
+										<li><a href="/blogs">Blog</a></li>
+										<li><a href="/team">Our Agents</a></li>
 										<li><a href="#">How It Works</a></li>
-										<li><a href="#">Contact</a></li>
+										<li><a href="/contact">Contact</a></li>
 									</ul>
 								</div>
 							</nav>
 							<div class="col-xs-12 col-sm-4 col">
-								<h2 class="fontNeuron fwSemi text-uppercase">LATEST PROPERTIES</h2>
+								<h2 class="fontNeuron fwSemi text-uppercase">LATEST BLOGS</h2>
 								<!-- postsWidgetList -->
 								<ul class="list-unstyled postsWidgetList">
+									@foreach($footerblogs as $blog)
 									<li>
 										<div class="alignleft">
-											<a href="blog-detail.html">
-												<img src="web/images/img22.jpg" alt="image description">
+											<a href="/blogs/{{ $blog->id }}">
+												<img src="{{ asset('storage/blogs/' . $blog->image_path) }}" alt="image description">
 											</a>
 										</div>
 										<div class="descrWrap">
-											<h3 class="fwNormal"><a href="blog-detail.html">Do what you love and tomorrow will pay</a></h3>
-											<h4 class="fwSemi">$ 1,27,000</h4>
+											<h3 class="fwNormal"><a href="/blogs/{{ $blog->id }}">{!! $blog->title !!}</a></h3>
+											<h4 class="fwSemi">{{ $blog->created_at->format('F j, Y') }}
+											</h4>
 										</div>
 									</li>
-									<li>
-										<div class="alignleft">
-											<a href="blog-detail.html">
-												<img src="web/images/img23.jpg" alt="image description">
-											</a>
-										</div>
-										<div class="descrWrap">
-											<h3 class="fwNormal"><a href="blog-detail.html">We’re ready for the TRID rules!</a></h3>
-											<h4 class="fwSemi">$ 527,000</h4>
-										</div>
-									</li>
+									@endforeach
 								</ul>
 							</div>
 						</div>
@@ -85,7 +77,7 @@
 								</ul>
 							</div>
 							<div class="col-xs-12 col-sm-pull-6 col-sm-6">
-								<p>2018 <a href="#">LemanHouse</a> - All rights reserved</p>
+								<p>{{ now()->year }} <a href="#">April Properties</a> - All rights reserved</p>
 							</div>
 						</div>
 					</div>

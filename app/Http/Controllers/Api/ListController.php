@@ -32,6 +32,15 @@ use App\Models\Payment;
 use App\Models\EmailReceipt;
 use App\Models\WhatsappReceipt;
 use App\Models\Activity;
+use App\Models\Team;
+use App\Models\Value;
+use App\Models\Partner;
+use App\Models\Award;
+use App\Models\Mission;
+use App\Models\Testimonial;
+use App\Models\History;
+use App\Models\Faq;
+use App\Models\ContactMessage;
 use Carbon\Carbon;
 
 class ListController extends Controller
@@ -47,6 +56,15 @@ class ListController extends Controller
         $rentproperties = Property::latest()->with('type','images')->where('property_status','rent')->where('status',1)->get();
         $featuredproperties = Property::latest()->where('featured',1)->with('type','images')->where('status','=',1)->orWhere('status','=',2)->get();
         $roles = Role::all();
+        $team = Team::all();
+        $values = Value::all();
+        $partners = Partner::all();
+        $awards = Award::all();
+        $missions = Mission::all();
+        $testimonials = Testimonial::all();
+        $history = History::latest()->first();
+        $faqs = Faq::all();
+        $contactmessages = ContactMessage::all();
         $categories = Category::all();
         $propertytypes = PropertyType::all();
         $conditions = Condition::all();
@@ -178,6 +196,15 @@ class ListController extends Controller
                 'emailreceipts' => $emailreceipts,
                 'properties' => $properties,
                 'roles' => $roles,
+                'team' => $team,
+                'values' => $values,
+                'partners' => $partners,
+                'awards' => $awards,
+                'missions' => $missions,
+                'testimonials' => $testimonials,
+                'history' => $history,
+                'faqs' => $faqs,
+                'contactmessages' => $contactmessages,
                 'categories' => $categories,
                 'propertytypes' => $propertytypes,
                 "conditions" => $conditions,

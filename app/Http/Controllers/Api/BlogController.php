@@ -29,13 +29,13 @@ class BlogController extends Controller
      */
     public function store(Request $request)
     {
-        if(!empty($request->image)){
-            $photo_name = time().'.' . explode('/', explode(':', substr($request->image,0,strpos($request->image, ';')))[1])[1];
-            \Image::make($request->image)->save(storage_path('app/public/blogs/').$photo_name);
+            if(!empty($request->image)){
+                $photo_name = time().'.' . explode('/', explode(':', substr($request->image,0,strpos($request->image, ';')))[1])[1];
+                \Image::make($request->image)->save(storage_path('app/public/blogs/').$photo_name);
 
-        }else{
-            $photo_name = '';
-        }
+            }else{
+                $photo_name = '';
+            }
         $blog = Blog::create([
             'title' => $request->title,
             'category_id' => $request->category_id,

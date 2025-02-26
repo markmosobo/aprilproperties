@@ -79,4 +79,45 @@ class AuthController extends Controller
     public function userProfile() {
         return response()->json(auth()->user());
     }
+
+    public function loginUser(Request $request)
+    {
+      //User check
+      if(Auth::attempt(['email' => $request->email, 'password' => $request->password, 'status' => 1])){ 
+        $user = Auth::user(); 
+      //Setting login response 
+      $success['token'] = $this->apiToken;
+      $success['name'] =  $user->name;
+      return redirect('/dashboard')->with('success', 'Login successful!');
+
+      } else { 
+        return response()->json([
+          'status' => 'error',
+          'data' => 'Unauthorized Access'
+        ]); 
+      } 
+
+    }
+
+    public function registerUser(Request $request)
+    {
+        $request->validate([
+          'first_name' => 'required',
+          'last_name' => 'required',
+          'email' => 'required|email|unique:users',
+          'password' => 'required|min:6|confirmed',
+      ]);
+
+      $user = User::create([
+          'first_name' => $request->input('first_name'),
+          'last_name' => $request->input('last_name'),
+          'email' => $request->input('email'),
+          'password' => bcrypt($request->input('password')),
+      ]);
+
+      auth()->login($user); // ✅ Corrected
+      return redirect('/dashboard')->with('success', 'Registration successful!');
+    }
+
+
 }

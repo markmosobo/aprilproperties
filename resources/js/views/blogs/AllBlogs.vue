@@ -28,6 +28,7 @@
                           <a
                             :href="href"
                             :class="{ active: isActive }"
+                            style="background-color: darkgreen; border-color: darkgreen;"
                             class="btn btn-sm btn-primary rounded-pill"
                             @click="navigate"
                           >
@@ -63,22 +64,29 @@
 
                             </td>
                             <td>
-                              <div class="btn-group" role="group">
-                                  <button id="btnGroupDrop1" type="button" class="btn btn-sm btn-primary rounded-pill dropdown-toggle" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-                                  Action
-                                  </button>
-                                  <div class="dropdown-menu" aria-labelledby="btnGroupDrop1" style="">
-                                  <a @click="navigateTo('/viewblog/'+blog.id )" class="dropdown-item" href="#"><i class="ri-eye-fill mr-2"></i>View</a>                                            
-                                  <a v-if="blog.created_by == user.id" @click="navigateTo('/edit-blog/'+blog.id )" class="dropdown-item" href="#"><i class="ri-pencil-fill mr-2"></i>Edit</a>
-                                  <a v-if="blog.status == 0" @click="approveBlog(blog.id)" class="dropdown-item" href="#"><i class="ri-check-fill mr-2"></i>Approve</a>
-                                  <a v-if="blog.featured == 0 && blog.status == 1" @click="featureBlog(blog.id)" class="dropdown-item" href="#"><i class="ri-eye-close-fill mr-2"></i>Feature</a>
-                                  <a v-if="blog.featured == 1 && blog.status == 1" @click="unfeatureBlog(blog.id)" class="dropdown-item" href="#"><i class="ri-eye-close-fill mr-2"></i>Unfeature</a>
-                                  <a v-if="blog.status == 1" @click="archiveBlog(blog.id)" class="dropdown-item" href="#"><i class="ri-eye-close-fill mr-2"></i>Archive</a>
-                                  <a v-if="blog.status == 2" @click="unarchiveBlog(blog.id)" class="dropdown-item" href="#"><i class="ri-refresh-fill mr-2"></i>Unarchive</a>
-                                  <a v-if="user.role_id ==1" @click="deleteBlog(blog.id)" class="dropdown-item" href="#"><i class="ri-delete-bin-line mr-2"></i>Delete</a>
-                                  </div>
-                              </div>
+                                <div class="btn-group" role="group">
+                                    <button id="btnGroupDrop1" 
+                                        type="button" 
+                                        style="background-color: darkgreen; border-color: darkgreen;"
+                                        class="btn btn-sm btn-primary rounded-pill dropdown-toggle" 
+                                        data-bs-toggle="dropdown" 
+                                        aria-haspopup="true" 
+                                        aria-expanded="false">
+                                        Action
+                                    </button>
+                                    <div class="dropdown-menu" aria-labelledby="btnGroupDrop1">
+                                        <a @click="navigateTo('/viewblog/'+blog.id )" class="dropdown-item" href="#"><i class="ri-eye-fill mr-2"></i>View</a>                                            
+                                        <a v-if="blog.created_by == user.id" @click="navigateTo('/edit-blog/'+blog.id )" class="dropdown-item" href="#"><i class="ri-pencil-fill mr-2"></i>Edit</a>
+                                        <a v-if="blog.status == 0" @click="approveBlog(blog.id)" class="dropdown-item" href="#"><i class="ri-check-fill mr-2"></i>Approve</a>
+                                        <a v-if="blog.featured == 0 && blog.status == 1" @click="featureBlog(blog.id)" class="dropdown-item" href="#"><i class="ri-eye-close-fill mr-2"></i>Feature</a>
+                                        <a v-if="blog.featured == 1 && blog.status == 1" @click="unfeatureBlog(blog.id)" class="dropdown-item" href="#"><i class="ri-eye-close-fill mr-2"></i>Unfeature</a>
+                                        <a v-if="blog.status == 1" @click="archiveBlog(blog.id)" class="dropdown-item" href="#"><i class="ri-eye-close-fill mr-2"></i>Archive</a>
+                                        <a v-if="blog.status == 2" @click="unarchiveBlog(blog.id)" class="dropdown-item" href="#"><i class="ri-refresh-fill mr-2"></i>Unarchive</a>
+                                        <a v-if="user.role_id == 1" @click="deleteBlog(blog.id)" class="dropdown-item" href="#"><i class="ri-delete-bin-line mr-2"></i>Delete</a>
+                                    </div>
+                                </div>
                             </td>
+
                           </tr>
                         </tbody>
                       </table>

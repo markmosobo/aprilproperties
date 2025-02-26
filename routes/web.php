@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\FrontEndController;
+use App\Http\Controllers\Api\AuthController;
 
 /*
 |--------------------------------------------------------------------------
@@ -14,7 +15,12 @@ use App\Http\Controllers\FrontEndController;
 |
 */
 
-Route::get('/', [FrontEndController::class, 'index']);
+Route::middleware(['web'])->group(function () {
+    Route::get('/', [FrontEndController::class, 'index']); 
+});
+
+
+// Route::get('/', [FrontEndController::class, 'index']);
 Route::get('/about', [FrontEndController::class, 'about']);
 Route::get('/contact', [FrontEndController::class, 'contact']);
 Route::get('/properties-for-rent', [FrontEndController::class, 'rentProperties']);
@@ -34,11 +40,14 @@ Route::get('/careers', [FrontEndController::class, 'careers']);
 Route::get('/properties-faqs', [FrontEndController::class, 'propertiesFaqs']);
 Route::get('/team', [FrontEndController::class, 'team']);
 Route::get('/our-services', [FrontEndController::class, 'ourServices']);
+Route::get('/properties/{id}', [FrontEndController::class, 'property']);
+Route::get('/blogs/{id}', [FrontEndController::class, 'blog']);
 
-// Fallback route for 404 Not Found
-Route::fallback(function () {
-    return view('404'); // Ensure you have a 404.blade.php file in the resources/views/errors directory
-});
+Route::post('/contact/submit', [FrontEndController::class, 'store'])->name('contact.submit');
+
+Route::post('/login', [AuthController::class, 'login'])->name('login');
+Route::post('/register', [AuthController::class, 'register'])->name('register');
+Route::get('/forgot-password', [AuthController::class, 'showLinkRequestForm'])->name('password.request');
 
 Route::get('/{any}', function () {
     return view('app');

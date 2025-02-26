@@ -204,9 +204,9 @@
                 <!-- breadcrumb -->
                 <ol class="breadcrumb breadcrumb1">
                     <li><a href="#">Home</a></li>
-                    <li class="active">Agent</li>
+                    <li class="active">@yield('title')</li>
                 </ol>
-                <h1 class="fontNeuron">Agent Listing</h1>
+                <h1 class="fontNeuron">@yield('title')</h1>
             </div>
             <div class="col-xs-12 col-sm-2">
                 <!-- viewFilterLinks -->
@@ -217,17 +217,18 @@
             </div>
         </header>
         <div class="row">
+            @foreach($team as $member)
             <div class="col-xs-12 col-sm-6 col-md-3">
                 <!-- profileColumn -->
                 <article class="profileColumn hasOver style2">
                     <div class="aligncenter">
                         <a href="agent-detail.html">
-                            <img src="web/images/img14.jpg" alt="Veronica Green Sales Executive">
+                        <img src="{{ asset('storage/team/' . $member->image) }}" alt="Member Image">
                         </a>
                     </div>
                     <div class="textWrap bgWhite">
-                        <h2 class="fontNeuron text-capitalize"><a href="agent-detail.html">Veronica Green</a></h2>
-                        <h3 class="fwNormal text-capitalize">Sales Executive</h3>
+                        <h2 class="fontNeuron text-capitalize"><a href="agent-detail.html">{!! $member->first_name !!} {!! $member->last_name !!}</a></h2>
+                        <h3 class="fwNormal text-capitalize">{!! $member->description !!} </h3>
                         <div class="collapseWrap">
                             <!-- profileColumnSocial -->
                             <ul class="list-unstyled socialNetworks profileColumnSocial">
@@ -240,183 +241,8 @@
                     </div>
                 </article>
             </div>
-            <div class="col-xs-12 col-sm-6 col-md-3">
-                <!-- profileColumn -->
-                <article class="profileColumn hasOver style2">
-                    <div class="aligncenter">
-                        <a href="agent-detail.html">
-                            <img src="web/images/img15.jpg" alt="Veronica Green Sales Executive">
-                        </a>
-                    </div>
-                    <div class="textWrap bgWhite">
-                        <h2 class="fontNeuron text-capitalize"><a href="agent-detail.html">Guti Salvio</a></h2>
-                        <h3 class="fwNormal text-capitalize">Real Estate Broker</h3>
-                        <div class="collapseWrap">
-                            <!-- profileColumnSocial -->
-                            <ul class="list-unstyled socialNetworks profileColumnSocial">
-                                <li><a href="#"><i class="fab fa-facebook-f"></i></a></li>
-                                <li><a href="#"><i class="fab fa-twitter"></i></a></li>
-                                <li><a href="#"><i class="fab fa-instagram"></i></a></li>
-                                <li><a href="#"><i class="fab fa-google"></i></a></li>
-                            </ul>
-                        </div>
-                    </div>
-                </article>
-            </div>
-            <div class="col-xs-12 col-sm-6 col-md-3">
-                <!-- profileColumn -->
-                <article class="profileColumn hasOver style2">
-                    <div class="aligncenter">
-                        <a href="agent-detail.html">
-                            <img src="web/images/img16.jpg" alt="Veronica Green Sales Executive">
-                        </a>
-                    </div>
-                    <div class="textWrap bgWhite">
-                        <h2 class="fontNeuron text-capitalize"><a href="agent-detail.html">Elenia Jesse</a></h2>
-                        <h3 class="fwNormal text-capitalize">Selling Agent</h3>
-                        <div class="collapseWrap">
-                            <!-- profileColumnSocial -->
-                            <ul class="list-unstyled socialNetworks profileColumnSocial">
-                                <li><a href="#"><i class="fab fa-facebook-f"></i></a></li>
-                                <li><a href="#"><i class="fab fa-twitter"></i></a></li>
-                                <li><a href="#"><i class="fab fa-instagram"></i></a></li>
-                                <li><a href="#"><i class="fab fa-google"></i></a></li>
-                            </ul>
-                        </div>
-                    </div>
-                </article>
-            </div>
-            <div class="col-xs-12 col-sm-6 col-md-3">
-                <!-- profileColumn -->
-                <article class="profileColumn hasOver style2">
-                    <div class="aligncenter">
-                        <a href="agent-detail.html">
-                            <img src="web/images/img17.jpg" alt="Veronica Green Sales Executive">
-                        </a>
-                    </div>
-                    <div class="textWrap bgWhite">
-                        <h2 class="fontNeuron text-capitalize"><a href="agent-detail.html">Emmy Ramos</a></h2>
-                        <h3 class="fwNormal text-capitalize">Buying Agent</h3>
-                        <div class="collapseWrap">
-                            <!-- profileColumnSocial -->
-                            <ul class="list-unstyled socialNetworks profileColumnSocial">
-                                <li><a href="#"><i class="fab fa-facebook-f"></i></a></li>
-                                <li><a href="#"><i class="fab fa-twitter"></i></a></li>
-                                <li><a href="#"><i class="fab fa-instagram"></i></a></li>
-                                <li><a href="#"><i class="fab fa-google"></i></a></li>
-                            </ul>
-                        </div>
-                    </div>
-                </article>
-            </div>
-            <div class="col-xs-12 col-sm-6 col-md-3">
-                <!-- profileColumn -->
-                <article class="profileColumn hasOver style2">
-                    <div class="aligncenter">
-                        <a href="agent-detail.html">
-                            <img src="web/images/img35.jpg" alt="Veronica Green Sales Executive">
-                        </a>
-                    </div>
-                    <div class="textWrap bgWhite">
-                        <h2 class="fontNeuron text-capitalize"><a href="agent-detail.html">Veronica Green</a></h2>
-                        <h3 class="fwNormal text-capitalize">Sales Executive</h3>
-                        <div class="collapseWrap">
-                            <!-- profileColumnSocial -->
-                            <ul class="list-unstyled socialNetworks profileColumnSocial">
-                                <li><a href="#"><i class="fab fa-facebook-f"></i></a></li>
-                                <li><a href="#"><i class="fab fa-twitter"></i></a></li>
-                                <li><a href="#"><i class="fab fa-instagram"></i></a></li>
-                                <li><a href="#"><i class="fab fa-google"></i></a></li>
-                            </ul>
-                        </div>
-                    </div>
-                </article>
-            </div>
-            <div class="col-xs-12 col-sm-6 col-md-3">
-                <!-- profileColumn -->
-                <article class="profileColumn hasOver style2">
-                    <div class="aligncenter">
-                        <a href="agent-detail.html">
-                            <img src="web/images/img36.jpg" alt="Veronica Green Sales Executive">
-                        </a>
-                    </div>
-                    <div class="textWrap bgWhite">
-                        <h2 class="fontNeuron text-capitalize"><a href="agent-detail.html">Guti Salvio</a></h2>
-                        <h3 class="fwNormal text-capitalize">Real Estate Broker</h3>
-                        <div class="collapseWrap">
-                            <!-- profileColumnSocial -->
-                            <ul class="list-unstyled socialNetworks profileColumnSocial">
-                                <li><a href="#"><i class="fab fa-facebook-f"></i></a></li>
-                                <li><a href="#"><i class="fab fa-twitter"></i></a></li>
-                                <li><a href="#"><i class="fab fa-instagram"></i></a></li>
-                                <li><a href="#"><i class="fab fa-google"></i></a></li>
-                            </ul>
-                        </div>
-                    </div>
-                </article>
-            </div>
-            <div class="col-xs-12 col-sm-6 col-md-3">
-                <!-- profileColumn -->
-                <article class="profileColumn hasOver style2">
-                    <div class="aligncenter">
-                        <a href="agent-detail.html">
-                            <img src="web/images/img37.jpg" alt="Veronica Green Sales Executive">
-                        </a>
-                    </div>
-                    <div class="textWrap bgWhite">
-                        <h2 class="fontNeuron text-capitalize"><a href="agent-detail.html">Emmy Ramos</a></h2>
-                        <h3 class="fwNormal text-capitalize">Buying Agent</h3>
-                        <div class="collapseWrap">
-                            <!-- profileColumnSocial -->
-                            <ul class="list-unstyled socialNetworks profileColumnSocial">
-                                <li><a href="#"><i class="fab fa-facebook-f"></i></a></li>
-                                <li><a href="#"><i class="fab fa-twitter"></i></a></li>
-                                <li><a href="#"><i class="fab fa-instagram"></i></a></li>
-                                <li><a href="#"><i class="fab fa-google"></i></a></li>
-                            </ul>
-                        </div>
-                    </div>
-                </article>
-            </div>
-            <div class="col-xs-12 col-sm-6 col-md-3">
-                <!-- profileColumn -->
-                <article class="profileColumn hasOver style2">
-                    <div class="aligncenter">
-                        <a href="agent-detail.html">
-                            <img src="web/images/img38.jpg" alt="Veronica Green Sales Executive">
-                        </a>
-                    </div>
-                    <div class="textWrap bgWhite">
-                        <h2 class="fontNeuron text-capitalize"><a href="agent-detail.html">Emmy Ramos</a></h2>
-                        <h3 class="fwNormal text-capitalize">Buying Agent</h3>
-                        <div class="collapseWrap">
-                            <!-- profileColumnSocial -->
-                            <ul class="list-unstyled socialNetworks profileColumnSocial">
-                                <li><a href="#"><i class="fab fa-facebook-f"></i></a></li>
-                                <li><a href="#"><i class="fab fa-twitter"></i></a></li>
-                                <li><a href="#"><i class="fab fa-instagram"></i></a></li>
-                                <li><a href="#"><i class="fab fa-google"></i></a></li>
-                            </ul>
-                        </div>
-                    </div>
-                </article>
-            </div>
+            @endforeach
         </div>
     </section>
-    <!-- signupFormAside -->
-    <form action="#" class="bgWhite signupFormAside">
-        <div class="container signupFormAsideHolder">
-            <span class="icnAbsolute elemenBlock fi flaticon-message"></span>
-            <div class="col-xs-12 col-md-offset-2 col-md-6">
-                <h3 class="fontNeuron textSecondary">Sign up for our newsletter.</h3>
-                <p>Lorem molestie odio. Interdum et malesuada fames ac ante ipsum primis in faucibus.</p>
-            </div>
-            <div class="col-xs-12 col-md-4">
-                <div class="form-group">
-                    <input type="email" id="email" class="form-control elemenBlock" placeholder="Your email">
-                    <button type="button" class="buttonReset fi flaticon-navigation"></button>
-                </div>
-            </div>
-        </div>
-    </form>
+
 @endsection

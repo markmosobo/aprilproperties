@@ -6,7 +6,7 @@
             <div class="container">
                 <div class="row">
                     <div class="col-xs-6 col-sm-4">
-                        <time datetime="2011-01-12" class="TopBarTime">Mon - Sat: 08.00 AM - 18.00 PM</time>
+                        <time datetime="2011-01-12" class="TopBarTime">Mon - Sat: 08.00 AM - 17.00 PM</time>
                     </div>
                     <div class="col-xs-6 col-sm-8 text-right">
                         <!-- topBarPanelList -->
@@ -23,12 +23,12 @@
                             <li>
                                 <!-- topBarPanelListDropdown -->
                                 <div class="dropdown topBarPanelListDropdown">
-                                    <button class="dropdown-toggle buttonReset" type="button" id="dropdownDol" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">USD ($)<span class="caret"></span></button>
+                                    <button class="dropdown-toggle buttonReset" type="button" id="dropdownDol" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">KES<span class="caret"></span></button>
                                     <!-- dropdownDol -->
                                     <ul class="dropdown-menu" aria-labelledby="dropdownDol">
-                                        <li><a href="#">USD</a></li>
-                                        <li><a href="#">EURO</a></li>
-                                        <li><a href="#">YTL</a></li>
+                                        <li><a href="#">KES</a></li>
+                                        <!-- <li><a href="#">EURO</a></li>
+                                        <li><a href="#">YTL</a></li> -->
                                     </ul>
                                 </div>
                             </li>
@@ -39,8 +39,8 @@
                                     <!-- dropdownLang -->
                                     <ul class="dropdown-menu" aria-labelledby="dropdownLang">
                                         <li><a href="#">English</a></li>
-                                        <li><a href="#">Turkish</a></li>
-                                        <li><a href="#">French</a></li>
+                                        <!-- <li><a href="#">Turkish</a></li>
+                                        <li><a href="#">French</a></li> -->
                                     </ul>
                                 </div>
                             </li>
@@ -55,7 +55,8 @@
                 <div class="row">
                     <div class="col-xs-6 col-sm-3">
                         <!-- logo -->
-                        <div class="logo"><a href="home.html"><img src="web/images/testlogo.png" alt="LemanHouse"></a></div>
+                        <div class="logo"><a href="/"><img src="{{ asset('web/images/testlogo.png') }}" alt="April">
+                        </a></div>
                     </div>
                     <div class="col-xs-6 col-sm-9 d-flex">
                         <!-- headerContactList -->
@@ -63,14 +64,14 @@
                             <li>
                                 <a href="tel:+12463450695" class="icn icnBubble noShrink text-info"><i class="fi flaticon-24-hours"></i></a>
                                 <div class="descr hidden-xs">
-                                    <strong class="fwNormal elemenBlock text"><a href="tel:+12463450695">+1 246-345-0695</a></strong>
-                                    <strong class="fwNormal elemenBlock text"><a href="mailto:info@homesweet.com">&#105;&#110;&#102;&#111;&#064;&#104;&#111;&#109;&#101;&#115;&#119;&#101;&#101;&#116;&#046;&#099;&#111;&#109;</a></strong>
+                                    <strong class="fwNormal elemenBlock text"><a href="tel:+12463450695">+254{{ substr(ltrim($contact->phone, '0'), -9) }}</a></strong>
+                                    <strong class="fwNormal elemenBlock text"><a href="mailto:info@homesweet.com">{!! $contact->email !!}</a></strong>
                                 </div>
                             </li>
                             <li class="hidden-xs">
                                 <span class="icn icnJumping text-info noShrink"><i class="fi flaticon-pin-1"></i></span>
                                 <div class="descr">
-                                    <strong class="fwNormal elemenBlock text">PO Box 16122 Collins Street West <br>Victoria 8007 Australia</strong>
+                                    <strong class="fwNormal elemenBlock text">{!! $contact->address !!}<br>Kenya</strong>
                                 </div>
                             </li>
                         </ul>
@@ -105,7 +106,7 @@
                         <strong class="h elemenBlock h4 textWhite text-center hidden-sm hidden-md hidden-lg menuTitle fontNeuron" id="menu-title">Menu</strong>
                         <!-- pageMainNav -->
                         <ul class="nav navbar-nav pageMainNav pageMainNav1">
-                            <li class="active dropdown">
+                            <li class="{{ request()->is('/') ? 'active' : '' }}"">
                                 <a href="/">Home</a>
                             </li>
                             <!-- remove dropdownFull class when its just regular dropdown -->
@@ -184,7 +185,7 @@
                                     </div>
                                 </div>
                             </li>
-                            <li>
+                            <li class="{{ request()->is('contact') ? 'active' : '' }}"">
                                 <a href="/contact">Contact</a>
                             </li>
                         </ul>
@@ -195,20 +196,23 @@
                     <!-- UserLinksList -->
                     <ul class="list-unstyled UserLinksList">
                         <li>
-                            <a href="#popup1" class="lightbox">
+                            <a href="{{ route('login') }}">
                                 <i class="fi flaticon-social icn"></i>
                                 <strong class="text fwNormal hidden-xs hidden-sm">Login</strong>
                             </a>
                         </li>
                         <li>
-                            <a href="#popup1" class="lightbox">
+                            <a href="{{ route('register') }}">
                                 <i class="fi flaticon-edit icn"></i>
                                 <strong class="text fwNormal hidden-xs hidden-sm">Register</strong>
                             </a>
                         </li>
                     </ul>
                     <!-- headerModalOpener -->
-                    <a href="#" class="headerModalOpener text-uppercase fontNeuron fwBold"><i class="openerIcon"></i> Submit Property</a>
+                    <!-- <a href="#" class="headerModalOpener text-uppercase fontNeuron fwBold"><i class="openerIcon"></i> Submit Property</a> -->
+                    @auth
+                    <a href="#" class="headerModalOpener text-uppercase fontNeuron fwBold"><i class="fas fa-user"></i> Dashboard</a>
+                    @endauth
                 </div>
             </nav>
         </div>

@@ -28,7 +28,7 @@ class UserTableSeeder extends Seeder
             'first_name' => 'Agent',
             'last_name' => 'One',
             'role_id' => '2',
-            'email' => 'agent@gmail.com',
+            'email' => 'staff@gmail.com',
             'password' => Hash::make('123456')
         ]);
 
@@ -36,7 +36,7 @@ class UserTableSeeder extends Seeder
             'first_name' => 'Buyer',
             'last_name' => 'One',
             'role_id' => '3',
-            'email' => 'buyer@gmail.com',
+            'email' => 'user@gmail.com',
             'password' => Hash::make('123456')
         ]);
     }

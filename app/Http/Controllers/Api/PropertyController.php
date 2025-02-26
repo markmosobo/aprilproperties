@@ -7,6 +7,7 @@ use App\Models\Property;
 use App\Http\Requests\StorePropertyRequest;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
+use Intervention\Image\Facades\Image;
 
 class PropertyController extends Controller
 {
@@ -43,41 +44,26 @@ class PropertyController extends Controller
      * @param  \Illuminate\Http\Request  $request
      * @return \Illuminate\Http\Response
      */
+
+
     public function store(StorePropertyRequest $request)
     {
         $property = Property::create($request->validated());
-
-        // $property = Property::create([
-        //     'title' => $request->title,
-        //     'category_id' => $request->category_id,
-        //     'location_id' => $request->location_id,
-        //     'property_type_id' => $request->property_type_id,
-        //     'address' => $request->address,
-        //     'price' => $request->price,
-        //     'negotiable' => $request->negotiable,
-        //     'description' => $request->description,
-        //     'location' => $request->location,
-        //     'size' => $request->size,
-        //     'social_link' => $request->social_link,
-        //     'estate_name' => $request->estate_name,
-        //     'bathrooms' => $request->bathrooms,
-        //     'bedrooms' => $request->bedrooms,
-        //     'parking_space' => $request->parking_space,
-        //     'created_by' => $request->created_by,
-        //     'status' => '0',
-        //     'featured' => '0',
-        //     'property_status' => $request->property_status,
-        //     'land_type' => $request->land_type,
-        //     'property_use' => $request->property_use,
-        //     'land_area' => $request->land_area
-        // ]);
 
         if(isset($request->media)){
             foreach($request->media as $image){
                 $from = storage_path('app/public/tmp/uploads/' . $image['name']);
                 $to = storage_path('app/public/properties/' . $image['name']);
-    
-                File::move($from, $to);
+
+                // Resize the image before saving
+                $resizedImage = Image::make($from)->resize(1920, 750, function ($constraint) {
+                    $constraint->aspectRatio();
+                    $constraint->upsize();
+                });
+
+                // Save the resized image
+                $resizedImage->save($to);
+
                 $property->images()->create([
                     'name' => $image['name'],
                 ]);
@@ -90,6 +76,7 @@ class PropertyController extends Controller
             'property' => $property
         ], 200);
     }
+
 
     /**
      * Display the specified resource.

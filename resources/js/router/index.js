@@ -4,7 +4,7 @@ import Index from '../views/Index.vue'
 // import Contact from '../views/Contact.vue'
 // import Properties from '../views/Properties.vue'
 // import Property from '../views/Property.vue'
-// import Blogs from '../views/Blogs.vue'
+import Blogs from '../views/Blogs.vue'
 // import Blog from '../views/Blog.vue'
 import Home from '../views/Home.vue'
 import Login from '../views/Login.vue'
@@ -15,6 +15,7 @@ import AddProject from '../views/projects/AddProject.vue'
 import ViewProject from '../views/projects/ViewProject.vue'
 import EditProject from '../views/projects/EditProject.vue'
 import AllProperties from '../views/properties/AllProperties.vue'
+import Listing from '../views/Listings.vue'
 import FeaturedProperties from '../views/properties/FeaturedProperties.vue'
 import MyProperties from '../views/properties/MyProperties.vue'
 import AddProperty from '../views/properties/AddProperty.vue'
@@ -63,6 +64,7 @@ import AddSocialLink from '../views/sociallinks/AddSocialLink.vue'
 import EditSocialLink from '../views/sociallinks/EditSocialLink.vue'
 import Profile from '../views/Profile.vue'
 import AllUsers from '../views/users/AllUsers.vue'
+import AllContactMessages from '../views/web/AllContactMessages.vue'
 import Permissions from '../views/users/Permissions.vue'
 import ViewUser from '../views/users/ViewUser.vue'
 import ViewUserActivity from '../views/activities/ViewUserActivity.vue'
@@ -169,6 +171,16 @@ import UserYearActivities from '../views/activities/UserYearActivities.vue'
 import UserLastYearActivities from '../views/activities/UserLastYearActivities.vue'
 import UserActivities from '../views/activities/UserActivities.vue'
 
+
+import AllValues from '../views/web/AllValues.vue'
+import AllTeam from '../views/web/AllTeam.vue'
+import AllPartnerships from '../views/web/AllPartnerships.vue'
+import AllMissions from '../views/web/AllMissions.vue'
+import AllTestimonials from '../views/web/AllTestimonials.vue'
+import AllHistory from '../views/web/AllHistory.vue'
+import AllAwards from '../views/web/AllAwards.vue'
+import AllFaqs from '../views/web/AllFaqs.vue'
+
 function guardMyroute(to, from, next)
 {
  var isAuthenticated= false;
@@ -224,9 +236,21 @@ const routes = [
         beforeEnter : guardMyroute,
     },
     {
+        path:'/all-values',
+        name: 'all-values',
+        component: AllValues,
+        beforeEnter : guardMyroute,
+    },
+    {
         path:'/all-properties',
         name: 'all-properties',
         component: AllProperties,
+        beforeEnter : guardMyroute,
+    },
+    {
+        path:'/all-listings',
+        name: 'all-listings',
+        component: Listing,
         beforeEnter : guardMyroute,
     },
     {
@@ -290,6 +314,48 @@ const routes = [
         beforeEnter : guardMyroute,
     },
     {
+        path:'/all-team',
+        name: 'all-team',
+        component: AllTeam,
+        beforeEnter : guardMyroute,
+    },
+    {
+        path:'/all-partners',
+        name: 'all-partners',
+        component: AllPartnerships,
+        beforeEnter : guardMyroute,
+    },
+    {
+        path:'/all-awards',
+        name: 'all-awards',
+        component: AllAwards,
+        beforeEnter : guardMyroute,
+    },
+    {
+        path:'/all-faqs',
+        name: 'all-faqs',
+        component: AllFaqs,
+        beforeEnter : guardMyroute,
+    },
+    {
+        path:'/all-history',
+        name: 'all-history',
+        component: AllHistory,
+        beforeEnter : guardMyroute,
+    },
+    {
+        path:'/all-missions',
+        name: 'all-missions',
+        component: AllMissions,
+        beforeEnter : guardMyroute,
+    },
+    {
+        path:'/all-testimonials',
+        name: 'all-testimonials',
+        component: AllTestimonials,
+        beforeEnter : guardMyroute,
+    },
+    {
         path:'/all-abouts',
         name: 'all-abouts',
         component: AllAbouts,
@@ -305,6 +371,12 @@ const routes = [
         path:'/all-users',
         name: 'all-users',
         component: AllUsers,
+        beforeEnter : guardMyroute,
+    },
+    {
+        path:'/all-contact-messages',
+        name: 'all-contact-messages',
+        component: AllContactMessages,
         beforeEnter : guardMyroute,
     },
     {
