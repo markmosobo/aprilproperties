@@ -521,7 +521,7 @@
                     <p>${this.contacts?.address || 'No Address'}</p>
                     <p>Phone: ${this.formatPhoneNumber(this.contacts?.phone) || 'No Phone'}</p>
                     <p>Email: ${this.contacts?.email || 'No Email'}</p>
-                    <p>Website: aprilproperties.co.ke</p>
+                    <p>Website:www.bosproperties.co.ke</p>
                   </div>
                 </div>
 

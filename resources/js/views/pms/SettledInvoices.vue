@@ -473,10 +473,10 @@
                     <img src="${logoBase64}" alt="Company Logo" style="max-width: 150px; height: auto;">
                   </div>
                   <div class="company-info">
-                    <p>Kakamega-Webuye Rd, ACK Building</p>
-                    <p>Phone: (0720) 020-401 </p>
-                    <p> Email: propertapril@gmail.com</p>
-                    <p> Website: www.aprilproperties.co.ke</p>
+                    <p>BAZE AREA</p>
+                    <p>Phone: (0202) 036-263 </p>
+                    <p> Email: propertybos@gmail.com</p>
+                    <p> Website: www.bosproperties.co.ke</p>
                   </div>
                 </div>
                 <div class="receipt-info">
@@ -536,7 +536,7 @@
             const maxRowsPerPage = 13; // Adjust this value based on the number of rows you want per page
 
             // Add top-left header
-            const rightHeaderText = 'April Properties\nKakamega-Webuye Rd, ACK Building\nTel: 0720 020 401\nP. O. Box 2973-50100, Kakamega\nEmail: propertapril@gmail.com';
+            const rightHeaderText = 'Bos Properties\n, baze area\nTel: 0202 036 263\nP. O. Box 612-50102, Kakamega\nEmail: propertbos@gmail.com';
             const rightHeaderFontSize = 12;
             const rightheaderX = 20; // Adjust the X coordinate
             const rightheaderY = 10;

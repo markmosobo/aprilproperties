@@ -17,7 +17,7 @@
                   >
                     <img src="@/assets/img/apex-logo.png" alt="" />
                     <!-- <img src="/images/ingo-colored-logo.png" alt=""> -->
-                    <span class="d-none d-lg-block" style="color: darkgreen;">APRIL PROPERTIES</span>
+                    <span class="d-none d-lg-block" style="color: darkgreen;">BOS PROPERTIES</span>
                   </a>
                   </router-link>
                 </div>
@@ -201,7 +201,7 @@
 
 <style scoped>
 .background-image {
-  background-image: url('@/assets/img/april.png');
+  background-image: url('@/assets/img/bos.jpg');
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;

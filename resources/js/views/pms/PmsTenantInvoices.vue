@@ -815,10 +815,10 @@
                     <img src="${logoBase64}" alt="Company Logo" style="max-width: 150px; height: auto;">
                   </div>
                   <div class="company-info">
-                    <p>Kakamega-Webuye Rd, ACK Building</p>
-                    <p>Phone: (0720) 020-401 </p>
-                    <p> Email: propertapril@gmail.com</p>
-                    <p> Website: www.aprilproperties.co.ke</p>
+                    <p>BAZE AREA</p>
+                    <p>Phone: (0202) 036-263 </p>
+                    <p> Email: propertybos@gmail.com</p>
+                    <p> Website: www.bosproperties.co.ke</p>
                   </div>
                 </div>
                 <div class="receipt-info">
@@ -1073,10 +1073,10 @@
                     <img src="${logoBase64}" alt="Company Logo" style="max-width: 150px; height: auto;">
                   </div>
                   <div class="company-info">
-                    <p>Kakamega-Webuye Rd, ACK Building</p>
-                    <p>Phone: (0720) 020-401 </p>
-                    <p> Email: propertapril@gmail.com</p>
-                    <p> Website: www.aprilproperties.co.ke</p>
+                    <p>BAZE AREA</p>
+                    <p>Phone: (0202) 036-263 </p>
+                    <p> Email: propertybos@gmail.com</p>
+                    <p> Website: www.bosproperties.co.ke</p>
                   </div>
                 </div>
                 <div class="receipt-info">
@@ -1235,9 +1235,9 @@
 
             <div class="receipt">
               <div class="receipt-header">
-                <h1>April Properties</h1>
-                <p>Kakamega-Webuye Rd, ACK Building</p>
-                <p>Phone: (0720) 020-401 | Email: propertapril@gmail.com</p>
+                <h1>Bos Properties</h1>
+                <p>BAZE AREA</p>
+                <p>Phone: (0202) 036-263 | Email: propertybos@gmail.com</p>
               </div>
               <div class="receipt-info">
                 <p><strong>Invoice Number:</strong> ${this.refNo}</p>
@@ -1338,7 +1338,7 @@
             const subsequentPagesMaxRows = 30; // Rows for subsequent pages
 
             // Add top-left header
-            const rightHeaderText = 'April Properties\nKakamega-Webuye Rd, ACK Building\nTel: 0720 020 401\nP. O. Box 2973-50100, Kakamega\nEmail: propertapril@gmail.com';
+            const rightHeaderText = 'Bos Properties\nBAZE AREA\nTel: 0720 020 401\nP. O. Box 612-50102, Kakamega\nEmail: propertybos@gmail.com';
             const rightHeaderFontSize = 12;
             const rightheaderX = 20; // Adjust the X coordinate
             const rightheaderY = 10;
@@ -1524,7 +1524,7 @@
       //       const maxRowsPerPage = 13; // Adjust this value based on the number of rows you want per page
 
       //       // Add top-left header
-      //       const rightHeaderText = 'April Properties\nKakamega-Webuye Rd, ACK Building\nTel: 0720 020 401\nP. O. Box 2973-50100, Kakamega\nEmail: propertapril@gmail.com';
+      //       const rightHeaderText = 'Bos Properties\nBAZE AREA\nTel: 0720 020 401\nP. O. Box 612-50102, Kakamega\nEmail: propertybos@gmail.com';
       //       const rightHeaderFontSize = 12;
       //       const rightheaderX = 20; // Adjust the X coordinate
       //       const rightheaderY = 10;

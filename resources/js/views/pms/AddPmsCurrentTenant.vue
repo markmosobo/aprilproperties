@@ -67,7 +67,7 @@
                         <input
                             type="text"
                             placeholder="Last Name"
-                            id="title"
+                            id="last_name"
                             name="last_name"
                             v-model="form.last_name"
                             class="form-control"
@@ -108,7 +108,7 @@
                         <input
                             type="number"
                             placeholder="ID Number"
-                            id="title"
+                            id="id_number"
                             name="title"
                             v-model="form.id_number"
                             class="form-control"

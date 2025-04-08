@@ -21,7 +21,7 @@
                     </div>
     
                     <div class="card-body pb-0">
-                      <h5 class="card-title">Payment Methods<span>| Payments methods to pay April Properties</span></h5>
+                      <h5 class="card-title">Payment Methods<span>| Payments methods to pay Bos Properties</span></h5>
                       <p class="card-text">
                          <div class="row">
                           <div class="col d-flex">

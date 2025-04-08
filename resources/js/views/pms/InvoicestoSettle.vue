@@ -350,7 +350,7 @@
     import moment from 'moment';
     import jsPDF from 'jspdf';
     import * as XLSX from 'xlsx';
-    import aprilLogo from '@/assets/img/apex-logo.png';
+    import BosLogo from '@/assets/img/apex-logo.png';
 
     const toast = Swal.mixin({
         toast: true,
@@ -530,10 +530,10 @@
                     <img src="${logoBase64}" alt="Company Logo" style="max-width: 150px; height: auto;">
                   </div>
                   <div class="company-info">
-                    <p>Kakamega-Webuye Rd, ACK Building</p>
-                    <p>Phone: (0720) 020-401 </p>
-                    <p> Email: propertapril@gmail.com</p>
-                    <p> Website: www.aprilproperties.co.ke</p>
+                    <p>BAZE AREA</p>
+                    <p>Phone: (020)2036263 </p>
+                    <p> Email: propertbos@gmail.com</p>
+                    <p> Website: www.bosproperties.co.ke</p>
                   </div>
                 </div>
                 <div class="receipt-info">
@@ -1053,7 +1053,7 @@
                         this.amountPaid = this.statement.paid;
                         this.balAmount = this.statement.balance;
                         // Share invoice via email
-                        this.sendMail(this.statement);
+                        // this.sendMail(this.statement);
                         // self.step = 1;
                         // toast.fire(
                         //     'Success!',
@@ -1069,7 +1069,7 @@
             });
         },
         loadLogo() {
-          fetch(aprilLogo)
+          fetch(BosLogo)
             .then(response => response.blob())
             .then(blob => {
               const reader = new FileReader();
@@ -1300,10 +1300,10 @@
                     <img src="${logoBase64}" alt="Company Logo" style="max-width: 150px; height: auto;">
                   </div>
                   <div class="company-info">
-                    <p>Kakamega-Webuye Rd, ACK Building</p>
-                    <p>Phone: (0720) 020-401 </p>
-                    <p> Email: propertapril@gmail.com</p>
-                    <p> Website: www.aprilproperties.co.ke</p>
+                    <p>BAZE AREA</p>
+                    <p>Phone: (0202) 036-263 </p>
+                    <p> Email: propertybos@gmail.com</p>
+                    <p> Website: www.bosproperties.co.ke</p>
                   </div>
                 </div>
                 <div class="receipt-info">
@@ -1462,9 +1462,9 @@
 
             <div class="receipt">
               <div class="receipt-header">
-                <h1>April Properties</h1>
-                <p>Kakamega-Webuye Rd, ACK Building</p>
-                <p>Phone: (0720) 020-401 | Email: propertapril@gmail.com</p>
+                <h1>Bos Properties</h1>
+                <p>BAZE AREA</p>
+                <p>Phone: (0720) 020-401 | Email: propertbos@gmail.com</p>
               </div>
               <div class="receipt-info">
                 <p><strong>Invoice Number:</strong> ${this.refNo}</p>
@@ -1739,7 +1739,7 @@
             const maxRowsPerPage = 13; // Adjust this value based on the number of rows you want per page
 
             // Add top-left header
-            const rightHeaderText = 'April Properties\nKakamega-Webuye Rd, ACK Building\nTel: 0720 020 401\nP. O. Box 2973-50100, Kakamega\nEmail: propertapril@gmail.com';
+            const rightHeaderText = 'Bos Properties\nBAZE AREA\nTel: 0202 036 263\nP. O. Box 612-50102, Kakamega\nEmail: propertbos@gmail.com';
             const rightHeaderFontSize = 12;
             const rightheaderX = 20; // Adjust the X coordinate
             const rightheaderY = 10;

@@ -8,8 +8,8 @@
               <div class="d-flex justify-content-center py-4">
                 <router-link to="/">
                   <a href="#" class="logo d-flex align-items-center w-auto">
-                    <img src="/images/apex-logo.png" alt="April Properties Logo">
-                    <span class="d-none d-lg-block" style="color: darkgreen;">APRIL PROPERTIES</span>
+                    <img src="/images/logo.png" alt="BOS Properties Logo">
+                    <span class="d-none d-lg-block" style="color: darkslategrey;">BOS PROPERTIES</span>
                   </a>
                 </router-link>
               </div>
@@ -235,7 +235,7 @@
 
   <style scoped>
 .background-image {
-  background-image: url('@/assets/img/april.png');
+  background-image: url('@/pictures/project/bos.png');
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
