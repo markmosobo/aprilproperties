@@ -318,7 +318,7 @@ export default {
         </head>
         <body>
           <div class="receipt">
-            <img src="@/assets/img/apex-logo.png" alt="">
+            <img src="@/assets/img/logo.png" alt="">
 
             <div class="receipt-header">
               <h1>April Properties</h1>

@@ -157,7 +157,7 @@
     import moment from 'moment';
     import jsPDF from 'jspdf';
     import * as XLSX from 'xlsx';
-    import aprilLogo from '@/assets/img/apex-logo.png';
+    import aprilLogo from '@/assets/img/logo.png';
 
     const toast = Swal.mixin({
         toast: true,
@@ -556,7 +556,7 @@
             doc.text(headerText, headerX, headerY, { align: 'right' });
 
             // Add image at the top
-            const imageUrl = '/images/apex-logo.png'; // Replace with the URL of your image
+            const imageUrl = '/images/logo.png'; // Replace with the URL of your image
             const imageWidth = 50; // Adjust the width of the image as needed
             const imageHeight = 50; // Adjust the height of the image as needed
             const imageX = (doc.internal.pageSize.width - imageWidth) / 2;

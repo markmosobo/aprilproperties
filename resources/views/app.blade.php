@@ -5,7 +5,7 @@
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<meta name="csrf-token" content="{{ csrf_token() }}">
 
-    <title>April Properties</title>
+    <title>Bos Properties</title>
     <link rel="icon" href="april.ico" type="image/x-icon">
   	<!-- <link id="theme-link" rel="stylesheet" href="css/theme.css"> -->
 

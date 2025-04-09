@@ -429,7 +429,7 @@ export default{
           </style>
         </head>
         <body>
-          <img src="@/assets/img/apex-logo.png" alt="Company Logo" style="display: block; margin: 0 auto; max-width: 100%;">
+          <img src="@/assets/img/logo.png" alt="Company Logo" style="display: block; margin: 0 auto; max-width: 100%;">
 
           <div class="receipt">
             <div class="receipt-header">

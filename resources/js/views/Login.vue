@@ -15,7 +15,7 @@
                     href="#"
                     class="logo d-flex align-items-center w-auto"
                   >
-                    <img src="@/assets/img/apex-logo.png" alt="" />
+                    <img src="@/assets/img/logo.png" alt="" />
                     <!-- <img src="/images/ingo-colored-logo.png" alt=""> -->
                     <span class="d-none d-lg-block" style="color: darkgreen;">BOS PROPERTIES</span>
                   </a>
