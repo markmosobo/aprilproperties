@@ -58,9 +58,9 @@ _Below is an example of how you can instruct your audience on installing and set
    ```sh
    composer install
    ```
-3. Alternatively, update composer dependencies (optional)
+3. Alternatively, in case of error composer dependencies (optional)
    ```sh
-   composer update
+   composer install --ignore-platform-reqs
    ```
 4. Install NPM packages
    ```sh
