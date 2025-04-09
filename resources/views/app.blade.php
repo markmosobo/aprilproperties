@@ -6,7 +6,7 @@
 	<meta name="csrf-token" content="{{ csrf_token() }}">
 
     <title>Bos Properties</title>
-    <link rel="icon" href="april.ico" type="image/x-icon">
+    <link rel="icon" href="logo.ico" type="image/x-icon">
   	<!-- <link id="theme-link" rel="stylesheet" href="css/theme.css"> -->
 
 	<!-- Google Fonts -->
