@@ -311,7 +311,7 @@
 
                                           <input
                                             type="text"
-                                            id="pms_property_id"
+                                            id="property"
                                             v-model="searchQuery"
                                             @input="filterProperties"
                                             placeholder="Search property..."

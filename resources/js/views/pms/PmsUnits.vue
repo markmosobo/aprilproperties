@@ -352,7 +352,7 @@
                                             <input
                                                 type="text"
                                                 placeholder="Unit Number"
-                                                id="unit_number"
+                                                id="edit_unit_number"
                                                 name="unit_number"
                                                 v-model="form.unit_number"
                                                 class="form-control"
@@ -364,7 +364,7 @@
                                       <div class="col-sm-6">
                                           <label for="inputPassword" class="form-label">Type*</label>
                                           <div class="col-sm-12">
-                                            <select name="type" v-model="form.type" class="form-select" id="type">
+                                            <select name="type" v-model="form.type" class="form-select" id="edit_type">
                                                 <option value="0" selected disabled>Select Type</option>
                                                 <option value="Residential">Residential</option>
                                                 <option value="Commercial">Commercial</option>
@@ -383,7 +383,7 @@
                                             <input
                                                 type="number"
                                                 placeholder="Deposit"
-                                                id="deposit"
+                                                id="edit_deposit"
                                                 name="deposit"
                                                 v-model="form.deposit"
                                                 class="form-control"
@@ -398,7 +398,7 @@
                                             <input
                                                 type="number"
                                                 placeholder="Monthly Rent"
-                                                id="monthly_rent"
+                                                id="edit_monthly_rent"
                                                 name="monthly_rent"
                                                 v-model="form.monthly_rent"
                                                 class="form-control"
@@ -642,27 +642,27 @@
           let isValid = true;
           if (!this.form.unit_number) {
               isValid = false;
-              document.getElementById('unit_number').classList.add('is-invalid');
+              document.getElementById('edit_unit_number').classList.add('is-invalid');
           } else {
-              document.getElementById('unit_number').classList.remove('is-invalid');
+              document.getElementById('edit_unit_number').classList.remove('is-invalid');
           }
           if (!this.form.type) {
               isValid = false;
-              document.getElementById('type').classList.add('is-invalid');
+              document.getElementById('edit_type').classList.add('is-invalid');
           } else {
-              document.getElementById('type').classList.remove('is-invalid');
+              document.getElementById('edit_type').classList.remove('is-invalid');
           }
           if (!this.form.deposit) {
               isValid = false;
-              document.getElementById('deposit').classList.add('is-invalid');
+              document.getElementById('edit_deposit').classList.add('is-invalid');
           } else {
-              document.getElementById('deposit').classList.remove('is-invalid');
+              document.getElementById('edit_deposit').classList.remove('is-invalid');
           }
           if (!this.form.monthly_rent) {
               isValid = false;
-              document.getElementById('monthly_rent').classList.add('is-invalid');
+              document.getElementById('edit_monthly_rent').classList.add('is-invalid');
           } else {
-              document.getElementById('monthly_rent').classList.remove('is-invalid');
+              document.getElementById('edit_monthly_rent').classList.remove('is-invalid');
           }
           return isValid;
        },             
