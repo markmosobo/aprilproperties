@@ -41,6 +41,7 @@ use App\Models\Testimonial;
 use App\Models\History;
 use App\Models\Faq;
 use App\Models\ContactMessage;
+use App\Models\Itsupport;
 use Carbon\Carbon;
 
 class ListController extends Controller
@@ -189,6 +190,8 @@ class ListController extends Controller
         $vacatedTenantsCount = PmsTenant::where('status', 0)->count();
         $landlordsCount = Landlord::all()->count();
 
+        $tickets = Itsupport::with('author')->get();
+
         return response()->json([
             "lists" => [
                 'users' => $users,
@@ -210,6 +213,7 @@ class ListController extends Controller
                 "conditions" => $conditions,
                 'furnishings' => $furnishings,
                 'locations' => $locations,
+                'tickets' => $tickets,
                 'blogs' => $blogs,
                 'blogcategories' => $blogcategories,
                 'abouts' => $abouts,

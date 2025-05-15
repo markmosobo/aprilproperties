@@ -448,7 +448,18 @@
         </ul>
       </li>
 
-
+      <li class="nav-item">
+        <router-link to="/itsupport" custom v-slot="{ href, navigate, isActive }">
+                  <a
+                    :href="href"
+                    class="nav-link"
+                    @click="navigate"
+                  >
+          <i class="bi bi-headset"></i>
+          <span>IT Support</span>
+        </a>
+        </router-link>
+      </li>
 
     </ul>
 

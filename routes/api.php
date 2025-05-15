@@ -43,6 +43,7 @@ use App\Http\Controllers\Api\MissionController;
 use App\Http\Controllers\Api\TestimonialController;
 use App\Http\Controllers\Api\HistoryController;
 use App\Http\Controllers\Api\FaqController;
+use App\Http\Controllers\Api\TicketController;
 use App\Http\Controllers\Api\ContactMessageController;
 
 /*
@@ -89,6 +90,7 @@ Route::post('missions', [MissionController::class, 'store']);
 Route::post('testimonials', [TestimonialController::class, 'store']);
 Route::post('history', [HistoryController::class, 'store']);
 Route::post('faqs', [FaqController::class, 'store']);
+Route::post('tickets', [TicketController::class, 'store']);
 Route::post('pmsunits/{id}', [PmsUnitController::class, 'store']);
 //create invoice
 Route::post('pmsinvoicestatement', [PmsStatementController::class, 'createInvoice']);
@@ -128,6 +130,7 @@ Route::get('service/{id}', [ServiceController::class, 'single']);
 Route::get('contact/{id}', [ContactController::class, 'single']);
 Route::get('payment/{id}', [PaymentController::class, 'single']);
 Route::get('sociallink/{id}', [SocialLinkController::class, 'single']);
+Route::get('ticket/{id}', [TicketController::class, 'single']);
 Route::get('message/{id}', [MessageController::class, 'single']);
 Route::get('project/{id}', [ProjectController::class, 'single']);
 Route::get('landlord/{id}', [LandlordController::class, 'single']);
@@ -238,6 +241,7 @@ Route::put('testimonial/{id}', [TestimonialController::class, 'update']);
 Route::put('history/{id}', [HistoryController::class, 'update']);
 Route::put('faq/{id}', [FaqController::class, 'update']);
 Route::put('contactmessage/{id}', [ContactMessageController::class, 'update']);
+Route::put('ticket/{id}', [TicketController::class, 'update']);
 
 Route::delete('property/{id}', [PropertyController::class, 'destroy']);
 Route::delete('category/{id}', [CategoryController::class, 'destroy']);
@@ -271,6 +275,7 @@ Route::delete('testimonial/{id}', [TestimonialController::class, 'destroy']);
 Route::delete('history/{id}', [HistoryController::class, 'destroy']);
 Route::delete('faq/{id}', [FaqController::class, 'destroy']);
 Route::delete('contactmessage/{id}', [ContactMessageController::class, 'destroy']);
+Route::delete('ticket/{id}', [TicketController::class, 'destroy']);
 
 Route::put('vacatetenant/{id}',[PmsTenantController::class,'vacate']);
 Route::put('vacateunit/{id}',[PmsUnitController::class,'vacate']);
@@ -287,6 +292,10 @@ Route::put('featureblog/{id}',[BlogController::class,'feature']);
 Route::put('unfeatureblog/{id}',[BlogController::class,'unfeature']);
 Route::put('archiveblog/{id}',[BlogController::class,'close']);
 Route::put('unarchiveblog/{id}',[BlogController::class,'reopen']);
+
+Route::put('approveticket/{id}',[TicketController::class,'approve']);
+Route::put('archiveticket/{id}',[TicketController::class,'close']);
+Route::put('unarchiveticket/{id}',[TicketController::class,'reopen']);
 
 Route::put('completeproject/{id}',[ProjectController::class,'complete']);
 Route::put('featureproject/{id}',[ProjectController::class,'feature']);
@@ -359,3 +368,5 @@ Route::delete('activity/{id}', [ActivityController::class, 'destroy']);
 Route::get('/dashboardactivities', [ActivityController::class, 'dashboardActivities']);  //to display on dashboard page
 Route::get('/userdashboardactivities/{id}', [ActivityController::class, 'userDashboardActivities']); 
 Route::get('/useractivities/{id}', [ActivityController::class, 'userActivities']);  
+
+Route::get('/usertickets/{id}', [TicketController::class, 'userTickets']);  

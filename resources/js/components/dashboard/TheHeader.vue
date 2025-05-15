@@ -34,7 +34,33 @@
         <ul class="d-flex align-items-center">
   
 
-  
+          <!-- <li class="nav-item dropdown">
+            <a class="nav-link nav-icon" href="#" data-bs-toggle="dropdown">
+              <i class="bi bi-bell"></i>
+              <span class="badge bg-danger badge-number">{{ notificationCount }}</span>
+            </a>
+            <ul class="dropdown-menu dropdown-menu-end dropdown-menu-arrow notifications">
+              <li class="dropdown-header">
+                You have {{ notificationCount }} new notifications
+              </li>
+              <li><hr class="dropdown-divider"></li>
+
+              <li class="notification-item" v-for="(notification, index) in notifications" :key="index">
+                <i class="bi bi-exclamation-circle text-warning"></i>
+                <div>
+                  <h4>{{ notification.title }}</h4>
+                  <p>{{ notification.message }}</p>
+                  <p>{{ notification.time }}</p>
+                </div>
+              </li>
+
+              <li><hr class="dropdown-divider"></li>
+              <li class="dropdown-footer">
+                <a href="#">Show all notifications</a>
+              </li>
+            </ul>
+          </li> -->
+
 
   
           <li class="nav-item dropdown pe-3">
@@ -87,7 +113,8 @@
           </li><!-- End Profile Nav -->
   
         </ul>
-      </nav><!-- End Icons Navigation -->
+      </nav>
+      <!-- End Icons Navigation -->
   
     </header><!-- End Header -->
 
@@ -142,7 +169,7 @@ import axios from 'axios';
         searchResults: [],
         idleTimeout: null,
         idleTime: 600000, // 10 minutes in milliseconds
-        // displaymessages: []
+        notificationCount: 2
       }
     },
       methods: {

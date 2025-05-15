@@ -171,6 +171,10 @@ import UserYearActivities from '../views/activities/UserYearActivities.vue'
 import UserLastYearActivities from '../views/activities/UserLastYearActivities.vue'
 import UserActivities from '../views/activities/UserActivities.vue'
 
+import ItSupport from '../views/itsupport/ItSupport.vue'
+import AddTicket from '../views/itsupport/AddTicket.vue'
+import EditTicket from '../views/itsupport/EditTicket.vue'
+import ViewTicket from '../views/itsupport/ViewTicket.vue'
 
 import AllValues from '../views/web/AllValues.vue'
 import AllTeam from '../views/web/AllTeam.vue'
@@ -1188,7 +1192,31 @@ const routes = [
         name: 'useractivities',
         component: UserActivities,
         beforeEnter : guardMyroute,
-    }                              
+    },
+    {
+        path:'/itsupport',
+        name: 'itsupport',
+        component: ItSupport,
+        beforeEnter : guardMyroute,
+    },
+    {
+        path:'/add-ticket',
+        name: 'add-ticket',
+        component: AddTicket,
+        beforeEnter : guardMyroute,
+    },  
+    {
+        path:'/edit-ticket/:id',
+        name: 'edit-ticket',
+        component: EditTicket,
+        beforeEnter : guardMyroute,
+    },  
+    {
+        path:'/viewticket/:id',
+        name: 'viewticket',
+        component: ViewTicket,
+        beforeEnter : guardMyroute,
+    },                          
 
 ];
 

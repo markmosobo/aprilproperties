@@ -127,7 +127,7 @@
                 </div>
 
                 <div class="card-body">
-                  <h5 class="card-title">Reports <span> | This Year ({{currentYear}})</span></h5>
+                  <h5 class="card-title">Activity Report <span> | This Year ({{currentYear}})</span></h5>
 
                   <!-- Line Chart -->
                   <div>
