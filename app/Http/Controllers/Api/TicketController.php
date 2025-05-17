@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\Itsupport;
+use Illuminate\Support\Facades\Mail;
+use App\Mail\TicketMail;
 
 class TicketController extends Controller
 {
@@ -43,6 +45,13 @@ class TicketController extends Controller
             'status' => '0',
             'image_path' => $photo_name
         ]);
+
+        //mail me as the IT support
+        $title = $request->input('title');
+        $content = $request->input('content');
+        $email = 'mmosobo@gmail.com';
+        Mail::to($email)->send(new TicketMail($title, $content));
+
 
         return response()->json([
             'status' => true,
@@ -152,7 +161,24 @@ class TicketController extends Controller
             $ticket->update(array('status' => 1));
             $ticket->save();
         }
-    }  
+    } 
+    
+    public function reply(Request $request, $id)
+    {
+        $ticket = Itsupport::findOrFail($id);
+        
+        $ticket->update([
+            'status' => 1,
+            'reply' => $request->replyText
+        ]);
+
+
+        return response()->json([
+            'status' => true,
+            'message' => "Ticket Updated successfully!",
+            'ticket' => $ticket
+        ], 200);
+    }
     
     public function userTickets(Request $request, $id)
     {

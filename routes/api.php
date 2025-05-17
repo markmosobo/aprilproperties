@@ -296,6 +296,7 @@ Route::put('unarchiveblog/{id}',[BlogController::class,'reopen']);
 Route::put('approveticket/{id}',[TicketController::class,'approve']);
 Route::put('archiveticket/{id}',[TicketController::class,'close']);
 Route::put('unarchiveticket/{id}',[TicketController::class,'reopen']);
+Route::put('replyticket/{id}',[TicketController::class,'reply']);
 
 Route::put('completeproject/{id}',[ProjectController::class,'complete']);
 Route::put('featureproject/{id}',[ProjectController::class,'feature']);

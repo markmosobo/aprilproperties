@@ -16,6 +16,7 @@ class Itsupport extends Model
         'created_by',
         'image_path',
         'status',
+        'reply'
     ];
 
     public function author()

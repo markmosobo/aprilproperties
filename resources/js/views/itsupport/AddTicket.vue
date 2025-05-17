@@ -40,7 +40,7 @@
                 <div class="form-group row">
                    <div class="col-sm-12">
                       <label for="validationCustom04" class="form-label">Content</label>
-                      <textarea v-model="form.content" class="form-control" placeholder="Content goes here*" id="inputNanme4"></textarea>
+                      <textarea v-model="form.content" class="form-control" placeholder="Briefly explain the issue encountered here*" id="inputNanme4"></textarea>
  
                    </div>
                 </div>
