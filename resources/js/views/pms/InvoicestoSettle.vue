@@ -847,9 +847,9 @@
 
             // Prepare the message with a more professional format
             const message = `Dear ${statement.tenant.first_name} ${statement.tenant.last_name},\n\n` +
-                `This is a kind reminder that your invoice for ${statement.rent_month}, Invoice No. ${statement.ref_no}, ` +
-                `which was generated on ${this.format_date(statement.created_at)}, is due on ${this.dueDate}.\n\n` +
-                `To service this invoice, please make your payment via M-Pesa Paybill Number: ${this.paybillNo},\n` +
+                `Your invoice for ${statement.rent_month}` +
+                ` is due on or before ${this.dueDate}.\n\n` +
+                `Please make your payment via M-Pesa Paybill Number: ${this.paybillNo},\n` +
                 `Account Number: ${this.accountNo}, for the amount of ${this.formatNumber(statement.total)}.\n\n` +
                 `April Properties`;
 

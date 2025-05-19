@@ -304,7 +304,7 @@
                     
                                     </div>
                                     <div class="row mb-3"></div>
-                                    <div class="form-group row">
+                                    <div v-if="victoriaId !== 5" class="form-group row">
                                       <div class="col-sm-6">
                                           <label for="title" class="form-label">Paybill Number*</label>
                                           <div class="col-sm-12">
@@ -545,6 +545,7 @@
           categories: [],
           propertytypes: [],
           user: [],
+          victoriaId: '',
           searchQuery: '',
           filteredLandlords: [],
           selectedProperty: {},
@@ -666,6 +667,7 @@
         editProperty(property)
         {
           this.form = property;
+          this.victoriaId = this.form.id;
           // Show the modal after fetching data
           const modal = new bootstrap.Modal(document.getElementById('EditPropertyModal'));
           modal.show();

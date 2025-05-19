@@ -314,6 +314,40 @@
                                       </div>
 
                                     </div>
+                                    <div class="row mb-3"></div>
+                                    <div v-if="victoriaId == 5" class="form-group row">
+                                      <div class="col-sm-6">
+                                          <label for="inputPassword" class="form-label">Paybill Number</label>
+                                          <div class="col-sm-12">
+                                            <input
+                                                type="number"
+                                                placeholder="Enter Paybill No."
+                                                id="paybill_number"
+                                                name="paybill_number"
+                                                v-model="data.paybill_number"
+                                                class="form-control"
+                                                required=""
+                                            />
+                                            <div class="invalid-feedback">Please enter paybill number!</div>
+                                          </div>
+                                      </div>
+                                      <div class="col-sm-6">
+                                          <label for="inputPassword" class="form-label">Account Number</label>
+                                          <div class="col-sm-12">
+                                            <input
+                                                type="number"
+                                                placeholder="Enter Account No."
+                                                id="account_number"
+                                                name="account_number"
+                                                v-model="data.account_number"
+                                                class="form-control"
+                                                required=""
+                                            />
+                                            <div class="invalid-feedback">Please enter account number!</div>
+                                          </div>
+                                      </div>
+
+                                    </div>                                    
                                 </div>                                
 
                               </div>
@@ -512,7 +546,7 @@
 
                                     </div>
                                     <div class="row mb-3"></div>
-                                    <div v-if="propertyId == 5" class="form-group row">
+                                    <div v-if="victoriaId == 5" class="form-group row">
                                       <div class="col-sm-6">
                                           <label for="title" class="form-label">Paybill Number*</label>
                                           <div class="col-sm-12">
@@ -575,6 +609,7 @@
           selectedUnit: [],
           user: [],
           unit: [],
+          victoriaId: '',
           form: {
             unit_number: '',
             type: '',
@@ -583,8 +618,9 @@
             garbage_fee: '0.00',
             security_fee: '0.00',
             electricity_deposit: '0.00',
-            water_deposit: '0.00'
-          
+            water_deposit: '0.00',
+            paybill_number: '',
+            account_number: ''          
           },
           data: {
             unit_number: '',
@@ -594,7 +630,9 @@
             garbage_fee: '',
             security_fee: '',
             electricity_deposit: '',
-            water_deposit: ''
+            water_deposit: '',
+            paybill_number: '',
+            account_number: ''
           
           },
           addUnitPermission: '',
@@ -978,6 +1016,7 @@
       mounted(){
         this.loadLists();
         this.getProperty();
+        this.victoriaId = this.$route.params.id;
         this.user = localStorage.getItem('user');
         this.user = JSON.parse(this.user);
         this.userId = this.user.id;

@@ -27,6 +27,8 @@ class PmsUnitController extends Controller
             'water_deposit' => $request->water_deposit ?? 0,
             'electricity_meter' => $request->electricity_meter,
             'electricity_deposit' => $request->electricity_deposit ?? 0,
+            'paybill_number' => $request->paybill_number,
+            'account_number' => $request->account_number,
         ]);
 
         // Return the created unit's ID and other data if needed
@@ -86,8 +88,8 @@ class PmsUnitController extends Controller
             'water_deposit' => $request->water_deposit ?? 0,
             'electricity_meter' => $request->electricity_meter,
             'electricity_deposit' => $request->electricity_deposit ?? 0,
-            'paybill_number' => $request->paybill_number ?? 0,
-            'account_number' => $request->account_number ?? 0
+            'paybill_number' => $request->filled('paybill_number') ? $request->paybill_number : null,
+            'account_number' => $request->filled('account_number') ? $request->account_number : null
         ]);
         return response()->json([
             'status' => true,
