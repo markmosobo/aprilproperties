@@ -124,7 +124,7 @@ class UserController extends Controller
         $user = User::findOrFail($id);
 
         if($user){
-            $user->update(array('status' => 1));
+            $user->update(array('status' => 0));
             $user->save();
         }
     }
@@ -134,7 +134,7 @@ class UserController extends Controller
         $user = User::findOrFail($id);
 
         if($user){
-            $user->update(array('status' => 2));
+            $user->update(array('status' => 1));
             $user->save();
         }
     }

@@ -1,5 +1,5 @@
 <template>
-    <main class="background-image">
+    <main>
       <div class="container">
         <section
           class="section register min-vh-100 d-flex flex-column align-items-center justify-content-center py-4"
@@ -215,18 +215,32 @@
   </script>
 
 <style scoped>
-.background-image {
-  background-image: url('@/assets/img/april.png');
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
-  height: 100vh;
+main {
+  min-height: 100vh;
   width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  background: url('@/assets/img/april.png') no-repeat center center;
+  background-size: cover;
+  background-attachment: fixed;
+  margin: 0;   /* remove any spacing */
+  padding: 0;
 }
 
-.container {
-  height: 100%;
+.section.register {
+  width: 100%;
+  display: flex;
   align-items: center;
   justify-content: center;
 }
+
+.card {
+  background: rgba(255, 255, 255, 0.9);
+  border-radius: 12px;
+  box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+}
+
+
 </style>

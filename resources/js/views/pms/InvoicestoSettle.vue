@@ -686,9 +686,9 @@
 
             // Prepare the message with a more professional format
             const message = `Dear ${statement.tenant.first_name} ${statement.tenant.last_name},\n\n` +
-                `This is a payment confirmation that ${this.formatNumber(statement.paid)} was paid on ${this.format_date(statement.paid_at)} for your invoice #${statement.ref_no} for ${statement.rent_month}. ` +
+                `${this.formatNumber(statement.paid)} was paid for ${statement.rent_month} rent. ` +
                 ` Your current balance is ${this.formatNumber(statement.balance)}.\n\n` +
-                `To service this invoice, please make your payment via M-Pesa Paybill Number: ${this.paybillNo},\n` +
+                `Payment via M-Pesa Paybill Number: ${this.paybillNo},\n` +
                 `Account Number: ${this.accountNo}, for the amount of ${this.formatNumber(statement.balance)}.\n\n` +
                 `April Properties`;
 

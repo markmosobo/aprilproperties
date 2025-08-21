@@ -1,5 +1,5 @@
 import {  createRouter, createWebHistory  } from 'vue-router';
-import Index from '../views/Index.vue'
+// import Index from '../views/Index.vue'
 // import About from '../views/About.vue'
 // import Contact from '../views/Contact.vue'
 // import Properties from '../views/Properties.vue'
@@ -208,7 +208,7 @@ const routes = [
     {
         path:'/',
         name: 'index',
-        component: Index
+        component: Login
     },
 
     {

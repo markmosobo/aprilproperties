@@ -15,9 +15,9 @@ use App\Http\Controllers\Api\AuthController;
 |
 */
 
-Route::middleware(['web'])->group(function () {
-    Route::get('/', [FrontEndController::class, 'index']); 
-});
+// Route::middleware(['web'])->group(function () {
+//     Route::get('/', [FrontEndController::class, 'index']); 
+// });
 
 
 // Route::get('/', [FrontEndController::class, 'index']);

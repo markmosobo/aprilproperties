@@ -114,7 +114,7 @@
     </div>
   </main>
 </template>
-  <script>
+<script>
   import axios from 'axios'
   import Swal from 'sweetalert2'
 

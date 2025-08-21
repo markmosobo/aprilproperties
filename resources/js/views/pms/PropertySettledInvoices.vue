@@ -404,41 +404,59 @@
           return str.charAt(0).toUpperCase() + str.slice(1);
         },
         formatNumber(value) {
-            // Check if the value is not a number
-            if (isNaN(value)) {
-                return value; // Return as it is
-            }
-            
-            // Convert the value to a string
-            let stringValue = value.toString();
+          // Handle null, undefined, or empty values safely
+          if (value === null || value === undefined || value === '') {
+            return '';
+          }
 
-            // Split the string into integer and decimal parts
-            let parts = stringValue.split('.');
+          // Ensure it's a number or numeric string
+          if (isNaN(value)) {
+            return value.toString(); // just return it as string
+          }
 
-            // Format the integer part with commas
-            parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+          // Convert to number first, then to string
+          let stringValue = Number(value).toString();
 
-            // If there's a decimal part, limit it to 2 decimal places
-            if (parts.length > 1) {
-                parts[1] = parts[1].substring(0, 2);
-            } else {
-                parts.push('00'); // If no decimal part exists, append '00'
-            }
+          // Split into integer and decimal parts
+          let parts = stringValue.split('.');
 
-            // Join the parts back together with a decimal point
-            return parts.join('.');
+          // Format the integer part with commas
+          parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+
+          // If there's a decimal part, limit it to 2 decimal places
+          if (parts.length > 1) {
+            parts[1] = parts[1].substring(0, 2);
+          } else {
+            parts.push('00'); // no decimal → add '00'
+          }
+
+          return parts.join('.');
         },
 
-        format_date(value){
-          if(value){
-            return moment(String(value)).format('DD/MM/YYYY')
+
+        format_date(value) {
+          if (!value) return '';
+
+          // Try ISO first (YYYY-MM-DD or full ISO string)
+          if (moment(value, moment.ISO_8601, true).isValid()) {
+            return moment(value).format('DD/MM/YYYY');
           }
+
+          // Try US-style (M/D/YYYY)
+          if (moment(value, "M/D/YYYY", true).isValid()) {
+            return moment(value, "M/D/YYYY").format("DD/MM/YYYY");
+          }
+
+          // If nothing matches, just return the raw value
+          return value;
         },
-        formatted_date(value){
-          if(value){
-            return moment(String(value)).format('lll');
+        formatted_date(value) {
+          if (value) {
+            return moment(value).format('lll');
           }
-        }, 
+          return '';
+        },
+        
         capitalizeFirstLetter(str) {
           return str.charAt(0).toUpperCase() + str.slice(1);
         },
@@ -457,33 +475,33 @@
               console.error('Error converting image to base64:', error);
             });
         },
-        printInvoice() {
-            // Ensure that all necessary amounts are set before printing
-            this.prepareInvoiceData();
+printInvoice() {
+  this.prepareInvoiceData();
 
-            // Open a new window for printing
-            const printWindow = window.open("", "_blank");
+  const printWindow = window.open("", "_blank");
+  if (!printWindow) {
+    alert("Please allow popups to print the invoice.");
+    return;
+  }
 
-            // Build the content for printing
-            const invoiceContent = this.buildInvoiceContent();
+  const invoiceContent = this.buildInvoiceContent();
+  printWindow.document.open();
+  printWindow.document.write(invoiceContent);
+  printWindow.document.close();
 
-            // Write the content to the new window
-            printWindow.document.write(invoiceContent);
+  printWindow.onload = () => {
+    setTimeout(() => {
+      const logoImage = printWindow.document.querySelector("img");
+      if (logoImage) {
+        logoImage.onload = () => printWindow.print();
+        if (logoImage.complete) logoImage.onload();
+      } else {
+        printWindow.print();
+      }
+    }, 300);
+  };
+},
 
-            // Close the document stream
-            printWindow.document.close();
-
-            // Wait for the content to be fully loaded before printing
-            printWindow.onload = () => {
-                const logoImage = printWindow.document.querySelector('img');
-                if (logoImage) {
-                    logoImage.onload = () => printWindow.print();
-                    if (logoImage.complete) logoImage.onload(); // Handle cached images
-                } else {
-                    printWindow.print();
-                }
-            };
-        },
 
         prepareInvoiceData() {
             // Safely convert to numbers, ensure fallback to 0
@@ -498,9 +516,6 @@
             this.totalAmountPaid = Math.round(this.totalAmountPaid);
             this.totalDueForPayment = Math.round(this.totalDueForPayment);
         },
-
-
-
 
         buildInvoiceContent() {
           const logoBase64 = this.logoBase64 || ''; // Fallback if no logo is provided
@@ -1644,19 +1659,22 @@
           this.currentTime = now.toLocaleTimeString();
         },
         formatPhoneNumber(number) {
-            // Ensure number is a string
-            number = number.toString();
-            
-            // Clean the phone number and ensure it has the 254 prefix
-            if (number.startsWith('0')) {
-                // Remove the leading zero and add the 254 prefix
-                number = '254' + number.substring(1);
-            } else if (!number.startsWith('254')) {
-                // If the number is not already prefixed with 254, add it
-                number = '+254' + number;
-            }
-            return number;
-        },
+          if (!number) {
+            return ""; // or null, depending on what you expect
+          }
+
+          number = number.toString().trim();
+
+          // Clean the phone number and ensure it has the 254 prefix
+          if (number.startsWith('0')) {
+            number = '254' + number.substring(1);
+          } else if (!number.startsWith('254')) {
+            number = '254' + number; // (removed '+' so it's consistent)
+          }
+
+          return number;
+        }
+
 
       },
       components : {
