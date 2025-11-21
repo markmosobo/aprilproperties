@@ -1535,50 +1535,42 @@
           const year = now.getFullYear();
           return `${day}/${month}/${year}`;
         },
-        loadLists()
-        {
-          axios.get('/api/lists').then((response) => {
+        async loadLists() {
+          try {
+            const { data } = await axios.get('/api/lists');
+            const lists = data.lists;
 
-             this.payments = response.data.lists.payments;
-             this.mobileMoney = this.payments[0];
-             this.bankMoney = this.payments[1];
-             this.contacts = response.data.lists.contacts[0];
-             // this.tillMoney = response.data.lists.tillpayment;
-             // console.log("pussy", this.tillMoney)
-    
-             });
+            this.payments = lists.payments || [];
+            this.mobileMoney = this.payments[0] || null;
+            this.bankMoney = this.payments[1] || null;
+            this.contacts = lists.contacts ? lists.contacts[0] : null;
+
+          } catch (error) {
+            console.error("Error loading lists:", error);
+          }
         },
-        getInvoices() {
-          return new Promise((resolve, reject) => {
-            axios
-              .get('/api/propertysettledinvoices/' + this.$route.params.id)
-              .then((response) => {
-                // settled invoices
-                this.statements = response.data.propertymonthsettledinvoices;
 
-                // ALL invoices (settled, unsettled, vacant)
-                this.allstatements = response.data.propertymonthinvoices;
 
-                // monthly totals
-                this.commercialpropertymonthinvoices = Number(response.data.commercialpropertymonthinvoices) || 0;
-                this.residentialpropertymonthinvoices = Number(response.data.residentialpropertymonthinvoices) || 0;
+        async getInvoices() {
+          try {
+            const { data } = await axios.get('/api/propertysettledinvoices/' + this.$route.params.id);
 
-                this.totalRent = this.calculateTotalRent();
-                this.totalGarbage = this.calculateTotalGarbageFees();
-                this.totalWater = this.calculateTotal('water_bill');
+            this.statements = data.propertymonthsettledinvoices;
+            this.allstatements = data.propertymonthinvoices;
+            this.commercialpropertymonthinvoices = data.commercialpropertymonthinvoices;
+            this.residentialpropertymonthinvoices = data.residentialpropertymonthinvoices;
 
-                // Initialize Datatable after DOM updates
-                setTimeout(() => {
-                  $("#AllStatementsTable").DataTable();
-                }, 10);
+            this.totalRent = this.calculateTotalRent();
+            this.totalGarbage = this.calculateTotalGarbageFees();
+            this.totalWater = this.calculateTotal('water_bill');
 
-                resolve(true);
-              })
-              .catch((error) => {
-                console.log("error", error);
-                reject(error);
-              });
-          });
+            setTimeout(() => {
+              $("#AllStatementsTable").DataTable();
+            }, 10);
+
+          } catch (error) {
+            console.error("Error loading invoices:", error);
+          }
         },
 
         getUnit(unitNumber) {
@@ -1597,73 +1589,58 @@
                     console.error("Error fetching unit:", error);
                 });
         },
-        getProperty() {
-          return new Promise((resolve, reject) => {
-            axios
-              .get('/api/pmsproperty/' + this.$route.params.id)
-              .then((response) => {
-                this.property = response.data.property;
+        async getProperty() {
+          try {
+            const { data } = await axios.get('/api/pmsproperty/' + this.$route.params.id);
+            this.property = data.property;
 
-                // Convert commission values to numbers
-                this.commission = Number(this.property.landlord.commission) || 0;
-                this.fixedCommission = Number(this.property.landlord.fixed_commission) || 0;
+            this.commission = Number(this.property.landlord.commission) || 0;
+            this.fixedCommission = Number(this.property.landlord.fixed_commission) || 0;
 
-                // Landlord details
-                this.fName = this.property.landlord.first_name;
-                this.lName = this.property.landlord.last_name;
-                this.landlord = `${this.fName} ${this.lName}`;
-                this.landlordPhone = this.property.landlord.phone_no;
-                this.landlordAddress = this.property.landlord.address;
-                this.landlordEmail = this.property.landlord.email;
-                this.unitsNo = this.property.units_no;
+            const L = this.property.landlord;
+            this.fName = L.first_name;
+            this.lName = L.last_name;
+            this.landlord = this.fName + " " + this.lName;
+            this.landlordPhone = L.phone_no;
+            this.landlordAddress = L.address;
+            this.landlordEmail = L.email;
+            this.unitsNo = this.property.units_no;
 
-                // Ensure invoice totals are numbers
-                this.commercialpropertymonthinvoices = Number(this.commercialpropertymonthinvoices) || 0;
-                this.residentialpropertymonthinvoices = Number(this.residentialpropertymonthinvoices) || 0;
+            this.commercialpropertymonthinvoices = Number(this.commercialpropertymonthinvoices) || 0;
+            this.residentialpropertymonthinvoices = Number(this.residentialpropertymonthinvoices) || 0;
 
-                // Apply commission logic
-                if (this.commission > 0) {
-                  this.propertyCommission = this.commission + '%';
-                  this.commercialPropertyAmount = (this.commission / 100) * this.commercialpropertymonthinvoices;
-                  this.residentialPropertyAmount = (this.commission / 100) * this.residentialpropertymonthinvoices;
-                  this.totalCommission = (this.commission / 100) * this.totalRent;
-                  this.rentLessCommission = this.totalRent - this.totalCommission;
-                  this.totalDueForPayment = this.residentialPropertyAmount + this.commercialPropertyAmount + this.totalAmountPaid;
-                } else {
-                  // fixed commission logic
-                  this.propertyCommission = this.fixedCommission;
-                  this.commercialPropertyAmount = this.commercialpropertymonthinvoices - this.propertyCommission;
-                  this.residentialPropertyAmount = this.residentialpropertymonthinvoices - this.propertyCommission;
-                  this.totalCommission = this.propertyCommission;
-                  this.rentLessCommission = this.totalRent - this.totalCommission;
-                  this.totalDueForPayment = this.propertyCommission;
-                }
+            if (this.commission > 0) {
+              this.propertyCommission = this.commission + '%';
+              this.commercialPropertyAmount = (this.commission/100) * this.commercialpropertymonthinvoices;
+              this.residentialPropertyAmount = (this.commission/100) * this.residentialpropertymonthinvoices;
+              this.totalCommission = (this.commission/100) * this.totalRent;
+              this.rentLessCommission = this.totalRent - this.totalCommission;
+              this.totalDueForPayment = this.residentialPropertyAmount + this.commercialPropertyAmount + this.totalAmountPaid;
+            } else {
+              this.propertyCommission = this.fixedCommission;
+              this.commercialPropertyAmount = this.commercialpropertymonthinvoices - this.propertyCommission;
+              this.residentialPropertyAmount = this.residentialpropertymonthinvoices - this.propertyCommission;
+              this.totalCommission = this.propertyCommission;
+              this.rentLessCommission = this.totalRent - this.totalCommission;
+              this.totalDueForPayment = this.propertyCommission;
+            }
 
-                resolve(true);
-              })
-              .catch((error) => {
-                console.log("error", error);
-                reject(error);
-              });
-          });
+          } catch (error) {
+            console.error('Error loading property:', error);
+          }
         },
-        getPropertyExpenses() {
-          return new Promise((resolve, reject) => {
-            axios
-              .get('/api/pmspropertyexpenses/' + this.$route.params.id)
-              .then((response) => {
-                this.expenses = response.data.pmspropertyexpenses;
+        async getPropertyExpenses() {
+          try {
+            const { data } = await axios.get('/api/pmspropertyexpenses/' + this.$route.params.id);
+            this.expenses = data.pmspropertyexpenses;
 
-                this.netRemmission = this.rentLessCommission - this.totalAmountPaid;
+            this.netRemmission = this.rentLessCommission - this.totalAmountPaid;
 
-                resolve(true);
-              })
-              .catch((error) => {
-                console.log("error", error);
-                reject(error);
-              });
-          });
+          } catch (error) {
+            console.error("Error loading expenses:", error);
+          }
         },
+
         calculateTotalAmountPaid() {
         if (!this.expenses || this.expenses.length === 0) {
               return 0; // If expenses data is empty or undefined, return 0
@@ -1729,35 +1706,35 @@
         //   return this.calculateTotal('rent');          
         // }
       },      
-mounted() {
-    // Set property and user first (since other functions may depend on them)
-    this.propertyId = this.$route.params.id;
+      async mounted() {
+        this.propertyId = this.$route.params.id;
 
-    const storedUser = localStorage.getItem('user');
-    if (storedUser) {
-        this.user = JSON.parse(storedUser);
-    }
+        const storedUser = localStorage.getItem('user');
+        if (storedUser) {
+          this.user = JSON.parse(storedUser);
+        }
 
-    // Load property-related data
-    this.loadLists();
-    this.getInvoices();
-    this.getProperty();
-    this.getPropertyExpenses();
+        try {
+          await this.loadLists();          // 1. Contact + payment details
+          await this.getInvoices();        // 2. Rent, garbage, water
+          await this.getProperty();        // 3. Landlord + commission
+          await this.getPropertyExpenses(); // 4. Expenses
 
-    // Calculate totals
-    this.totalAmountPaid = Number(this.calculateTotalAmountPaid());
+          this.totalAmountPaid = Number(this.calculateTotalAmountPaid());
 
-    // Load assets
-    this.loadLogo();
+          this.loadLogo();
 
-    // Set date and time
-    this.currentDate = this.getCurrentDate();
-    this.currentMonth = this.getCurrentMonth();
-    this.updateTime(); 
+          this.currentDate = this.getCurrentDate();
+          this.currentMonth = this.getCurrentMonth();
 
-    // Update time every second (once)
-    setInterval(this.updateTime, 1000);
-}
+          this.updateTime();
+          setInterval(this.updateTime, 1000);
+
+        } catch (error) {
+          console.error("Error in mounted chain:", error);
+        }
+      }
+
 
     }
     </script>
