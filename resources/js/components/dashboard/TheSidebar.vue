@@ -199,7 +199,7 @@
         </ul>
       </li>
 
-      <li v-show="user.role_id == 1 || user.role_id == 2" class="nav-heading">Website Management</li>
+      <!-- <li v-show="user.role_id == 1 || user.role_id == 2" class="nav-heading">Website Management</li>
       <li v-show="user.role_id == 3" class="nav-heading">Profile Management</li>
 
       <li class="nav-item">
@@ -459,7 +459,7 @@
           <span>IT Support</span>
         </a>
         </router-link>
-      </li>
+      </li> -->
 
     </ul>
 
