@@ -50,192 +50,81 @@
 
                       </ul> -->
                     </div>
-    
-                    <div class="card-body pb-0">
-                      <h5 class="card-title">Invoices to Settle <span>| {{statements.length}} invoices to settle</span></h5>
-                      <p class="card-text">
-                        <div class="row">
-                          <div class="col d-flex">
-                            <button class="me-2" v-if="statements.length !== 0" @click="exportToExcel">Export</button>
-                         <!--    <button v-if="invoicestosettlesmsnotsent.length !== 0" class="me-2" @click="sendSms">Send Bulk SMS ({{invoicestosettlesmsnotsent.length}} Pending)
-                            </button> -->
-                     
-                            <!-- <router-link to="#" custom v-slot="{ href, navigate, isActive }">
-                                <a
-                                  :href="href"
-                                  :class="{ active: isActive }"
-                                  class="btn btn-sm btn-primary rounded-pill me-2"
-                                  style="background-color: orange; border-color: orange;"
-                                >
-                                  Pending SMS ({{invoicestosettlesmsnotsent.length}}/{{statements.length + awaitinginvoicing.length}})
-                                </a>
-                            </router-link>
-                            <router-link to="#" custom v-slot="{ href, navigate, isActive }">
-                              <a
-                              :href="href"
-                              :class="{ active: isActive }"
-                              class="btn btn-sm btn-primary rounded-pill"
-                              style="background-color: darkgreen; border-color: darkgreen;"                        
-                              >
-                              Sent SMS ({{invoicestosettlesmssent.length}}/{{statements.length + awaitinginvoicing.length}})
-                              </a>
-                            </router-link> -->                        
-                          <!-- <button v-if="statements.length !== 0" @click="generatePDF">Generate PDF</button> -->
-                          </div>
-                          <div class="col-auto d-flex justify-content-end">
-                          <div class="btn-group" role="group">
-                              <button id="btnGroupDrop1" type="button" style="background-color: darkgreen; border-color: darkgreen;" class="btn btn-sm btn-primary rounded-pill dropdown-toggle" data-toggle="dropdown" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-                                <i class="ri-add-line"></i>
-                              </button>
-                              <div class="dropdown-menu" aria-labelledby="btnGroupDrop1">
-                                    <a @click="navigateTo('/awaitinginvoicing')" class="dropdown-item" href="#">
-                                      <i class="ri-file-list-2-fill mr-2"></i>Awaiting Invoicing
-                                    </a>
-                                    <a @click="navigateTo('/invoicestosettle')" class="dropdown-item" href="#">
-                                      <i class="ri-file-edit-fill mr-2"></i>Invoices to Settle
-                                    </a>
-                                    <a @click="navigateTo('/settledinvoices')" class="dropdown-item" href="#">
-                                      <i class="ri-bank-card-fill mr-2"></i>Settled Invoices
-                                    </a>
-   
-                                     <a @click="navigateTo('/managedproperties' )" class="dropdown-item" href="#"><i class="ri-building-fill mr-2"></i>Properties</a>
-                                     <a @click="navigateTo('/pmstenants' )" class="dropdown-item" href="#"><i class="ri-user-fill mr-2"></i>Tenants</a>
-                                    <a @click="navigateTo('/pmslandlords' )" class="dropdown-item" href="#"><i class="ri-user-fill mr-2"></i>Landlords</a>
-                              </div>
-                            </div>
-                          </div>
-                        </div> 
-            
-                      </p>
+<div class="card-body pb-0">
+  <h5 class="card-title">
+    Invoices to Settle <span v-if="statements.length">| {{statements.length}} invoices to settle</span>
+  </h5>
 
-                      <!-- Spinner that shows when 'emailing' is true -->
-                      <div v-if="emailing" class="spinner-overlay">
-                        <div class="spinner-container">
-                          <div class="spinner-border text-primary" role="status">
-                            <span class="visually-hidden">Sending e-mail...</span>
-                          </div>
-                        </div>
-                      </div>
-    
-                      <table id="AllStatementsTable" class="table table-borderless">
-                        <thead>
-                          <tr>
-                            <th scope="col">Tenant</th>
-                            <th scope="col">Property</th>
-                            <th scope="col">Detail</th>
-                            <th scope="col">Due</th>
-                            <th scope="col">Paid</th>
-                            <th scope="col">Bal</th>
-                            <th scope="col">Invoiced</th>                            
-                            <th scope="col">Reminders</th>                            
-                            <th scope="col">Remind</th>                            
-                            <th scope="col">Status</th>
-                            <th scope="col">Action</th>
-                          </tr>
-                        </thead>
-                        <!-- Spinner shown while data is initializing -->
-                        <tbody v-if="initializing">
-                          <tr>
-                            <td colspan="7" class="text-center">
-                              <div class="spinner-border text-primary" role="status">
-                                <span class="visually-hidden">Loading...</span>
-                              </div>
-                            </td>
-                          </tr>
-                        </tbody>
-                        <tbody v-else>
-                          <tr v-for="statement in statements" :key="statement.id">
-                            <td>{{ statement.tenant ? statement.tenant.first_name + ' ' + statement.tenant.last_name : 'N/A' }}</td>
-                            <td>{{statement.property.name}}</td>                            
-                            <td>{{statement.details}}</td>
-                            <td>{{formatNumber(statement.total)}}</td>
-                            <td>{{formatNumber(statement.paid)}}</td>
-                            <td>{{formatNumber(statement.balance)}}</td>
-                            <td>{{format_date(statement.updated_at)}}</td>
-                            <td>
-                              <div class="d-flex align-items-center">
-                                <!-- WhatsApp Icon and Count -->
-                                <i class="fab fa-whatsapp me-1" style="color: darkgreen;"></i>
-                                <span>{{ statement.whatsapp_count || 0 }}</span>
+  <!-- Spinner overlay -->
+  <div v-if="initializing" class="spinner-overlay d-flex justify-content-center align-items-center">
+    <div class="spinner-border text-primary" role="status">
+      <span class="visually-hidden">Loading...</span>
+    </div>
+  </div>
 
-                                <!-- Spacer -->
-                                <span class="mx-1"></span>
+  <!-- Table always in DOM -->
+  <table id="AllStatementsTable" class="table table-borderless" v-show="!initializing">
+    <thead>
+      <tr>
+        <th>Tenant</th>
+        <th>Property</th>
+        <th>Detail</th>
+        <th>Due</th>
+        <th>Paid</th>
+        <th>Bal</th>
+        <th>Invoiced</th>
+        <th>Reminders</th>
+        <th>Remind</th>
+        <th>Status</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr v-for="statement in statements" :key="statement.id">
+        <td>{{ statement.tenant ? statement.tenant.first_name + ' ' + statement.tenant.last_name : 'N/A' }}</td>
+        <td>{{ statement.property.name }}</td>
+        <td>{{ statement.details }}</td>
+        <td>{{ formatNumber(statement.total) }}</td>
+        <td>{{ formatNumber(statement.paid) }}</td>
+        <td>{{ formatNumber(statement.balance) }}</td>
+        <td>{{ format_date(statement.updated_at) }}</td>
+        <td>
+          <div class="d-flex align-items-center">
+            <i class="fab fa-whatsapp me-1" style="color: darkgreen;"></i>
+            <span>{{ statement.whatsapp_count || 0 }}</span>
+            <span class="mx-1"></span>
+            <i class="fas fa-envelope me-1"></i>
+            <span>{{ statement.email_count || 0 }}</span>
+          </div>
+        </td>
+        <td>
+          <div class="d-flex align-items-center">
+            <a href="#" @click="generateWhatsAppLink(statement, $event)" class="dropdown-item" target="_blank">
+              <i class="fab fa-whatsapp" style="color: darkgreen;"></i>
+            </a>
+            <a href="#" @click.prevent="generateMailLink(statement)" class="dropdown-item">
+              <i class="fas fa-envelope"></i>
+            </a>
+            <div v-if="statement.loading" class="loading-spinner">
+              <div class="spinner"></div>
+            </div>
+          </div>
+        </td>
+        <td>
+          <span v-if="statement.status == 1" class="badge bg-success">Settled</span>
+          <span v-else-if="statement.status == 0" class="badge bg-warning text-dark">Not Settled</span>
+          <span v-else class="badge bg-info text-dark">Vacant</span>
+        </td>
+        <td> <div class="btn-group" role="group"> <button id="btnGroupDrop1" type="button" style="background-color: darkgreen; border-color: darkgreen;" class="btn btn-sm btn-primary rounded-pill dropdown-toggle" data-toggle="dropdown" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false"> Action </button> <div class="dropdown-menu" aria-labelledby="btnGroupDrop1" style=""> <a @click="navigateTo('/viewstatement/'+statement.id )" class="dropdown-item" href="#"><i class="ri-eye-fill mr-2"></i>View Invoice</a> <a @click="navigateTo('/pmstenant/'+statement.tenant.id )" class="dropdown-item" href="#"><i class="ri-eye-fill mr-2"></i>View Tenant</a> <a v-if="statement.status == 0 && statement.water_bill !== null && settleInvoicePermission" @click="settleTenant(statement)" class="dropdown-item" href="#"><i class="ri-check-fill mr-2"></i>Settle Invoice</a> <a @click="print(statement)" class="dropdown-item" href="#"><i class="ri-printer-line mr-2"></i>Print Invoice</a> <a v-if="editInvoicePermission" @click="editInvoice(statement)" class="dropdown-item" href="#"><i class="ri-pencil-fill mr-2"></i>Edit Invoice</a> <a v-if="deleteInvoicePermission" @click="deleteInvoice(statement.id)" class="dropdown-item" href="#"><i class="ri-delete-bin-line mr-2"></i>Delete Invoice</a> <a @click="openMailModal(statement)" class="dropdown-item" href="#"> <i class="ri-mail-send-line mr-2"></i>Custom Mail </a> <!-- WhatsApp Share --> <a href="#" v-if="statement.paid > 0" @click="whatsappReceipt(statement, $event)" target="_blank" class="dropdown-item"> <i class="ri-whatsapp-fill mr-2"></i>WhatsApp Receipt </a> <!-- Email Share --> <a href="#" v-if="statement.paid > 0" @click.prevent = "emailReceipt(statement)" class="dropdown-item"> <i class="ri-mail-fill mr-2"></i>Email Receipt </a> </div> </div> </td>
+      </tr>
+    </tbody>
+  </table>
 
-                                <!-- Email Icon and Count -->
-                                <i class="fas fa-envelope me-1"></i>
-                                <span>{{ statement.email_count || 0 }}</span>
-                              </div>
-                            </td>
+  <div v-if="statements.length">
+    <strong>Total: Due: {{ formatNumber(calculateTotal('total')) }}, Paid: {{ formatNumber(calculateTotal('paid')) }}, Bal: {{ formatNumber(calculateTotal('balance')) }}</strong>
+  </div>
+</div>
 
-                            <td>
-                              <div class="d-flex align-items-center">
-                                  <!-- WhatsApp Share Option -->
-                                  <a href="#" @click="generateWhatsAppLink(statement, $event)" class="dropdown-item" target="_blank">
-                                      <i class="fab fa-whatsapp" style="color: darkgreen; border-color: darkgreen;"></i>
-                                  </a>
-
-                                  <!-- Mail Share Option -->
-                                  <a href="#" @click.prevent="generateMailLink(statement)" class="dropdown-item" aria-label="Share via Email">
-                                      <i class="fas fa-envelope"></i>
-                                  </a>
-
-                                  <!-- Loading Spinner -->
-                                  <div v-if="statement.loading" class="loading-spinner" role="status">
-                                      <div class="spinner"></div>
-                                      <span class="visually-hidden">Mailing...</span>
-                                  </div>
-
-
-                                  <!-- SMS Share Option -->
-                                  <!-- <a @click="generateSmsLink(statement)" class="dropdown-item">
-                                      <i class="fas fa-sms mr-1"></i>
-                                  </a> -->
-                              </div>
-                            </td>
-                          
-                            <td>
-                              <span v-if="statement.status == 1" class="badge bg-success"><i class="bi bi-clipboard2-check"></i> Settled</span>
-                              <span v-else-if="statement.status == 0" class="badge bg-warning text-dark"><i class="bi bi-clipboard2-x"></i> Not Settled</span>
-                              <span v-else class="badge bg-info text-dark"><i class="bi bi-exclamation-triangle me-1"></i> Vacant</span>
-                            </td>
-                            <td>
-                              <div class="btn-group" role="group">
-                                  <button id="btnGroupDrop1" type="button" style="background-color: darkgreen; border-color: darkgreen;" class="btn btn-sm btn-primary rounded-pill dropdown-toggle" data-toggle="dropdown" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-                                  Action
-                                  </button>
-                                  <div class="dropdown-menu" aria-labelledby="btnGroupDrop1" style="">                                            
-                                  <a @click="navigateTo('/viewstatement/'+statement.id )" class="dropdown-item" href="#"><i class="ri-eye-fill mr-2"></i>View Invoice</a> 
-                                  <a @click="navigateTo('/pmstenant/'+statement.tenant.id )" class="dropdown-item" href="#"><i class="ri-eye-fill mr-2"></i>View Tenant</a>
-                                  <a v-if="statement.status == 0 && statement.water_bill !== null && settleInvoicePermission" @click="settleTenant(statement)" class="dropdown-item" href="#"><i class="ri-check-fill mr-2"></i>Settle Invoice</a>
-                                  <a @click="print(statement)" class="dropdown-item" href="#"><i class="ri-printer-line mr-2"></i>Print Invoice</a> 
-
-                                  <a v-if="editInvoicePermission" @click="editInvoice(statement)" class="dropdown-item" href="#"><i class="ri-pencil-fill mr-2"></i>Edit Invoice</a>  
-                                  <a v-if="deleteInvoicePermission" @click="deleteInvoice(statement.id)" class="dropdown-item" href="#"><i class="ri-delete-bin-line mr-2"></i>Delete Invoice</a>
-                                  <a @click="openMailModal(statement)" class="dropdown-item" href="#">
-                                      <i class="ri-mail-send-line mr-2"></i>Custom Mail
-                                  </a>   
-                                  <!-- WhatsApp Share -->
-                                  <a href="#" v-if="statement.paid > 0" @click="whatsappReceipt(statement, $event)" target="_blank" class="dropdown-item">
-                                    <i class="ri-whatsapp-fill mr-2"></i>WhatsApp Receipt
-                                  </a>
-
-                                  <!-- Email Share -->
-                                  <a href="#" v-if="statement.paid > 0" @click.prevent = "emailReceipt(statement)" class="dropdown-item">
-                                    <i class="ri-mail-fill mr-2"></i>Email Receipt
-                                  </a>                         
-                                  </div>
-                              </div>
-                            </td>  
-                          </tr>
-                        </tbody>
-                      </table>
-                      <div><strong>Total: 
-                        Due: {{ formatNumber(calculateTotal('total')) }},
-                        Paid: {{ formatNumber(calculateTotal('paid')) }},
-                        Bal: {{ formatNumber(calculateTotal('balance')) }}
-                      </strong>
-                      </div>     
-                    </div>
 
                     <!--Settle Invoice Modal -->
                     <div class="modal fade" id="settleTenantModal" tabindex="-1" aria-labelledby="settleTenantModalLabel" aria-hidden="true">
@@ -2588,40 +2477,40 @@
                 console.error('Error fetching permissions:', error);
               });
         },
-        loadLists() {
-          this.initializing = true; // Start spinner
-          axios.get('api/lists')
-            .then((response) => {
-               this.statements = response.data.lists.invoicestosettle;
-               this.awaitinginvoicing = response.data.lists.awaitinginvoicing;
-               this.invoicestosettlesmsnotsent = response.data.lists.invoicestosettlesmsnotsent;
-               this.invoicestosettlesmssent = response.data.lists.invoicestosettlesmssent;
-               this.expenses = response.data.lists.pmsexpenses;
+loadLists() {
+    this.initializing = true;
 
-                // Register activity after invoices retrieval
-                const payload = {
-                  description: `${this.current_user} visited invoices to settle page`,
-                  user_id: this.current_user_id,
-                };
+    axios.get('api/lists/invoices/to-settle')
+      .then((response) => {
+          this.statements = response.data.invoicestosettle;
+          this.invoicestosettlesmsnotsent = response.data.invoicestosettlesmsnotsent;
+          this.invoicestosettlesmssent = response.data.invoicestosettlesmssent;
+          this.expenses = response.data.pmsexpenses || [];
 
-                axios.post('api/activity', payload).then((response) => {
-                  console.log(response)
-                })
+          // Log activity
+          axios.post('api/activity', {
+              description: `${this.current_user} visited invoices to settle page`,
+              user_id: this.current_user_id,
+          });
 
-               console.log(response)
-               // Calculate the total amount paid
-              this.totalAmountPaid = this.calculateTotalAmountPaid();
-               setTimeout(() => {
-                    $("#AllStatementsTable").DataTable();
-                }, 10);
-            })
-            .catch((error) => {
-              console.error('Error fetching user list:', error);
-            })
-            .finally(() => {
-              this.initializing = false; // Stop spinner
-            });
-        },
+          this.totalAmountPaid = this.calculateTotalAmountPaid();
+      })
+      .catch((error) => {
+          console.error('Error fetching invoices to settle:', error);
+      })
+      .finally(() => {
+          this.initializing = false;
+
+          // Initialize DataTable only once
+          if (!$.fn.DataTable.isDataTable('#AllStatementsTable')) {
+              setTimeout(() => {
+                  $("#AllStatementsTable").DataTable();
+              }, 10);
+          }
+      });
+},
+
+
         calculateTotalAmountPaid() {
         if (!this.expenses || this.expenses.length === 0) {
               return 0; // If expenses data is empty or undefined, return 0

@@ -374,3 +374,4 @@ Route::get('/usertickets/{id}', [TicketController::class, 'userTickets']);
 
 //refactored routes to increase load times
 Route::get('/lists/invoices/awaiting', [ListController::class, 'awaiting']);
+Route::get('/lists/invoices/to-settle', [ListController::class, 'getInvoicesToSettle']);

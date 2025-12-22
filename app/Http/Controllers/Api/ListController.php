@@ -332,28 +332,61 @@ class ListController extends Controller
             
     }
 
-public function awaiting()
+    public function awaiting()
+    {
+        $awaitinginvoicing = PmsStatement::latest()
+            ->whereNull('water_bill')
+            ->where('status', 0)
+            ->with(['property', 'tenant', 'unit'])
+            ->whereMonth('created_at', Carbon::now()->month)
+            ->get();
+
+        $pmstenants = PmsTenant::orderBy('id', 'desc')
+            ->with(['unit', 'property'])
+            ->get();
+
+        $pmsexpenses = PmsExpense::with('user')
+            ->latest()
+            ->get();
+
+        return response()->json([
+            'awaitinginvoicing' => $awaitinginvoicing,
+            'pmstenants'        => $pmstenants,
+            'pmsexpenses'       => $pmsexpenses,
+        ]);
+    }
+
+    public function getInvoicesToSettle()
 {
-    $awaitinginvoicing = PmsStatement::latest()
-        ->whereNull('water_bill')
+    // All invoices to settle
+    $invoicestosettle = PmsStatement::latest()
+        ->whereNotNull('water_bill')
         ->where('status', 0)
-        ->with(['property', 'tenant', 'unit'])
-        ->whereMonth('created_at', Carbon::now()->month)
+        ->with('property', 'tenant', 'unit')
         ->get();
 
-    $pmstenants = PmsTenant::orderBy('id', 'desc')
-        ->with(['unit', 'property'])
+    // SMS not sent
+    $invoicestosettlesmsnotsent = PmsStatement::latest()
+        ->whereNotNull('water_bill')
+        ->where('status', 0)
+        ->where('sms_status', 0)
+        ->with('property', 'tenant', 'unit')
         ->get();
 
-    $pmsexpenses = PmsExpense::with('user')
-        ->latest()
+    // SMS sent
+    $invoicestosettlesmssent = PmsStatement::latest()
+        ->whereNotNull('water_bill')
+        ->where('status', 0)
+        ->where('sms_status', 1)
+        ->with('property', 'tenant', 'unit')
         ->get();
 
     return response()->json([
-        'awaitinginvoicing' => $awaitinginvoicing,
-        'pmstenants'        => $pmstenants,
-        'pmsexpenses'       => $pmsexpenses,
+        'invoicestosettle' => $invoicestosettle,
+        'invoicestosettlesmsnotsent' => $invoicestosettlesmsnotsent,
+        'invoicestosettlesmssent' => $invoicestosettlesmssent,
     ]);
 }
+
 
 }
