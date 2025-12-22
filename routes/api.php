@@ -370,4 +370,7 @@ Route::get('/dashboardactivities', [ActivityController::class, 'dashboardActivit
 Route::get('/userdashboardactivities/{id}', [ActivityController::class, 'userDashboardActivities']); 
 Route::get('/useractivities/{id}', [ActivityController::class, 'userActivities']);  
 
-Route::get('/usertickets/{id}', [TicketController::class, 'userTickets']);  
+Route::get('/usertickets/{id}', [TicketController::class, 'userTickets']); 
+
+//refactored routes to increase load times
+Route::get('/lists/invoices/awaiting', [ListController::class, 'awaiting']);

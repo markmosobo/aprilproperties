@@ -95,151 +95,92 @@
                       </ul>
                     </div>
     
-                      <div class="card-body pb-0">
-                        <h5 class="card-title">Awaiting Invoicing <span>| {{ statements.length }} awaiting invoicing</span></h5>
-                        <p class="card-text">
-                          <div class="row">
-                            <div class="col d-flex">
-                              <button v-if="statements.length !== 0" class="me-2" @click="exportToExcel">Export</button>
-                              <router-link to="#" custom v-slot="{ href, navigate, isActive }">
-                                <a
-                                  :href="href"
-                                  :class="{ active: isActive }"
-                                   @click="openModal"
-                                  class="btn btn-sm btn-primary rounded-pill me-2"
-                                  style="background-color: darkgreen; border-color: darkgreen;"
-                                >
-                                  Create Invoice
-                                </a>
-                              </router-link>
-                              <router-link v-if="statements.length !== 0" to="#" custom v-slot="{ href, navigate, isActive }">
-                                <a
-                                  :href="href"
-                                  :class="{ active: isActive }"
-                                  class="btn btn-sm btn-primary rounded-pill me-2"
-                                  style="background-color: darkorange; border-color: darkorange;"
-                                >
-                                  ({{ statements.length }}) Remaining
-                                </a>
-                              </router-link>
-                            </div>
-                            <div class="col-auto d-flex justify-content-end">
-                              <div class="btn-group" role="group">
-                                <button
-                                  id="btnGroupDrop1"
-                                  type="button"
-                                  style="background-color: darkgreen; border-color: darkgreen;"
-                                  class="btn btn-sm btn-primary rounded-pill dropdown-toggle"
-                                  data-toggle="dropdown"
-                                  data-bs-toggle="dropdown"
-                                  aria-haspopup="true"
-                                  aria-expanded="false"
-                                >
-                                  <i class="ri-add-line"></i>
-                                </button>
-                                <div class="dropdown-menu" aria-labelledby="btnGroupDrop1">
-                                  <a @click="navigateTo('/awaitinginvoicing')" class="dropdown-item" href="#">
-                                    <i class="ri-file-list-2-fill mr-2"></i>Awaiting Invoicing
-                                  </a>
-                                  <a @click="navigateTo('/invoicestosettle')" class="dropdown-item" href="#">
-                                    <i class="ri-file-edit-fill mr-2"></i>Invoices to Settle
-                                  </a>
-                                  <a @click="navigateTo('/settledinvoices')" class="dropdown-item" href="#">
-                                    <i class="ri-bank-card-fill mr-2"></i>Settled Invoices
-                                  </a>
-                                  <a @click="navigateTo('/managedproperties')" class="dropdown-item" href="#">
-                                    <i class="ri-building-fill mr-2"></i>Properties
-                                  </a>
-                                  <a @click="navigateTo('/pmstenants')" class="dropdown-item" href="#">
-                                    <i class="ri-user-fill mr-2"></i>Tenants
-                                  </a>
-                                  <a @click="navigateTo('/pmslandlords')" class="dropdown-item" href="#">
-                                    <i class="ri-user-fill mr-2"></i>Landlords
-                                  </a>
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-                        </p>
+                    <div class="card-body pb-0">
+                      <h5 class="card-title">
+                        Awaiting Invoicing
+                        <span v-if="statements.length">
+                          | {{ statements.length }} awaiting invoicing
+                        </span>
+                      </h5>
 
-                        <!-- Display table when statements.length is not zero -->
-                        <div>
-                          <table id="AllStatementsTable" class="table table-borderless">
-                            <thead>
-                              <tr>
-                                <th scope="col">Tenant</th>
-                                <th scope="col">Property</th>
-                                <th scope="col">Detail</th>
-                                <th scope="col">Due</th>
-                                <th scope="col">Paid</th>
-                                <th scope="col">Bal</th>
-                                <th scope="col">Generated</th>
-                                <th scope="col">Status</th>
-                                <th scope="col">Action</th>
-                              </tr>
-                            </thead>
-                            <!-- Spinner shown while data is initializing -->
-                            <tbody v-if="initializing">
-                              <tr>
-                                <td colspan="7" class="text-center">
-                                  <div class="spinner-border text-primary" role="status">
-                                    <span class="visually-hidden">Loading...</span>
-                                  </div>
-                                </td>
-                              </tr>
-                            </tbody>
-                            <tbody v-else>
-                              <tr v-for="statement in statements" :key="statement.id">
-                                <td>{{ statement.tenant ? statement.tenant.first_name + ' ' + statement.tenant.last_name : 'N/A' }}</td>
-                                <td>{{ statement.property.name }}</td>
-                                <td>{{ statement.details }}</td>
-                                <td>{{ formatNumber(statement.total) }}</td>
-                                <td>{{ formatNumber(statement.paid) }}</td>
-                                <td>{{ formatNumber(statement.balance) }}</td>
-                                <td>{{ format_date(statement.created_at) }}</td>
-                                <td>
-                                  <span v-if="statement.status == 0 && statement.water_bill == null" class="badge bg-info text-dark"><i class="bi bi-clipboard2-x"></i> Not Invoiced</span>
-                                  <span v-else-if="statement.status == 1" class="badge bg-success"><i class="bi bi-clipboard2-check"></i> Settled</span>
-                                  <span v-else-if="statement.status == 0 && statement.water_bill !== null" class="badge bg-warning text-dark"><i class="bi bi-clipboard2-x"></i> Not Settled</span>
-                                  <span v-else class="badge bg-dark text-light"><i class="bi bi-exclamation-triangle me-1"></i> Vacant</span>
-                                </td>
-                                <td>
-                                  <div class="btn-group" role="group">
-                                    <button
-                                      id="btnGroupDrop1"
-                                      type="button"
-                                      style="background-color: darkgreen; border-color: darkgreen;"
-                                      class="btn btn-sm btn-primary rounded-pill dropdown-toggle"
-                                      data-toggle="dropdown"
-                                      data-bs-toggle="dropdown"
-                                      aria-haspopup="true"
-                                      aria-expanded="false"
-                                    >
-                                      Action
-                                    </button>
-                                    <div class="dropdown-menu" aria-labelledby="btnGroupDrop1">
-                                      <a @click="viewInvoice(statement)" class="dropdown-item" href="#"><i class="ri-eye-fill mr-2"></i>View</a>
-                                      <a v-if="statement.status == 0 && statement.water_bill == null" @click="invoiceTenant(statement)" class="dropdown-item" href="#"><i class="ri-bill-line mr-2"></i>Invoice</a>
-                                      <a v-if="statement.status == 0 && statement.water_bill !== null" @click="settleTenant(statement.id, statement.pms_tenant_id)" class="dropdown-item" href="#"><i class="ri-check-fill mr-2"></i>Settle</a>
-                                      <a @click="editInvoice(statement)" class="dropdown-item" href="#"><i class="ri-pencil-fill mr-2"></i>Edit</a> 
-                                      <a @click="deleteInvoice(statement.id)" class="dropdown-item" href="#"><i class="ri-delete-bin-line mr-2"></i>Delete</a>
-                                    </div>
-                                  </div>
-                                </td>
-                              </tr>
-                            </tbody>
-                          </table>
-                          <div>
-                            <strong>Total: 
-                              Due: {{ formatNumber(calculateTotal('total')) }},
-                              Paid: {{ formatNumber(calculateTotal('paid')) }},
-                              Bal: {{ formatNumber(calculateTotal('balance')) }}
-                            </strong>
+                      <div class="row mb-3">
+                        <div class="col d-flex">
+                          <button v-if="statements.length" class="me-2" @click="exportToExcel">Export</button>
+                          <button class="btn btn-sm btn-primary rounded-pill me-2" style="background-color: darkgreen; border-color: darkgreen;" @click="openModal">
+                            Create Invoice
+                          </button>
+                          <span v-if="statements.length" class="btn btn-sm btn-warning rounded-pill">
+                            ({{ statements.length }}) Remaining
+                          </span>
+                        </div>
+                        <div class="col-auto d-flex justify-content-end">
+                          <div class="btn-group" role="group">
+                            <button type="button" class="btn btn-sm btn-primary rounded-pill dropdown-toggle" style="background-color: darkgreen; border-color: darkgreen;" data-bs-toggle="dropdown">
+                              <i class="ri-add-line"></i>
+                            </button>
+                            <div class="dropdown-menu">
+                              <a @click="navigateTo('/awaitinginvoicing')" class="dropdown-item">Awaiting Invoicing</a>
+                              <a @click="navigateTo('/invoicestosettle')" class="dropdown-item">Invoices to Settle</a>
+                              <a @click="navigateTo('/settledinvoices')" class="dropdown-item">Settled Invoices</a>
+                              <a @click="navigateTo('/managedproperties')" class="dropdown-item">Properties</a>
+                              <a @click="navigateTo('/pmstenants')" class="dropdown-item">Tenants</a>
+                              <a @click="navigateTo('/pmslandlords')" class="dropdown-item">Landlords</a>
+                            </div>
                           </div>
                         </div>
-
-                        
                       </div>
+
+                    <div v-if="initializing" class="text-center my-4">
+                      <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                      </div>
+                    </div>
+
+                    <table v-show="!initializing && statements.length" id="AllStatementsTable" class="table table-borderless">
+                      <thead>
+                        <tr>
+                          <th>Tenant</th>
+                          <th>Property</th>
+                          <th>Detail</th>
+                          <th>Due</th>
+                          <th>Paid</th>
+                          <th>Bal</th>
+                          <th>Generated</th>
+                          <th>Status</th>
+                          <th>Action</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr v-for="statement in statements" :key="statement.id">
+                          <td>{{ statement.tenant ? statement.tenant.first_name + ' ' + statement.tenant.last_name : 'N/A' }}</td>
+                          <td>{{ statement.property ? statement.property.name : 'N/A' }}</td>
+                          <td>{{ statement.details }}</td>
+                          <td>{{ formatNumber(statement.total) }}</td>
+                          <td>{{ formatNumber(statement.paid) }}</td>
+                          <td>{{ formatNumber(statement.balance) }}</td>
+                          <td>{{ format_date(statement.created_at) }}</td>
+                          <td>
+                            <span v-if="statement.status == 0 && !statement.water_bill" class="badge bg-info text-dark">Not Invoiced</span>
+                            <span v-else-if="statement.status == 1" class="badge bg-success">Settled</span>
+                            <span v-else-if="statement.status == 0 && statement.water_bill" class="badge bg-warning text-dark">Not Settled</span>
+                            <span v-else class="badge bg-dark text-light">Vacant</span>
+                          </td>
+                          <td> <div class="btn-group" role="group"> <button type="button" class="btn btn-sm btn-primary rounded-pill dropdown-toggle" style="background-color: darkgreen; border-color: darkgreen;" data-bs-toggle="dropdown"> Action </button> <div class="dropdown-menu"> <a @click="viewInvoice(statement)" class="dropdown-item"><i class="ri-eye-fill mr-2"></i>View</a> <a v-if="statement.status == 0 && !statement.water_bill" @click="invoiceTenant(statement)" class="dropdown-item"><i class="ri-bill-line mr-2"></i>Invoice</a> <a v-if="statement.status == 0 && statement.water_bill" @click="settleTenant(statement.id, statement.pms_tenant_id)" class="dropdown-item"><i class="ri-check-fill mr-2"></i>Settle</a> <a @click="editInvoice(statement)" class="dropdown-item"><i class="ri-pencil-fill mr-2"></i>Edit</a> <a @click="deleteInvoice(statement.id)" class="dropdown-item"><i class="ri-delete-bin-line mr-2"></i>Delete</a> </div> </div> </td>
+                        </tr>
+                      </tbody>
+                    </table>
+
+
+                      <div v-if="statements.length" class="mt-2">
+                        <strong>
+                          Total: Due: {{ formatNumber(calculateTotal('total')) }},
+                          Paid: {{ formatNumber(calculateTotal('paid')) }},
+                          Bal: {{ formatNumber(calculateTotal('balance')) }}
+                        </strong>
+                      </div>
+                    </div>
+
+
 
                     <!-- Modal -->
                     <div class="modal fade" id="invoiceTenantModal" tabindex="-1" aria-labelledby="invoiceTenantModalLabel" aria-hidden="true">
@@ -430,7 +371,8 @@
                  
     
                   </div>
-                </div><!-- End Top Selling -->
+                </div>
+                <!-- End Top Selling -->
     
             </div>
         </section>
@@ -492,12 +434,13 @@
           loading: true,
           invoicing: false,
           generating: false,
-          initializing: true,
+          initializing: false,
           addInvoicePermission: '',
           invoiceTenantPermission: '',
           lastmonthBalance: '',
           lastMonth: '',
-          prevArrears: ''
+          prevArrears: '',
+          dataTableInitialized: false, // Track DataTable init
         }
       },
        watch: {
@@ -773,7 +716,8 @@
         },
         generateMonthsArray() {
           const date = new Date();
-          const currentYear = date.getFullYear();
+          // const currentYear = date.getFullYear();
+          const currentYear = date.getFullYear() + 1;
           const monthsArray = [];
 
           const monthNames = [
@@ -1654,7 +1598,8 @@
             'July', 'August', 'September', 'October', 'November', 'December'
           ];
           const monthIndex = currentDate.getMonth();
-          const year = currentDate.getFullYear();
+          // const year = currentDate.getFullYear();
+          const year = currentDate.getFullYear() + 1;
           return `${months[monthIndex]} ${year}`;
         },
         getUserPermissions(id) {
@@ -1702,37 +1647,34 @@
               });
         },
         loadLists() {
-          this.initializing = true; // Start spinner
-          axios.get('api/lists')
-            .then((response) => {
-              this.statements = response.data.lists.allawaitinginvoicing;
+            this.initializing = true;
 
-              // Register activity after invoices retrieval
-              const payload = {
-                description: `${this.current_user} visited awaiting invoicing page`,
-                user_id: this.current_user_id,
-              };
+            axios.get('api/lists/invoices/awaiting')
+              .then((response) => {
+                this.statements = response.data.awaitinginvoicing;
+                this.tenants = response.data.pmstenants;
+                this.filteredTenants = this.tenants;
+                this.expenses = response.data.pmsexpenses;
 
-              axios.post('api/activity', payload).then((response) => {
-                console.log(response)
+                this.totalAmountPaid = this.calculateTotalAmountPaid();
+
+                // Initialize DataTable after a short delay
+                setTimeout(() => {
+                  $("#AllStatementsTable").DataTable();
+                }, 10);
               })
+              .catch((error) => {
+                console.error('Error fetching awaiting invoices:', error);
+              })
+              .finally(() => {
+                this.initializing = false;
+              });
+          },
 
-              this.tenants = response.data.lists.pmstenants;
-              this.filteredTenants = this.tenants;
-              this.expenses = response.data.lists.pmsexpenses;
-              // Calculate the total amount paid
-              this.totalAmountPaid = this.calculateTotalAmountPaid();
-              setTimeout(() => {
-                $("#AllStatementsTable").DataTable();
-              }, 10);
-            })
-            .catch((error) => {
-              console.error('Error fetching user list:', error);
-            })
-            .finally(() => {
-              this.initializing = false; // Stop spinner
-            });
-        },
+
+
+
+
       calculateDueDate(rentMonth) {
           let dueDate = new Date(rentMonth);
           dueDate.setDate(5);

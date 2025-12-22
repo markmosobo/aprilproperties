@@ -331,4 +331,29 @@ class ListController extends Controller
 
             
     }
+
+public function awaiting()
+{
+    $awaitinginvoicing = PmsStatement::latest()
+        ->whereNull('water_bill')
+        ->where('status', 0)
+        ->with(['property', 'tenant', 'unit'])
+        ->whereMonth('created_at', Carbon::now()->month)
+        ->get();
+
+    $pmstenants = PmsTenant::orderBy('id', 'desc')
+        ->with(['unit', 'property'])
+        ->get();
+
+    $pmsexpenses = PmsExpense::with('user')
+        ->latest()
+        ->get();
+
+    return response()->json([
+        'awaitinginvoicing' => $awaitinginvoicing,
+        'pmstenants'        => $pmstenants,
+        'pmsexpenses'       => $pmsexpenses,
+    ]);
+}
+
 }
