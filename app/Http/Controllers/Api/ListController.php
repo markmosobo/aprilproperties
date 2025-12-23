@@ -517,4 +517,57 @@ class ListController extends Controller
             'pmstenants' => $pmstenants,
         ]);
     } 
+
+    public function rentingTenants()
+    {
+        $pmsproperties = PmsProperty::latest()->with('landlord','images','units')->get();
+
+        $pmsrentingtenants = PmsTenant::orderBy('id', 'desc')
+            ->with('unit','property')
+            ->where('status', 1)
+            ->get();
+
+        return response()->json([
+            'pmsproperties' => $pmsproperties,
+            'pmsrentingtenants' => $pmsrentingtenants
+        ]);
+    }
+
+    public function vacatedTenants()
+    {
+        $pmsproperties = PmsProperty::latest()->with('landlord','images','units')->get();
+
+        $pmsvacatedtenants = PmsTenant::orderBy('id', 'desc')
+            ->with('unit','property')
+            ->where('status', 0)
+            ->get();
+
+        return response()->json([
+            'pmsproperties' => $pmsproperties,
+            'pmsvacatedtenants' => $pmsvacatedtenants
+        ]);
+    }
+
+        public function expenses()
+    {
+        // Get latest expenses with user relationship
+        $pmsexpenses = PmsExpense::with('user')->latest()->get();
+
+        // Get all units with property relationship
+        $units = PmsUnit::with('property')->get();
+
+        // Get all tenants with unit and property
+        $pmstenants = PmsTenant::orderBy('id', 'desc')->with('unit', 'property')->get();
+
+        // Get all properties with landlord, images, and units
+        $pmsproperties = PmsProperty::latest()->with('landlord', 'images', 'units')->get();
+
+        // Return as JSON
+        return response()->json([
+            'pmsexpenses' => $pmsexpenses,
+            'units' => $units,
+            'pmstenants' => $pmstenants,
+            'pmsproperties' => $pmsproperties,
+        ]);
+    }
 }
