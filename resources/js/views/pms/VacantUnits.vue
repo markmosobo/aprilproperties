@@ -892,9 +892,9 @@
             });
       },
       loadLists() {
-           axios.get('/api/lists').then((response) => {
+           axios.get('/api/lists/vacant-units').then((response) => {
    
-           this.vacantunits = response.data.lists.vacantunits;
+           this.vacantunits = response.data.vacantunits;
            console.log("props", response)
            setTimeout(() => {
                 $("#AllPropertiesTable").DataTable();

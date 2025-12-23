@@ -357,36 +357,164 @@ class ListController extends Controller
     }
 
     public function getInvoicesToSettle()
-{
-    // All invoices to settle
-    $invoicestosettle = PmsStatement::latest()
-        ->whereNotNull('water_bill')
-        ->where('status', 0)
-        ->with('property', 'tenant', 'unit')
+    {
+        // All invoices to settle
+        $invoicestosettle = PmsStatement::latest()
+            ->whereNotNull('water_bill')
+            ->where('status', 0)
+            ->with('property', 'tenant', 'unit')
+            ->get();
+
+        // SMS not sent
+        $invoicestosettlesmsnotsent = PmsStatement::latest()
+            ->whereNotNull('water_bill')
+            ->where('status', 0)
+            ->where('sms_status', 0)
+            ->with('property', 'tenant', 'unit')
+            ->get();
+
+        // SMS sent
+        $invoicestosettlesmssent = PmsStatement::latest()
+            ->whereNotNull('water_bill')
+            ->where('status', 0)
+            ->where('sms_status', 1)
+            ->with('property', 'tenant', 'unit')
+            ->get();
+
+        return response()->json([
+            'invoicestosettle' => $invoicestosettle,
+            'invoicestosettlesmsnotsent' => $invoicestosettlesmsnotsent,
+            'invoicestosettlesmssent' => $invoicestosettlesmssent,
+        ]);
+    }
+
+    public function settledInvoices()
+    {
+        $settledinvoices = PmsStatement::latest()
+            ->whereNotNull('water_bill')
+            ->where('status', 1)
+            ->with(['property', 'tenant', 'unit'])
+            ->get();
+
+        $pmsexpenses = PmsExpense::with('user')->latest()->get();
+
+        return response()->json([
+            'settledinvoices' => $settledinvoices,
+            'pmsexpenses'     => $pmsexpenses,
+        ]);
+    }
+
+    public function landlords()
+    {
+        $landlords = Landlord::latest()->get();
+
+        return response()->json([
+            'landlords' => $landlords
+        ]);
+    }
+
+    public function dashboard()
+    {
+        /* =============================
+         | COUNTS
+         ============================= */
+        $pmsPropertyCount = PmsProperty::all()->count();
+        $pmsVacantPropertyCount = PmsUnit::where('status', 0)->count();
+        $pmsRentedPropertyCount = PmsUnit::where('status', 1)->count();
+        $usersCount = User::all()->count();
+        $tenantsCount = PmsTenant::all()->count();
+        $rentingTenantsCount = PmsTenant::where('status', 1)->count();
+        $vacatedTenantsCount = PmsTenant::where('status', 0)->count();
+        $landlordsCount = Landlord::all()->count();
+
+        /* =============================
+         | INVOICE COUNTS
+         ============================= */
+        $allAwaitingInvoicing = PmsStatement::whereNull('water_bill')
+            ->where('status', 0)
+            ->get();
+
+        $invoicesToSettle = PmsStatement::whereNotNull('water_bill')
+            ->where('status', 0)
+            ->get();
+
+        $settledInvoices = PmsStatement::where('status', 1)->get();
+
+
+
+        return response()->json([
+            'dashboard' => [
+                'pmspropertycount' => $pmsPropertyCount,
+                'pmsvacantpropertycount' => $pmsVacantPropertyCount,
+                'pmsrentedpropertycount' => $pmsRentedPropertyCount,
+
+                'userscount' => $usersCount,
+                'landlordscount' => $landlordsCount,
+                'tenantscount' => $tenantsCount,
+                'rentingtenantscount' => $rentingTenantsCount,
+                'vacatedtenantscount' => $vacatedTenantsCount,
+
+                'allawaitinginvoicing' => $allAwaitingInvoicing,
+                'invoicestosettle' => $invoicesToSettle,
+                'settledinvoices' => $settledInvoices,
+
+            ]
+        ]);
+    }
+
+    public function properties()
+    {
+        $pmsproperties = PmsProperty::latest()
+            ->with(['landlord', 'images', 'units'])
+            ->get();
+
+        $landlords = Landlord::all();
+
+        return response()->json([
+            'pmsproperties' => $pmsproperties,
+            'landlords' => $landlords,
+        ]);
+    }
+
+    public function rentedUnits()
+    {
+        $rentedunits = PmsUnit::where('status', 1)
+            ->with('property')
+            ->get();
+
+        return response()->json([
+            'rentedunits' => $rentedunits,
+        ]);
+    }
+
+    public function vacantUnits()
+    {
+        $vacantunits = PmsUnit::where('status', 0)
+        ->with('property')
         ->get();
 
-    // SMS not sent
-    $invoicestosettlesmsnotsent = PmsStatement::latest()
-        ->whereNotNull('water_bill')
-        ->where('status', 0)
-        ->where('sms_status', 0)
-        ->with('property', 'tenant', 'unit')
-        ->get();
 
-    // SMS sent
-    $invoicestosettlesmssent = PmsStatement::latest()
-        ->whereNotNull('water_bill')
-        ->where('status', 0)
-        ->where('sms_status', 1)
-        ->with('property', 'tenant', 'unit')
-        ->get();
+        return response()->json([
+            'vacantunits' => $vacantunits,
+        ]);
+    }   
 
-    return response()->json([
-        'invoicestosettle' => $invoicestosettle,
-        'invoicestosettlesmsnotsent' => $invoicestosettlesmsnotsent,
-        'invoicestosettlesmssent' => $invoicestosettlesmssent,
-    ]);
-}
+    public function tenants()
+    {
+        $pmsproperties = Property::latest()
+            ->with('type', 'images')
+            ->get();
 
+        $units = PmsUnit::all();
 
+        $pmstenants = PmsTenant::orderBy('id', 'desc')
+            ->with('unit', 'property')
+            ->get();
+
+        return response()->json([
+            'pmsproperties' => $pmsproperties,
+            'units' => $units,
+            'pmstenants' => $pmstenants,
+        ]);
+    } 
 }

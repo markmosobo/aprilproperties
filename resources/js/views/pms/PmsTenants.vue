@@ -75,56 +75,75 @@
             
                       </p>
     
-                      <table id="AllPropertiesTable" class="table table-borderless">
-                        <thead>
-                          <tr>
-                            <th scope="col">Full Name</th>
-                            <th scope="col">Property</th>
-                            <th scope="col">Unit No</th>
-                            <th scope="col">Status</th>
-                            <th scope="col">Action</th>
-                          </tr>
-                        </thead>
-                        <!-- Spinner shown while data is initializing -->
-                        <tbody v-if="initializing">
-                          <tr>
-                            <td colspan="7" class="text-center">
-                              <div class="spinner-border text-primary" role="status">
-                                <span class="visually-hidden">Loading...</span>
-                              </div>
-                            </td>
-                          </tr>
-                        </tbody>
-                        <tbody v-else>
-                          <tr v-for="tenant in tenants" :key="tenant.id">
-                            <td>{{tenant.first_name}} {{tenant.last_name}}</td>
-                            <td>{{tenant.property.name}}</td>
-                            <td>{{tenant.unit.unit_number}}</td>
-                            <td>
-                              <span v-if="tenant.status == 0" class="badge bg-warning text-dark"><i class="bi bi-exclamation-triangle me-1"></i> Vacated</span>   
-                              <span v-else-if="tenant.status == 1" class="badge bg-success"><i class="bi bi-check-circle me-1"></i> Renting</span>
-                              <span v-else class="badge bg-light text-dark"><i class="bi bi-star me-1"></i> Closed</span>
+  <!-- Spinner shown when initializing -->
+  <div v-if="initializing" class="text-center my-4">
+    <div class="spinner-border text-primary" role="status">
+      <span class="visually-hidden">Loading...</span>
+    </div>
+  </div>
 
-                            </td>
-                            <td>
-                              <div class="btn-group" role="group">
-                                  <button id="btnGroupDrop1" type="button" style="background-color: darkgreen; border-color: darkgreen;" class="btn btn-sm btn-primary rounded-pill dropdown-toggle" data-toggle="dropdown" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-                                  Action
-                                  </button>
-                                  <div class="dropdown-menu" aria-labelledby="btnGroupDrop1" style="">
-                                  <a class="dropdown-item" @click="viewTenant(tenant )" href="#"><i class="ri-eye-fill mr-2"></i>View</a>                                            
-                                  <!-- <a @click="navigateTo('/pmstenantstatements/'+tenant.id )" class="dropdown-item" href="#"><i class="ri-eye-fill mr-2"></i>View Statements</a> -->
-                                  <a @click="navigateTo('/pmstenantinvoices/'+tenant.id )" class="dropdown-item" href="#"><i class="ri-eye-fill mr-2"></i>View Invoices</a>
-                                  <a v-if="editTenantPermission" @click="editTenant(tenant)" class="dropdown-item" href="#"><i class="ri-pencil-fill mr-2"></i>Edit</a>
-                                  <a v-if="tenant.status == 1 && vacateTenantPermission" @click="vacateTenant(tenant.id)" class="dropdown-item" href="#"><i class="ri-eye-close-fill mr-2"></i>Vacate</a>
-                                  <a v-if="tenant.status == 2" @click="reopenTenant(tenant.id)" class="dropdown-item" href="#"><i class="ri-refresh-fill mr-2"></i>Reopen</a>
-                                  <a v-if="deleteTenantPermission" @click="deleteTenant(tenant.id)" class="dropdown-item" href="#"><i class="ri-delete-bin-line mr-2"></i>Delete</a>
-                                  </div>
-                              </div>
-                            </td>
-                          </tr>
-                        </tbody>
-                      </table>
+  <!-- Table always in DOM; content filled after loading -->
+  <table v-show="!initializing" id="AllPropertiesTable" class="table table-borderless">
+    <thead>
+      <tr>
+        <th>Full Name</th>
+        <th>Property</th>
+        <th>Unit No</th>
+        <th>Status</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr v-for="tenant in tenants" :key="tenant.id">
+        <td>{{ tenant.first_name }} {{ tenant.last_name }}</td>
+        <td>{{ tenant.property.name }}</td>
+        <td>{{ tenant.unit.unit_number }}</td>
+        <td>
+          <span v-if="tenant.status == 0" class="badge bg-warning text-dark">
+            <i class="bi bi-exclamation-triangle me-1"></i> Vacated
+          </span>
+          <span v-else-if="tenant.status == 1" class="badge bg-success">
+            <i class="bi bi-check-circle me-1"></i> Renting
+          </span>
+          <span v-else class="badge bg-light text-dark">
+            <i class="bi bi-star me-1"></i> Closed
+          </span>
+        </td>
+        <td>
+          <div class="btn-group" role="group">
+            <button
+              type="button"
+              class="btn btn-sm btn-primary rounded-pill dropdown-toggle"
+              style="background-color: darkgreen; border-color: darkgreen;"
+              data-bs-toggle="dropdown"
+            >
+              Action
+            </button>
+            <div class="dropdown-menu">
+              <a class="dropdown-item" @click="viewTenant(tenant)" href="#">
+                <i class="ri-eye-fill mr-2"></i>View
+              </a>
+              <a @click="navigateTo('/pmstenantinvoices/' + tenant.id)" class="dropdown-item" href="#">
+                <i class="ri-eye-fill mr-2"></i>View Invoices
+              </a>
+              <a v-if="editTenantPermission" @click="editTenant(tenant)" class="dropdown-item" href="#">
+                <i class="ri-pencil-fill mr-2"></i>Edit
+              </a>
+              <a v-if="tenant.status == 1 && vacateTenantPermission" @click="vacateTenant(tenant.id)" class="dropdown-item" href="#">
+                <i class="ri-eye-close-fill mr-2"></i>Vacate
+              </a>
+              <a v-if="tenant.status == 2" @click="reopenTenant(tenant.id)" class="dropdown-item" href="#">
+                <i class="ri-refresh-fill mr-2"></i>Reopen
+              </a>
+              <a v-if="deleteTenantPermission" @click="deleteTenant(tenant.id)" class="dropdown-item" href="#">
+                <i class="ri-delete-bin-line mr-2"></i>Delete
+              </a>
+            </div>
+          </div>
+        </td>
+      </tr>
+    </tbody>
+  </table>
                       <!--show total tenants-->
                         <div><strong>Total Tenants: {{tenants.length}}</strong></div>
                     </div>
@@ -922,12 +941,12 @@
        }, 
         loadLists() {
           this.initializing = true; // Start spinner
-          axios.get('api/lists')
+          axios.get('/api/lists/tenants')
             .then((response) => {
-              this.properties = response.data.lists.pmsproperties;
+              this.properties = response.data.pmsproperties;
               this.filteredProperties = this.properties;
-              this.units = response.data.lists.units;
-              this.tenants = response.data.lists.pmstenants;
+              this.units = response.data.units;
+              this.tenants = response.data.pmstenants;
               setTimeout(() => {
                 $("#AllPropertiesTable").DataTable();
               }, 10);

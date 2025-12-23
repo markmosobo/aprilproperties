@@ -643,8 +643,8 @@ export default {
       this.currentYear = new Date().getFullYear();
     },
     loadLists() {
-      axios.get('api/lists').then(response => {
-        const data = response.data.lists;
+      axios.get('/api/dashboard').then(response => {
+        const data = response.data.dashboard;
         this.properties = data.properties;
         this.openproperties = data.openproperties;
         this.closedproperties = data.closedproperties;

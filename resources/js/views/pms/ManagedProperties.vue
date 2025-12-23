@@ -982,10 +982,10 @@
         },
         loadLists() {
           this.initializing = true; // Start spinner
-          axios.get('api/lists')
+          axios.get('api/lists/properties')
             .then((response) => {
-              this.properties = response.data.lists.pmsproperties;
-              this.landlords = response.data.lists.landlords;
+              this.properties = response.data.pmsproperties;
+              this.landlords = response.data.landlords;
               this.filteredLandlords = this.landlords;
 
               // Register activity after properties retrieval

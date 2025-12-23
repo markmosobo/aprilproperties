@@ -892,9 +892,9 @@
               });
         },
         loadLists() {
-             axios.get('/api/lists').then((response) => {
+             axios.get('/api/lists/rented-units').then((response) => {
      
-             this.rentedunits = response.data.lists.rentedunits;
+             this.rentedunits = response.data.rentedunits;
              console.log("props", response)
              setTimeout(() => {
                   $("#AllPropertiesTable").DataTable();

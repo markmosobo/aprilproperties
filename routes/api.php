@@ -375,3 +375,10 @@ Route::get('/usertickets/{id}', [TicketController::class, 'userTickets']);
 //refactored routes to increase load times
 Route::get('/lists/invoices/awaiting', [ListController::class, 'awaiting']);
 Route::get('/lists/invoices/to-settle', [ListController::class, 'getInvoicesToSettle']);
+Route::get('/lists/invoices/settled', [ListController::class, 'settledInvoices']);
+Route::get('/landlords', [ListController::class, 'landlords']);
+Route::get('/dashboard', [ListController::class, 'dashboard']);
+Route::get('/lists/properties', [ListController::class, 'properties']);
+Route::get('/lists/rented-units', [ListController::class, 'rentedUnits']);
+Route::get('/lists/vacant-units', [ListController::class, 'vacantUnits']);
+Route::get('/lists/tenants', [ListController::class, 'tenants']);

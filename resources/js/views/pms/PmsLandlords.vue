@@ -54,53 +54,66 @@
                         </div>   
             
                       </p>
-    
-                      <table id="AlllandlordsTable" class="table table-borderless">
-                        <thead>
-                          <tr>
-                            <th scope="col">Full Name</th>
-                            <th scope="col">Email Address</th>
-                            <th scope="col">Phone No.</th>
-                            <th scope="col">Commission</th>
-                            <th scope="col">Action</th>
-                          </tr>
-                        </thead>
-                        <!-- Spinner shown while data is initializing -->
-                        <tbody v-if="initializing">
-                          <tr>
-                            <td colspan="7" class="text-center">
-                              <div class="spinner-border text-primary" role="status">
-                                <span class="visually-hidden">Loading...</span>
-                              </div>
-                            </td>
-                          </tr>
-                        </tbody>
-                        <tbody v-else>
-                          <tr v-for="landlord in landlords" :key="landlord.id">
-                            <td>{{landlord.first_name}} {{landlord.last_name}}</td>
-                            <td>{{landlord.email ?? "N/A"}}</td>
-                            <td>{{landlord.phone_no ?? "N/A"}}</td>
-                            <td>
-                              {{landlord.commission ?? landlord.fixed_commission ?? 'N/A' }}
-                            </td>
+<div v-show="initializing" class="text-center my-4">
+  <div class="spinner-border text-primary" role="status">
+    <span class="visually-hidden">Loading...</span>
+  </div>
+</div>
 
-                            <td>
-                              <div class="btn-group" role="group">
-                                  <button id="btnGroupDrop1" type="button" style="background-color: darkgreen; border-color: darkgreen;" class="btn btn-sm btn-primary rounded-pill dropdown-toggle" data-toggle="dropdown" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-                                  Action
-                                  </button>
-                                  <div class="dropdown-menu" aria-labelledby="btnGroupDrop1" style="">
-                                  <a @click="viewLandlord(landlord)" class="dropdown-item" href="#"><i class="ri-eye-fill mr-2"></i>View</a> 
-                                  <a @click="navigateTo('/pmslandlordproperties/'+landlord.id )" class="dropdown-item" href="#"><i class="ri-eye-fill mr-2"></i>View Property</a>
-                                   <!-- <a @click="navigateTo('/pmslandlordstatements/'+landlord.id )" class="dropdown-item" href="#"><i class="ri-eye-fill mr-2"></i>View Invoices</a>                                            -->
-                                  <a v-if="editLandlordPermission" @click="editLandlord(landlord)" class="dropdown-item" href="#"><i class="ri-pencil-fill mr-2"></i>Edit</a>
-                                  <a v-if="deleteLandlordPermission" @click="deleteLandlord(landlord.id)" class="dropdown-item" href="#"><i class="ri-delete-bin-line mr-2"></i>Delete</a>
-                                  </div>
-                              </div>
-                            </td>
-                          </tr>
-                        </tbody>
-                      </table>
+    
+<table
+  id="AlllandlordsTable"
+  class="table table-borderless"
+  v-show="!initializing"
+>
+  <thead>
+    <tr>
+      <th scope="col">Full Name</th>
+      <th scope="col">Email Address</th>
+      <th scope="col">Phone No.</th>
+      <th scope="col">Commission</th>
+      <th scope="col">Action</th>
+    </tr>
+  </thead>
+
+  <tbody>
+    <tr v-for="landlord in landlords" :key="landlord.id">
+      <td>{{ landlord.first_name }} {{ landlord.last_name }}</td>
+      <td>{{ landlord.email ?? 'N/A' }}</td>
+      <td>{{ landlord.phone_no ?? 'N/A' }}</td>
+      <td>{{ landlord.commission ?? landlord.fixed_commission ?? 'N/A' }}</td>
+
+      <td>
+        <div class="btn-group" role="group">
+          <button
+            type="button"
+            class="btn btn-sm btn-primary rounded-pill dropdown-toggle"
+            style="background-color: darkgreen; border-color: darkgreen;"
+            data-bs-toggle="dropdown"
+          >
+            Action
+          </button>
+
+          <div class="dropdown-menu">
+            <a @click="viewLandlord(landlord)" class="dropdown-item">
+              <i class="ri-eye-fill me-2"></i>View
+            </a>
+            <a @click="navigateTo('/pmslandlordproperties/' + landlord.id)" class="dropdown-item">
+              <i class="ri-eye-fill me-2"></i>View Property
+            </a>
+            <a v-if="editLandlordPermission" @click="editLandlord(landlord)" class="dropdown-item">
+              <i class="ri-pencil-fill me-2"></i>Edit
+            </a>
+            <a v-if="deleteLandlordPermission" @click="deleteLandlord(landlord.id)" class="dropdown-item">
+              <i class="ri-delete-bin-line me-2"></i>Delete
+            </a>
+          </div>
+        </div>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
     
                     </div>
     
@@ -860,9 +873,9 @@
         },
         loadLists() {
           this.initializing = true; // Start spinner
-          axios.get('api/lists')
+          axios.get('api/landlords')
             .then((response) => {
-              this.landlords = response.data.lists.landlords;
+              this.landlords = response.data.landlords;
 
               // Register activity after landlords retrieval
               const payload = {

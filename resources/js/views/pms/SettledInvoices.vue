@@ -93,8 +93,19 @@
                           </div>
                         </div>
                       </div>
+
+                      <div v-if="initializing" class="text-center my-4">
+                        <div class="spinner-border text-primary" role="status">
+                          <span class="visually-hidden">Loading...</span>
+                        </div>
+                      </div>
+
     
-                      <table id="AllStatementsTable" class="table table-borderless">
+                      <table
+                          id="AllStatementsTable"
+                          class="table table-borderless"
+                          v-show="!initializing"
+                        >
                         <thead>
                           <tr>
                             <th scope="col">Tenant</th>
@@ -1283,24 +1294,29 @@
         },
         loadLists() {
           this.initializing = true; // Start spinner
-          axios.get('api/lists')
+
+          axios.get('api/lists/invoices/settled')
             .then((response) => {
-               this.statements = response.data.lists.settledinvoices;
-               this.expenses = response.data.lists.pmsexpenses;
-               console.log(this.statements)
-               // Calculate the total amount paid
+              this.statements = response.data.settledinvoices;
+              this.expenses = response.data.pmsexpenses || [];
+
               this.totalAmountPaid = this.calculateTotalAmountPaid();
-               setTimeout(() => {
-                    $("#AllStatementsTable").DataTable();
-                }, 10);
+
+              // Init DataTable ONCE, after DOM is stable
+              setTimeout(() => {
+                if (!$.fn.DataTable.isDataTable('#AllStatementsTable')) {
+                  $("#AllStatementsTable").DataTable();
+                }
+              }, 10);
             })
             .catch((error) => {
-              console.error('Error fetching user list:', error);
+              console.error('Error fetching settled invoices:', error);
             })
             .finally(() => {
               this.initializing = false; // Stop spinner
             });
         },
+
         calculateTotalAmountPaid() {
         if (!this.expenses || this.expenses.length === 0) {
               return 0; // If expenses data is empty or undefined, return 0
