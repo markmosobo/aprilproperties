@@ -349,10 +349,16 @@ class ListController extends Controller
             ->latest()
             ->get();
 
+        $pmsproperties = PmsProperty::latest()
+        ->with('landlord', 'images', 'units')
+        ->get();
+    
+
         return response()->json([
             'awaitinginvoicing' => $awaitinginvoicing,
             'pmstenants'        => $pmstenants,
             'pmsexpenses'       => $pmsexpenses,
+            'pmsproperties'       => $pmsproperties,
         ]);
     }
 
@@ -548,7 +554,7 @@ class ListController extends Controller
         ]);
     }
 
-        public function expenses()
+    public function expenses()
     {
         // Get latest expenses with user relationship
         $pmsexpenses = PmsExpense::with('user')->latest()->get();
@@ -569,5 +575,15 @@ class ListController extends Controller
             'pmstenants' => $pmstenants,
             'pmsproperties' => $pmsproperties,
         ]);
+    }
+
+    public function payments()
+    {
+        return response()->json([
+            'lists' => [
+                'payments' => Payment::orderBy('id')->get(),
+                'contacts' => Contact::orderBy('id')->get(),
+            ]
+        ], 200);
     }
 }

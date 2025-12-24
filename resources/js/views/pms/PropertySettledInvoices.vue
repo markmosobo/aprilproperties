@@ -1537,7 +1537,7 @@
         },
         async loadLists() {
           try {
-            const { data } = await axios.get('/api/lists');
+            const { data } = await axios.get('/api/lists/payments');
             const lists = data.lists;
 
             this.payments = lists.payments || [];

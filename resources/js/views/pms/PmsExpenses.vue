@@ -39,51 +39,51 @@
             
                       </p>
     
-<!-- Spinner shown while data is initializing -->
-<div v-if="initializing" class="text-center my-4">
-  <div class="spinner-border text-primary" role="status">
-    <span class="visually-hidden">Loading...</span>
-  </div>
-</div>
+                      <!-- Spinner shown while data is initializing -->
+                      <div v-if="initializing" class="text-center my-4">
+                        <div class="spinner-border text-primary" role="status">
+                          <span class="visually-hidden">Loading...</span>
+                        </div>
+                      </div>
 
-<!-- Table only shown when data is ready -->
-<table v-show="!initializing" id="AllPropertiesTable" class="table table-borderless">
-  <thead>
-    <tr>
-      <th scope="col">Reference No.</th>
-      <th scope="col">Type</th>
-      <th scope="col">Amount(KES)</th>
-      <th scope="col">Expended To</th>
-      <th scope="col">Checked By</th>
-      <th scope="col">Checked On</th>
-      <th scope="col">Action</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr v-for="expense in expenses" :key="expense.id">
-      <td>{{expense.ref_no}}</td>
-      <td>{{expense.payment_type}}</td>
-      <td>{{formatNumber(expense.amount_paid)}}</td>
-      <td>{{expense.paid_to}}</td>
-      <td>{{expense.user.first_name}} {{expense.user.last_name}}</td>
-      <td>{{format_date(expense.created_at)}}</td>
-      <td>
-        <div class="btn-group" role="group">
-          <button id="btnGroupDrop1" type="button" style="background-color: darkgreen; border-color: darkgreen;" class="btn btn-sm btn-primary rounded-pill dropdown-toggle" data-toggle="dropdown" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-            Action
-          </button>
-          <div class="dropdown-menu" aria-labelledby="btnGroupDrop1">
-            <a class="dropdown-item" @click="viewExpense(expense)" href="#"><i class="ri-eye-fill mr-2"></i>View</a>
-            <a v-if="expense.created_by == user.id" @click="navigateTo('/editexpense/'+expense.id )" class="dropdown-item" href="#"><i class="ri-pencil-fill mr-2"></i>Edit</a>
-            <a class="dropdown-item" @click="generateInvoice(expense.id)" href="#"><i class="ri-printer-fill mr-2"></i>Download Invoice</a>
-            <a v-if="editExpensePermission" @click="editExpense(expense)" class="dropdown-item" href="#"><i class="ri-pencil-fill mr-2"></i>Edit</a>
-            <a v-if="deleteExpensePermission" @click="deleteExpense(expense.id)" class="dropdown-item" href="#"><i class="ri-delete-bin-line mr-2"></i>Delete</a>
-          </div>
-        </div>
-      </td>
-    </tr>
-  </tbody>
-</table>
+                      <!-- Table only shown when data is ready -->
+                      <table v-show="!initializing" id="AllPropertiesTable" class="table table-borderless">
+                        <thead>
+                          <tr>
+                            <th scope="col">Reference No.</th>
+                            <th scope="col">Type</th>
+                            <th scope="col">Amount(KES)</th>
+                            <th scope="col">Expended To</th>
+                            <th scope="col">Checked By</th>
+                            <th scope="col">Checked On</th>
+                            <th scope="col">Action</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr v-for="expense in expenses" :key="expense.id">
+                            <td>{{expense.ref_no}}</td>
+                            <td>{{expense.payment_type}}</td>
+                            <td>{{formatNumber(expense.amount_paid)}}</td>
+                            <td>{{expense.paid_to}}</td>
+                            <td>{{expense.user.first_name}} {{expense.user.last_name}}</td>
+                            <td>{{format_date(expense.created_at)}}</td>
+                            <td>
+                              <div class="btn-group" role="group">
+                                <button id="btnGroupDrop1" type="button" style="background-color: darkgreen; border-color: darkgreen;" class="btn btn-sm btn-primary rounded-pill dropdown-toggle" data-toggle="dropdown" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                                  Action
+                                </button>
+                                <div class="dropdown-menu" aria-labelledby="btnGroupDrop1">
+                                  <a class="dropdown-item" @click="viewExpense(expense)" href="#"><i class="ri-eye-fill mr-2"></i>View</a>
+                                  <a v-if="expense.created_by == user.id" @click="navigateTo('/editexpense/'+expense.id )" class="dropdown-item" href="#"><i class="ri-pencil-fill mr-2"></i>Edit</a>
+                                  <a class="dropdown-item" @click="generateInvoice(expense.id)" href="#"><i class="ri-printer-fill mr-2"></i>Download Invoice</a>
+                                  <a v-if="editExpensePermission" @click="editExpense(expense)" class="dropdown-item" href="#"><i class="ri-pencil-fill mr-2"></i>Edit</a>
+                                  <a v-if="deleteExpensePermission" @click="deleteExpense(expense.id)" class="dropdown-item" href="#"><i class="ri-delete-bin-line mr-2"></i>Delete</a>
+                                </div>
+                              </div>
+                            </td>
+                          </tr>
+                        </tbody>
+                      </table>
 
                       <div><strong>Total Amount Paid: {{ formatNumber(calculateTotal()) }}</strong></div>
 

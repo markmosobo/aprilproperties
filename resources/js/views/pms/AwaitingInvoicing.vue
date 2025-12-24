@@ -103,25 +103,60 @@
                         </span>
                       </h5>
 
-                      <div class="row mb-3">
-                        <div class="col d-flex">
-                          <button v-if="statements.length" class="me-2" @click="exportToExcel">Export</button>
-                          <button class="btn btn-sm btn-primary rounded-pill me-2" style="background-color: darkgreen; border-color: darkgreen;" @click="openModal">
+                      <div class="row mb-3 align-items-center">
+                        <div class="col d-flex align-items-center gap-2">
+
+                          <!-- Export (utility) -->
+                          <button
+                            v-if="statements.length"
+                            class="btn btn-sm btn-light"
+                            @click="exportToExcel"
+                          >
+                            Export
+                          </button>
+
+                          <!-- Primary action -->
+                          <button
+                            class="btn btn-sm btn-brand rounded-pill"
+                            @click="openModal"
+                          >
                             Create Invoice
                           </button>
-                          <span v-if="statements.length" class="btn btn-sm btn-warning rounded-pill">
-                            ({{ statements.length }}) Remaining
+
+                          <!-- Secondary action -->
+                          <button
+                            class="btn btn-sm btn-brand-outline rounded-pill"
+                            @click="openBulkInvoiceModal"
+                          >
+                            Auto Create (Property)
+                          </button>
+
+                          <!-- Info badge -->
+                          <span
+                            v-if="statements.length"
+                            class="badge badge-brand rounded-pill px-3 py-2"
+                          >
+                            {{ statements.length }} Remaining
                           </span>
+
                         </div>
+
+                        <!-- Right-side actions -->
                         <div class="col-auto d-flex justify-content-end">
-                          <div class="btn-group" role="group">
-                            <button type="button" class="btn btn-sm btn-primary rounded-pill dropdown-toggle" style="background-color: darkgreen; border-color: darkgreen;" data-bs-toggle="dropdown">
+                          <div class="btn-group">
+                            <button
+                              type="button"
+                              class="btn btn-sm btn-brand rounded-pill dropdown-toggle"
+                              data-bs-toggle="dropdown"
+                            >
                               <i class="ri-add-line"></i>
                             </button>
-                            <div class="dropdown-menu">
+
+                            <div class="dropdown-menu dropdown-menu-end">
                               <a @click="navigateTo('/awaitinginvoicing')" class="dropdown-item">Awaiting Invoicing</a>
                               <a @click="navigateTo('/invoicestosettle')" class="dropdown-item">Invoices to Settle</a>
                               <a @click="navigateTo('/settledinvoices')" class="dropdown-item">Settled Invoices</a>
+                              <div class="dropdown-divider"></div>
                               <a @click="navigateTo('/managedproperties')" class="dropdown-item">Properties</a>
                               <a @click="navigateTo('/pmstenants')" class="dropdown-item">Tenants</a>
                               <a @click="navigateTo('/pmslandlords')" class="dropdown-item">Landlords</a>
@@ -129,6 +164,7 @@
                           </div>
                         </div>
                       </div>
+
 
                     <div v-if="initializing" class="text-center my-4">
                       <div class="spinner-border text-primary" role="status">
@@ -339,6 +375,61 @@
                       </div>
                     </div>
 
+                    <div class="modal fade" id="bulkInvoiceModal" tabindex="-1">
+                      <div class="modal-dialog">
+                        <div class="modal-content">
+
+                          <div class="modal-header">
+                            <h5 class="modal-title">Auto Create Invoices (By Property)</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                          </div>
+
+                          <div class="modal-body">
+
+                            <!-- Property -->
+                            <div class="mb-3">
+                              <label class="form-label">Property *</label>
+                              <select v-model="bulkForm.pms_property_id" class="form-control">
+                                <option value="">Select property</option>
+                                <option
+                                  v-for="property in properties"
+                                  :key="property.id"
+                                  :value="property.id"
+                                >
+                                  {{ property.name }}
+                                </option>
+                              </select>
+                            </div>
+
+                            <!-- Rent Month -->
+                            <div class="mb-3">
+                              <label class="form-label">Rent Month *</label>
+                              <select v-model="bulkForm.rentMonth" class="form-control">
+                                <option v-for="month in months" :key="month" :value="month">
+                                  {{ month }}
+                                </option>
+                              </select>
+                            </div>
+
+                            <div class="alert alert-warning">
+                              This will create invoices for <strong>all active tenants</strong>
+                              in the selected property.
+                            </div>
+
+                          </div>
+
+                          <div class="modal-footer">
+                            <button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                            <button class="btn btn-success" @click="bulkCreateInvoices">
+                              Create Invoices
+                            </button>
+                          </div>
+
+                        </div>
+                      </div>
+                    </div>
+
+
                     <!--Edit Invoice Modal -->
                     <div class="modal fade" id="EditInvoiceModal" tabindex="-1" aria-labelledby="EditInvoiceModalLabel" aria-hidden="true">
                       <div class="modal-dialog">
@@ -409,6 +500,7 @@
         return {
           statements: [],
           tenants: [],
+          properties: [],
           months: [],
           collectedTotal: 0,
           expensesTotal: 0,
@@ -428,6 +520,10 @@
             water_bill: '',
             tenant: '',
             rentmonth: ''
+          },
+          bulkForm: {
+            pms_property_id: '',
+            rentMonth: ''
           },
           searchQuery: '',
           filteredTenants: [],
@@ -453,6 +549,44 @@
         }
       },
       methods: {
+        openBulkInvoiceModal() {
+          new bootstrap.Modal(
+            document.getElementById('bulkInvoiceModal')
+          ).show();
+        },
+          async bulkCreateInvoices() {
+            if (!this.bulkForm.pms_property_id || !this.bulkForm.rentMonth) {
+              toast.fire('Error', 'Property and rent month required', 'error');
+              return;
+            }
+
+            try {
+              const res = await axios.post(
+                '/api/pmsinvoices/bulk-create',
+                this.bulkForm
+              );
+
+              toast.fire(
+                'Success',
+                `${res.data.created} invoices created`,
+                'success'
+              );
+
+              // reload awaiting invoices
+              this.loadLists();
+
+              bootstrap.Modal
+                .getInstance(document.getElementById('bulkInvoiceModal'))
+                .hide();
+
+            } catch (e) {
+              Swal.fire(
+                'Error',
+                e.response?.data?.message || 'Something went wrong',
+                'error'
+              );
+            }
+          },
         viewInvoice(invoice)
         {
           this.selectedStatement = invoice;
@@ -1653,6 +1787,7 @@
               .then((response) => {
                 this.statements = response.data.awaitinginvoicing;
                 this.tenants = response.data.pmstenants;
+                this.properties = response.data.pmsproperties;
                 this.filteredTenants = this.tenants;
                 this.expenses = response.data.pmsexpenses;
 
@@ -1746,4 +1881,33 @@
     </script>
     
     
-    
+    <style>
+      .btn-brand {
+        background-color: #0b5e2b;
+        border-color: #0b5e2b;
+        color: #fff;
+      }
+
+      .btn-brand:hover {
+        background-color: #094d24;
+        border-color: #094d24;
+      }
+
+      .btn-brand-outline {
+        border: 1px solid #0b5e2b;
+        color: #0b5e2b;
+        background: transparent;
+      }
+
+      .btn-brand-outline:hover {
+        background-color: #0b5e2b;
+        color: #fff;
+      }
+
+      .badge-brand {
+        background-color: #e6f4ec;
+        color: #0b5e2b;
+      }
+
+
+    </style>

@@ -385,3 +385,9 @@ Route::get('/lists/tenants', [ListController::class, 'tenants']);
 Route::get('/lists/renting-tenants', [ListController::class, 'rentingTenants']);
 Route::get('/lists/vacated-tenants', [ListController::class, 'vacatedTenants']);
 Route::get('/lists/expenses', [ListController::class, 'expenses']);
+Route::get('/lists/payments', [ListController::class, 'payments']);
+
+Route::post(
+  '/pmsinvoices/bulk-create',
+  [PmsStatementController::class, 'bulkCreateInvoices']
+);
