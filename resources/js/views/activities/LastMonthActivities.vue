@@ -307,13 +307,13 @@
         },
         loadLists() {
           this.initializing = true; // Start spinner
-          axios.get('/api/lists')
+          axios.get('/api/lists/last-month-activities')
             .then((response) => {
-              this.lastmonthactivities = response.data.lists.lastmonthactivities;
+              this.lastmonthactivities = response.data.lastmonthactivities;
 
               // Register activity after activity visit
               const payload = {
-                description: `${this.current_user} viewed today's activities`,
+                description: `${this.current_user} viewed last month's activities`,
                 user_id: this.current_user_id,
               };
 

@@ -304,13 +304,13 @@
         },
         loadLists() {
           this.initializing = true; // Start spinner
-          axios.get('/api/lists')
+          axios.get('/api/lists/year-activities')
             .then((response) => {
-              this.yearactivities = response.data.lists.yearactivities;
+              this.yearactivities = response.data.yearactivities;
 
               // Register activity after activity visit
               const payload = {
-                description: `${this.current_user} viewed today's activities`,
+                description: `${this.current_user} viewed year's activities`,
                 user_id: this.current_user_id,
               };
 

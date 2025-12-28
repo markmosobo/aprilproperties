@@ -299,9 +299,9 @@
         },
         loadLists() {
           this.initializing = true; // Start spinner
-          axios.get('/api/lists')
+          axios.get('/api/lists/today-activities')
             .then((response) => {
-              this.todayactivities = response.data.lists.todayactivities;
+              this.todayactivities = response.data.todayactivities;
 
               // Register activity after activity visit
               const payload = {

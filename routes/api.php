@@ -386,6 +386,13 @@ Route::get('/lists/renting-tenants', [ListController::class, 'rentingTenants']);
 Route::get('/lists/vacated-tenants', [ListController::class, 'vacatedTenants']);
 Route::get('/lists/expenses', [ListController::class, 'expenses']);
 Route::get('/lists/payments', [ListController::class, 'payments']);
+Route::get('/lists/activities', [ListController::class, 'activities']);
+Route::get('/lists/today-activities', [ListController::class, 'todayActivities']);
+Route::get('/lists/yesterday-activities', [ListController::class, 'yesterdayActivities']);
+Route::get('/lists/month-activities', [ListController::class, 'monthActivities']);
+Route::get('/lists/last-month-activities', [ListController::class, 'lastMonthActivities']);
+Route::get('/lists/year-activities', [ListController::class, 'yearActivities']);
+Route::get('/lists/last-year-activities', [ListController::class, 'lastYearActivities']);
 
 Route::post(
   '/pmsinvoices/bulk-create',

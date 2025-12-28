@@ -305,9 +305,9 @@
         },
         loadLists() {
           this.initializing = true; // Start spinner
-          axios.get('/api/lists')
+          axios.get('/api/lists/month-activities')
             .then((response) => {
-              this.monthactivities = response.data.lists.monthactivities;
+              this.monthactivities = response.data.monthactivities;
 
               // Register activity after activity visit
               const payload = {
