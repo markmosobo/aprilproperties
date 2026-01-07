@@ -304,10 +304,10 @@
         },
         loadLists() {
           this.initializing = true; // Start spinner
-          axios.get('/api/lists/year-activities')
+          axios.get('api/lists/year-activities')
             .then((response) => {
               this.yearactivities = response.data.yearactivities;
-
+              console.log("uhunye", response)
               // Register activity after activity visit
               const payload = {
                 description: `${this.current_user} viewed year's activities`,
@@ -333,13 +333,19 @@
       components : {
           TheMaster,
       },
-      mounted(){
-        this.loadLists();
+      mounted() {
         this.currentYear = this.getCurrentYear();
+
         this.currentUser = JSON.parse(localStorage.getItem('user')) || {};
         this.current_user_id = this.currentUser.id;
-        this.current_user = this.currentUser.first_name + " " + this.currentUser.last_name;
+        this.current_user =
+          (this.currentUser.first_name || '') +
+          ' ' +
+          (this.currentUser.last_name || '');
+
+        this.loadLists(); // ✅ now safe
       }
+
     }
     </script>
     

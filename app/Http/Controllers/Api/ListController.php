@@ -507,9 +507,8 @@ class ListController extends Controller
 
     public function tenants()
     {
-        $pmsproperties = Property::latest()
-            ->with('type', 'images')
-            ->get();
+        $pmsproperties = PmsProperty::latest()->with('landlord','images','units')->get();
+
 
         $units = PmsUnit::all();
 
@@ -587,6 +586,20 @@ class ListController extends Controller
         ], 200);
     }
 
+    public function users()
+    {
+        $users = User::latest()->with('role')->get();
+        $roles = Role::all();
+        $permissions = Permission::all();
+
+        // Return as JSON
+        return response()->json([
+            'users' => $users,
+            'roles' => $roles,
+            'permissions' => $permissions,
+        ]);
+    }    
+
     public function todayActivities()
     {
         // Get today's date
@@ -654,14 +667,10 @@ class ListController extends Controller
     
     public function yearActivities()
     {
-        // Get the start and end date of the current year
-        $startOfYear = Carbon::now()->startOfYear();
-        $endOfYear = Carbon::now()->endOfYear();
+        $yearactivities = Activity::whereYear('created_at', now()->year)
+            ->latest() // shorthand for orderBy('created_at', 'desc')
+            ->get();
 
-        // Fetch activities for the current year in descending order (latest first)
-        $yearactivities = Activity::whereBetween('created_at', [$startOfYear, $endOfYear])
-                                   ->orderBy('created_at', 'desc')
-                                   ->get();
 
         // Return as JSON
         return response()->json([

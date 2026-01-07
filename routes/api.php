@@ -378,6 +378,7 @@ Route::get('/lists/invoices/to-settle', [ListController::class, 'getInvoicesToSe
 Route::get('/lists/invoices/settled', [ListController::class, 'settledInvoices']);
 Route::get('/landlords', [ListController::class, 'landlords']);
 Route::get('/dashboard', [ListController::class, 'dashboard']);
+Route::get('/lists/users', [ListController::class, 'users']);
 Route::get('/lists/properties', [ListController::class, 'properties']);
 Route::get('/lists/rented-units', [ListController::class, 'rentedUnits']);
 Route::get('/lists/vacant-units', [ListController::class, 'vacantUnits']);

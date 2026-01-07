@@ -725,11 +725,11 @@ export default {
     },
     loadLists() {
       this.initializing = true; // Start spinner
-      axios.get('api/lists')
+      axios.get('api/lists/users')
         .then((response) => {
-          this.users = response.data.lists.users;
-          this.roles = response.data.lists.roles;
-          this.allPermissions = response.data.lists.permissions;
+          this.users = response.data.users;
+          this.roles = response.data.roles;
+          this.allPermissions = response.data.permissions;
           // Register activity after user visit
           const payload = {
             description: `${this.current_user} visited users page`,

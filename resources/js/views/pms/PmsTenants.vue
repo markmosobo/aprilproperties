@@ -26,7 +26,7 @@
                          <div class="row">
                           <div class="col d-flex">
                    
-                            <router-link v-if="addTenantPermission" to="/add-pmstenant" custom v-slot="{ href, navigate, isActive }">
+                            <!-- <router-link v-if="addTenantPermission" to="/add-pmstenant" custom v-slot="{ href, navigate, isActive }">
                                 <a
                                   :href="href"
                                   :class="{ active: isActive }"
@@ -36,7 +36,7 @@
                                 >
                                   Add Tenant & Invoice
                                 </a>
-                            </router-link>
+                            </router-link> -->
 
                             <!-- <router-link to="/add-pmscurrenttenant" custom v-slot="{ href, navigate, isActive }"> -->
                                 <a
@@ -97,7 +97,7 @@
                           <tr v-for="tenant in tenants" :key="tenant.id">
                             <td>{{ tenant.first_name }} {{ tenant.last_name }}</td>
                             <td>{{ tenant.property.name }}</td>
-                            <td>{{ tenant.unit.unit_number }}</td>
+                            <td>{{ tenant.unit?.unit_number ?? 'N/A' }}</td>
                             <td>
                               <span v-if="tenant.status == 0" class="badge bg-warning text-dark">
                                 <i class="bi bi-exclamation-triangle me-1"></i> Vacated

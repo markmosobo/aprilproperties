@@ -850,8 +850,8 @@
         },
         generateMonthsArray() {
           const date = new Date();
-          // const currentYear = date.getFullYear();
-          const currentYear = date.getFullYear() + 1;
+          const currentYear = date.getFullYear();
+          // const currentYear = date.getFullYear() + 1;
           const monthsArray = [];
 
           const monthNames = [
@@ -1732,8 +1732,8 @@
             'July', 'August', 'September', 'October', 'November', 'December'
           ];
           const monthIndex = currentDate.getMonth();
-          // const year = currentDate.getFullYear();
-          const year = currentDate.getFullYear() + 1;
+          const year = currentDate.getFullYear();
+          // const year = currentDate.getFullYear() + 1;
           return `${months[monthIndex]} ${year}`;
         },
         getUserPermissions(id) {
