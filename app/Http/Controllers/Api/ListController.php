@@ -156,8 +156,15 @@ class ListController extends Controller
         //invoices
         //get current month
         $currentMonthYear = Carbon::now()->format('F Y');
-
-        $awaitinginvoicing = PmsStatement::latest()->where('water_bill', null)->where('status',0)->with('property','tenant','unit')->whereMonth('created_at', Carbon::now()->month)->get();
+        $awaitinginvoicing = PmsStatement::latest()
+            ->where(function ($query) {
+                $query->whereNull('water_bill')
+                    ->orWhere('water_bill', 0);
+            })
+            ->where('status', 0)
+            ->whereMonth('created_at', Carbon::now()->month)
+            ->with(['property', 'tenant', 'unit'])
+            ->get();
     //     $awaitinginvoicing = PmsStatement::latest()
     // ->where('water_bill', null)
     // ->where('status', 0)

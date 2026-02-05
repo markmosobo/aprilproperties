@@ -26,7 +26,7 @@
                          <div class="row">
                           <div class="col d-flex">
                    
-                            <!-- <router-link v-if="addTenantPermission" to="/add-pmstenant" custom v-slot="{ href, navigate, isActive }">
+                            <router-link  to="/add-pmstenant" custom v-slot="{ href, navigate, isActive }">
                                 <a
                                   :href="href"
                                   :class="{ active: isActive }"
@@ -36,7 +36,7 @@
                                 >
                                   Add Tenant & Invoice
                                 </a>
-                            </router-link> -->
+                            </router-link>
 
                             <!-- <router-link to="/add-pmscurrenttenant" custom v-slot="{ href, navigate, isActive }"> -->
                                 <a
