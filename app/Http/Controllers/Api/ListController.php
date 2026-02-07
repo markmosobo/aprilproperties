@@ -341,11 +341,15 @@ class ListController extends Controller
 
     public function awaiting()
     {
-        $awaitinginvoicing = PmsStatement::latest()
-            ->whereNull('water_bill')
+
+            $awaitinginvoicing = PmsStatement::latest()
+            ->where(function ($query) {
+                $query->whereNull('water_bill')
+                    ->orWhere('water_bill', 0);
+            })
             ->where('status', 0)
-            ->with(['property', 'tenant', 'unit'])
             ->whereMonth('created_at', Carbon::now()->month)
+            ->with(['property', 'tenant', 'unit'])
             ->get();
 
         $pmstenants = PmsTenant::orderBy('id', 'desc')
