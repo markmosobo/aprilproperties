@@ -50,80 +50,133 @@
 
                       </ul> -->
                     </div>
-<div class="card-body pb-0">
-  <h5 class="card-title">
-    Invoices to Settle <span v-if="statements.length">| {{statements.length}} invoices to settle</span>
-  </h5>
+                    <div class="card-body pb-0">
+                      <h5 class="card-title">
+                        Invoices to Settle 
+                        <span v-if="statements.length">| {{statements.length}} invoices to settle</span>
+                      </h5>
 
-  <!-- Spinner overlay -->
-  <div v-if="initializing" class="spinner-overlay d-flex justify-content-center align-items-center">
-    <div class="spinner-border text-primary" role="status">
-      <span class="visually-hidden">Loading...</span>
-    </div>
-  </div>
+                      <table id="AllStatementsTable" class="table table-borderless">
+                        <thead>
+                          <tr>
+                            <th>Tenant</th>
+                            <th>Property</th>
+                            <th>Detail</th>
+                            <th>Due</th>
+                            <th>Paid</th>
+                            <th>Bal</th>
+                            <th>Invoiced</th>
+                            <th>Reminders</th>
+                            <th>Remind</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <!-- Skeleton rows while loading -->
+                          <tr v-if="initializing" v-for="n in 5" :key="'skeleton-'+n">
+                            <td><div class="skeleton-cell"></div></td>
+                            <td><div class="skeleton-cell"></div></td>
+                            <td><div class="skeleton-cell"></div></td>
+                            <td><div class="skeleton-cell"></div></td>
+                            <td><div class="skeleton-cell"></div></td>
+                            <td><div class="skeleton-cell"></div></td>
+                            <td><div class="skeleton-cell"></div></td>
+                            <td><div class="skeleton-cell"></div></td>
+                            <td><div class="skeleton-cell"></div></td>
+                            <td><div class="skeleton-cell"></div></td>
+                            <td><div class="skeleton-cell"></div></td>
+                          </tr>
 
-  <!-- Table always in DOM -->
-  <table id="AllStatementsTable" class="table table-borderless" v-show="!initializing">
-    <thead>
-      <tr>
-        <th>Tenant</th>
-        <th>Property</th>
-        <th>Detail</th>
-        <th>Due</th>
-        <th>Paid</th>
-        <th>Bal</th>
-        <th>Invoiced</th>
-        <th>Reminders</th>
-        <th>Remind</th>
-        <th>Status</th>
-        <th>Action</th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr v-for="statement in statements" :key="statement.id">
-        <td>{{ statement.tenant ? statement.tenant.first_name + ' ' + statement.tenant.last_name : 'N/A' }}</td>
-        <td>{{ statement.property.name }}</td>
-        <td>{{ statement.details }}</td>
-        <td>{{ formatNumber(statement.total) }}</td>
-        <td>{{ formatNumber(statement.paid) }}</td>
-        <td>{{ formatNumber(statement.balance) }}</td>
-        <td>{{ format_date(statement.updated_at) }}</td>
-        <td>
-          <div class="d-flex align-items-center">
-            <i class="fab fa-whatsapp me-1" style="color: darkgreen;"></i>
-            <span>{{ statement.whatsapp_count || 0 }}</span>
-            <span class="mx-1"></span>
-            <i class="fas fa-envelope me-1"></i>
-            <span>{{ statement.email_count || 0 }}</span>
-          </div>
-        </td>
-        <td>
-          <div class="d-flex align-items-center">
-            <a href="#" @click="generateWhatsAppLink(statement, $event)" class="dropdown-item" target="_blank">
-              <i class="fab fa-whatsapp" style="color: darkgreen;"></i>
-            </a>
-            <a href="#" @click.prevent="generateMailLink(statement)" class="dropdown-item">
-              <i class="fas fa-envelope"></i>
-            </a>
-            <div v-if="statement.loading" class="loading-spinner">
-              <div class="spinner"></div>
-            </div>
-          </div>
-        </td>
-        <td>
-          <span v-if="statement.status == 1" class="badge bg-success">Settled</span>
-          <span v-else-if="statement.status == 0" class="badge bg-warning text-dark">Not Settled</span>
-          <span v-else class="badge bg-info text-dark">Vacant</span>
-        </td>
-        <td> <div class="btn-group" role="group"> <button id="btnGroupDrop1" type="button" style="background-color: darkgreen; border-color: darkgreen;" class="btn btn-sm btn-primary rounded-pill dropdown-toggle" data-toggle="dropdown" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false"> Action </button> <div class="dropdown-menu" aria-labelledby="btnGroupDrop1" style=""> <a @click="navigateTo('/viewstatement/'+statement.id )" class="dropdown-item" href="#"><i class="ri-eye-fill mr-2"></i>View Invoice</a> <a @click="navigateTo('/pmstenant/'+statement.tenant.id )" class="dropdown-item" href="#"><i class="ri-eye-fill mr-2"></i>View Tenant</a> <a v-if="statement.status == 0 && statement.water_bill !== null && settleInvoicePermission" @click="settleTenant(statement)" class="dropdown-item" href="#"><i class="ri-check-fill mr-2"></i>Settle Invoice</a> <a @click="print(statement)" class="dropdown-item" href="#"><i class="ri-printer-line mr-2"></i>Print Invoice</a> <a v-if="editInvoicePermission" @click="editInvoice(statement)" class="dropdown-item" href="#"><i class="ri-pencil-fill mr-2"></i>Edit Invoice</a> <a v-if="deleteInvoicePermission" @click="deleteInvoice(statement.id)" class="dropdown-item" href="#"><i class="ri-delete-bin-line mr-2"></i>Delete Invoice</a> <a @click="openMailModal(statement)" class="dropdown-item" href="#"> <i class="ri-mail-send-line mr-2"></i>Custom Mail </a> <!-- WhatsApp Share --> <a href="#" v-if="statement.paid > 0" @click="whatsappReceipt(statement, $event)" target="_blank" class="dropdown-item"> <i class="ri-whatsapp-fill mr-2"></i>WhatsApp Receipt </a> <!-- Email Share --> <a href="#" v-if="statement.paid > 0" @click.prevent = "emailReceipt(statement)" class="dropdown-item"> <i class="ri-mail-fill mr-2"></i>Email Receipt </a> </div> </div> </td>
-      </tr>
-    </tbody>
-  </table>
+                          <!-- Actual data rows -->
+                          <tr v-else v-for="statement in statements" :key="statement.id">
+                            <td>{{ statement.tenant ? statement.tenant.first_name + ' ' + statement.tenant.last_name : 'N/A' }}</td>
+                            <td>{{ statement.property.name }}</td>
+                            <td>{{ statement.details }}</td>
+                            <td>{{ formatNumber(statement.total) }}</td>
+                            <td>{{ formatNumber(statement.paid) }}</td>
+                            <td>{{ formatNumber(statement.balance) }}</td>
+                            <td>{{ format_date(statement.updated_at) }}</td>
+                            <td>
+                              <div class="d-flex align-items-center">
+                                <i class="fab fa-whatsapp me-1" style="color: darkgreen;"></i>
+                                <span>{{ statement.whatsapp_count || 0 }}</span>
+                                <span class="mx-1"></span>
+                                <i class="fas fa-envelope me-1"></i>
+                                <span>{{ statement.email_count || 0 }}</span>
+                              </div>
+                            </td>
+                            <td>
+                              <div class="d-flex align-items-center">
+                                <a href="#" @click="generateWhatsAppLink(statement, $event)" class="dropdown-item" target="_blank">
+                                  <i class="fab fa-whatsapp" style="color: darkgreen;"></i>
+                                </a>
+                                <a href="#" @click.prevent="generateMailLink(statement)" class="dropdown-item">
+                                  <i class="fas fa-envelope"></i>
+                                </a>
+                                <!-- Row-level spinner -->
+                                <div v-if="statement.loading" class="loading-spinner ms-2">
+                                  <div class="spinner-border spinner-border-sm text-primary"></div>
+                                </div>
+                              </div>
+                            </td>
+                            <td>
+                              <span v-if="statement.status == 1" class="badge bg-success">Settled</span>
+                              <span v-else-if="statement.status == 0" class="badge bg-warning text-dark">Not Settled</span>
+                              <span v-else class="badge bg-info text-dark">Vacant</span>
+                            </td>
+                            <td>
+                              <div class="btn-group" role="group">
+                                <button type="button" style="background-color: darkgreen; border-color: darkgreen;"
+                                        class="btn btn-sm btn-primary rounded-pill dropdown-toggle"
+                                        data-bs-toggle="dropdown" aria-expanded="false">Action</button>
+                                <div class="dropdown-menu">
+                                  <a @click="navigateTo('/viewstatement/'+statement.id)" class="dropdown-item" href="#">
+                                    <i class="ri-eye-fill mr-2"></i>View Invoice
+                                  </a>
+                                  <a @click="navigateTo('/pmstenant/'+statement.tenant.id)" class="dropdown-item" href="#">
+                                    <i class="ri-eye-fill mr-2"></i>View Tenant
+                                  </a>
+                                  <a v-if="statement.status == 0 && statement.water_bill !== null && settleInvoicePermission"
+                                    @click="settleTenant(statement)" class="dropdown-item" href="#">
+                                    <i class="ri-check-fill mr-2"></i>Settle Invoice
+                                  </a>
+                                  <a @click="print(statement)" class="dropdown-item" href="#">
+                                    <i class="ri-printer-line mr-2"></i>Print Invoice
+                                  </a>
+                                  <a v-if="editInvoicePermission" @click="editInvoice(statement)" class="dropdown-item" href="#">
+                                    <i class="ri-pencil-fill mr-2"></i>Edit Invoice
+                                  </a>
+                                  <a v-if="deleteInvoicePermission" @click="deleteInvoice(statement.id)" class="dropdown-item" href="#">
+                                    <i class="ri-delete-bin-line mr-2"></i>Delete Invoice
+                                  </a>
+                                  <a @click="openMailModal(statement)" class="dropdown-item" href="#">
+                                    <i class="ri-mail-send-line mr-2"></i>Custom Mail
+                                  </a>
+                                  <a href="#" v-if="statement.paid > 0" @click="whatsappReceipt(statement, $event)" target="_blank" class="dropdown-item">
+                                    <i class="ri-whatsapp-fill mr-2"></i>WhatsApp Receipt
+                                  </a>
+                                  <a href="#" v-if="statement.paid > 0" @click.prevent="emailReceipt(statement)" class="dropdown-item">
+                                    <i class="ri-mail-fill mr-2"></i>Email Receipt
+                                  </a>
+                                </div>
+                              </div>
+                            </td>
+                          </tr>
+                        </tbody>
+                      </table>
 
-  <div v-if="statements.length">
-    <strong>Total: Due: {{ formatNumber(calculateTotal('total')) }}, Paid: {{ formatNumber(calculateTotal('paid')) }}, Bal: {{ formatNumber(calculateTotal('balance')) }}</strong>
-  </div>
-</div>
+                      <!-- Totals -->
+                      <div v-if="statements.length" class="mt-2">
+                        <strong>
+                          Total: Due: {{ formatNumber(calculateTotal('total')) }}, 
+                          Paid: {{ formatNumber(calculateTotal('paid')) }}, 
+                          Bal: {{ formatNumber(calculateTotal('balance')) }}
+                        </strong>
+                      </div>
+                    </div>
+
+
 
 
                     <!--Settle Invoice Modal -->
@@ -2575,46 +2628,21 @@ loadLists() {
     }
     </script>
     
-    
 <style>
-    .loading-spinner {
-    display: flex;
-    align-items: center;
-    position: relative;
-    }
+/* Skeleton placeholder for table cells */
+.skeleton-cell {
+  height: 30px; /* approximate row height */
+  border-radius: 4px;
+  background: linear-gradient(90deg, #eee 25%, #ddd 50%, #eee 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+}
 
-    .spinner {
-        border: 4px solid rgba(0, 123, 255, 0.3); /* Light blue border */
-        border-top: 4px solid #007bff; /* Darker blue border */
-        border-radius: 50%;
-        width: 20px; /* Adjust size */
-        height: 20px; /* Adjust size */
-        animation: spin 1s linear infinite; /* Spin animation */
-        margin-right: 8px; /* Space between spinner and text */
-    }
+/* Shimmer animation */
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
 
-    /* Spin animation */
-    @keyframes spin {
-        0% { transform: rotate(0deg); }
-        100% { transform: rotate(360deg); }
-    }
-
-    /* Styles for spinner overlay */
-    .spinner-overlay {
-      position: fixed;
-      top: 0;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      background-color: rgba(255, 255, 255, 0.7); /* Semi-transparent background */
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      z-index: 9999; /* Ensures the spinner is on top */
-    }
-
-    .spinner-container {
-      text-align: center;
-    }
 
 </style>

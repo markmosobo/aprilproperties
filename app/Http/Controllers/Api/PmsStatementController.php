@@ -769,10 +769,15 @@ class PmsStatementController extends Controller
             $propertyId = $request->pms_property_id;
 
             // Get ACTIVE tenants in the property
+            // $tenants = PmsTenant::where('pms_property_id', $propertyId)
+            //     ->where('status', 1) // renting
+            //     ->with('unit')
+            //     ->get();
             $tenants = PmsTenant::where('pms_property_id', $propertyId)
-                ->where('status', 1) // renting
-                ->with('unit')
+                ->where('status', 1)
+                ->whereHas('unit')
                 ->get();
+
 
             $created = 0;
             $skipped = 0;
