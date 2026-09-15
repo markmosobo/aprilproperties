@@ -358,6 +358,7 @@ class ListController extends Controller
             ->with(['property', 'tenant', 'unit'])
             ->get();
 
+
         $pmstenants = PmsTenant::orderBy('id', 'desc')
             ->with(['unit', 'property'])
             ->get();
