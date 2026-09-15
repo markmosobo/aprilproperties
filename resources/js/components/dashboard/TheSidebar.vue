@@ -17,6 +17,33 @@
         </a>
         </router-link>
       </li>
+      <li>
+        <router-link to="/contactus" custom v-slot="{ href, navigate, isActive }">
+          <a
+            :href="href"
+            :class="{ active: isActive }"
+            class="nav-link"
+            @click="navigate"
+          >
+            <i class="bi bi-person-lines-fill"></i>
+            <span>Contact Info</span>
+          </a>
+        </router-link>
+      </li>
+
+      <li>
+        <router-link to="/payments" custom v-slot="{ href, navigate, isActive }">
+          <a
+            :href="href"
+            :class="{ active: isActive }"
+            class="nav-link"
+            @click="navigate"
+          >
+            <i class="bi bi-credit-card-fill"></i>
+            <span>Payment Info</span>
+          </a>
+        </router-link>
+      </li>
       <!-- End Dashboard Nav -->
 
       <li v-show="user.role_id == 1 || user.role_id == 2" class="nav-heading">Property Management</li>
@@ -39,6 +66,7 @@
                 </a>
               </router-link>
           </li>
+
         </ul>
       </li>
       <!-- End Icons Nav -->

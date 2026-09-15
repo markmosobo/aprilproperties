@@ -387,6 +387,7 @@ Route::get('/lists/renting-tenants', [ListController::class, 'rentingTenants']);
 Route::get('/lists/vacated-tenants', [ListController::class, 'vacatedTenants']);
 Route::get('/lists/expenses', [ListController::class, 'expenses']);
 Route::get('/lists/payments', [ListController::class, 'payments']);
+Route::get('/lists/contacts', [ListController::class, 'contacts']);
 Route::get('/lists/activities', [ListController::class, 'activities']);
 Route::get('/lists/today-activities', [ListController::class, 'todayActivities']);
 Route::get('/lists/yesterday-activities', [ListController::class, 'yesterdayActivities']);

@@ -594,7 +594,7 @@
         },
         loadLists() {
           this.initializing = true; // Start spinner
-          axios.get('api/lists')
+          axios.get('api/lists/contacts')
             .then((response) => {
               this.contacts = response.data.lists.contacts;
 

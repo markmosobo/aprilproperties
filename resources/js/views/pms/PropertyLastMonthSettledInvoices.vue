@@ -1127,18 +1127,19 @@
     
              });
         },
-        loadLists()
-        {
-          axios.get('/api/lists').then((response) => {
+        async loadLists() {
+          try {
+            const { data } = await axios.get('/api/lists/payments');
+            const lists = data.lists;
 
-             this.payments = response.data.lists.payments;
-             this.mobileMoney = this.payments[0];
-             this.bankMoney = this.payments[1];
-             this.contacts = response.data.lists.contacts[0];
-             // this.tillMoney = response.data.lists.tillpayment;
-             // console.log("pussy", this.tillMoney)
-    
-             });
+            this.payments = lists.payments || [];
+            this.mobileMoney = this.payments[0] || null;
+            this.bankMoney = this.payments[1] || null;
+            this.contacts = lists.contacts ? lists.contacts[0] : null;
+
+          } catch (error) {
+            console.error("Error loading lists:", error);
+          }
         },
         getUnit(unitNumber) {
             axios.get('/api/pmsunit/' + parseInt(unitNumber))

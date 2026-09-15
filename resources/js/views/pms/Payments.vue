@@ -618,9 +618,11 @@
         },
         loadLists() {
           this.initializing = true; // Start spinner
-          axios.get('api/lists')
+          axios.get('api/lists/payments')
             .then((response) => {
               this.payments = response.data.lists.payments;
+              this.contacts = response.data.lists.contacts;
+              console.log(response);
 
               // Register activity after payments viewing
               const payload = {
