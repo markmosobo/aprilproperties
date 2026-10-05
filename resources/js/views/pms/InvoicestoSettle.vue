@@ -55,7 +55,37 @@
                         Invoices to Settle 
                         <span v-if="statements.length">| {{statements.length}} invoices to settle</span>
                       </h5>
+                      <div class="row mb-3">
+                          <div class="col-md-6">
+                              <div class="input-group">
+                                  <input
+                                      type="text"
+                                      class="form-control"
+                                      v-model="searchTerm"
+                                      placeholder="Search tenant, property, invoice..."
+                                      @keyup.enter="searchInvoices"
+                                  />
 
+                                  <button
+                                      class="btn btn-success"
+                                      type="button"
+                                      @click="searchInvoices"
+                                      :disabled="initializing"
+                                  >
+                                      Search
+                                  </button>
+
+                                  <button
+                                      class="btn btn-outline-secondary"
+                                      type="button"
+                                      @click="clearSearch"
+                                      :disabled="initializing"
+                                  >
+                                      Clear
+                                  </button>
+                              </div>
+                          </div>
+                      </div>
                       <table id="AllStatementsTable" class="table table-borderless">
                         <thead>
                           <tr>
@@ -165,6 +195,44 @@
                           </tr>
                         </tbody>
                       </table>
+
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-3">
+    <div>
+        Showing
+        {{ totalInvoices === 0 ? 0 : ((currentPage - 1) * perPage) + 1 }}
+        to
+        {{ Math.min(currentPage * perPage, totalInvoices) }}
+        of {{ totalInvoices }} invoices
+    </div>
+
+    <div class="btn-group">
+        <button
+            type="button"
+            class="btn btn-outline-primary"
+            :disabled="currentPage <= 1 || initializing"
+            @click="changePage(currentPage - 1)"
+        >
+            Previous
+        </button>
+
+        <button
+            type="button"
+            class="btn btn-outline-secondary"
+            disabled
+        >
+            Page {{ currentPage }} of {{ lastPage }}
+        </button>
+
+        <button
+            type="button"
+            class="btn btn-outline-primary"
+            :disabled="currentPage >= lastPage || initializing"
+            @click="changePage(currentPage + 1)"
+        >
+            Next
+        </button>
+    </div>
+</div>
 
                       <!-- Totals -->
                       <div v-if="statements.length" class="mt-2">
@@ -433,6 +501,11 @@
     export default {
       data(){
         return {
+          searchTerm: '',
+          currentPage: 1,
+          lastPage: 1,
+          totalInvoices: 0,
+          perPage: 50,
           statements: [],
           awaitinginvoicing: [],
           invoicestosettlesmsnotsent: [],
@@ -2530,40 +2603,68 @@
                 console.error('Error fetching permissions:', error);
               });
         },
-loadLists() {
-    this.initializing = true;
+        loadLists(page = 1) {
+            this.initializing = true;
 
-    axios.get('api/lists/invoices/to-settle')
-      .then((response) => {
-          this.statements = response.data.invoicestosettle;
-          this.invoicestosettlesmsnotsent = response.data.invoicestosettlesmsnotsent;
-          this.invoicestosettlesmssent = response.data.invoicestosettlesmssent;
-          this.expenses = response.data.pmsexpenses || [];
+            axios.get('api/lists/invoices/to-settle', {
+                params: {
+                    page: page,
+                    search: this.searchTerm
+                }
+            })
+            .then((response) => {
+                const result = response.data;
 
-          // Log activity
-          axios.post('api/activity', {
-              description: `${this.current_user} visited invoices to settle page`,
-              user_id: this.current_user_id,
-          });
+                // Current page of invoices
+                this.statements = result.data || [];
 
-          this.totalAmountPaid = this.calculateTotalAmountPaid();
-      })
-      .catch((error) => {
-          console.error('Error fetching invoices to settle:', error);
-      })
-      .finally(() => {
-          this.initializing = false;
+                // Pagination information from Laravel
+                this.currentPage = result.current_page || 1;
+                this.lastPage = result.last_page || 1;
+                this.totalInvoices = result.total || 0;
+                this.perPage = result.per_page || 50;
 
-          // Initialize DataTable only once
-          if (!$.fn.DataTable.isDataTable('#AllStatementsTable')) {
-              setTimeout(() => {
-                  $("#AllStatementsTable").DataTable();
-              }, 10);
-          }
-      });
-},
+                // Preserve your existing expenses handling
+                this.expenses = result.pmsexpenses || [];
 
+                // Log the page visit once, not on every pagination click
+                if (page === 1) {
+                    axios.post('api/activity', {
+                        description: `${this.current_user} visited invoices to settle page`,
+                        user_id: this.current_user_id,
+                    }).catch(error => {
+                        console.error('Activity logging failed:', error);
+                    });
+                }
 
+                this.totalAmountPaid = this.calculateTotalAmountPaid();
+            })
+            .catch((error) => {
+                console.error('Error fetching invoices to settle:', error);
+            })
+            .finally(() => {
+                this.initializing = false;
+            });
+        },
+        changePage(page) {
+            if (
+                page < 1 ||
+                page > this.lastPage ||
+                page === this.currentPage
+            ) {
+                return;
+            }
+
+            this.loadLists(page);
+        },
+        searchInvoices() {
+            this.loadLists(1);
+        },
+
+        clearSearch() {
+            this.searchTerm = '';
+            this.loadLists(1);
+        },
         calculateTotalAmountPaid() {
         if (!this.expenses || this.expenses.length === 0) {
               return 0; // If expenses data is empty or undefined, return 0

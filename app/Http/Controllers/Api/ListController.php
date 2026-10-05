@@ -374,36 +374,40 @@ class ListController extends Controller
         ]);
     }
 
-    public function getInvoicesToSettle()
+    public function getInvoicesToSettle(Request $request)
     {
-        // All invoices to settle
-        $invoicestosettle = PmsStatement::latest()
-            ->whereNotNull('water_bill')
-            ->where('status', 0)
-            ->with('property', 'tenant', 'unit')
-            ->get();
+        $search = trim($request->input('search', ''));
 
-        // SMS not sent
-        $invoicestosettlesmsnotsent = PmsStatement::latest()
-            ->whereNotNull('water_bill')
+        $query = PmsStatement::query()
             ->where('status', 0)
-            ->where('sms_status', 0)
-            ->with('property', 'tenant', 'unit')
-            ->get();
-
-        // SMS sent
-        $invoicestosettlesmssent = PmsStatement::latest()
             ->whereNotNull('water_bill')
-            ->where('status', 0)
-            ->where('sms_status', 1)
-            ->with('property', 'tenant', 'unit')
-            ->get();
+            ->with([
+                'property:id,name,account_number,paybill_number',
+                'tenant:id,first_name,last_name,phone_number,email_address',
+                'unit:id,unit_number,account_number,paybill_number,monthly_rent,security_fee,garbage_fee,type',
+            ]);
 
-        return response()->json([
-            'invoicestosettle' => $invoicestosettle,
-            'invoicestosettlesmsnotsent' => $invoicestosettlesmsnotsent,
-            'invoicestosettlesmssent' => $invoicestosettlesmssent,
-        ]);
+        if ($search !== '') {
+            $query->where(function ($q) use ($search) {
+                $q->where('details', 'like', "%{$search}%")
+                    ->orWhere('ref_no', 'like', "%{$search}%")
+                    ->orWhereHas('tenant', function ($tenant) use ($search) {
+                        $tenant->where('first_name', 'like', "%{$search}%")
+                            ->orWhere('last_name', 'like', "%{$search}%")
+                            ->orWhere('phone_number', 'like', "%{$search}%");
+                    })
+                    ->orWhereHas('property', function ($property) use ($search) {
+                        $property->where('name', 'like', "%{$search}%");
+                    })
+                    ->orWhereHas('unit', function ($unit) use ($search) {
+                        $unit->where('unit_number', 'like', "%{$search}%");
+                    });
+            });
+        }
+
+        return response()->json(
+            $query->orderByDesc('id')->paginate(50)
+        );
     }
 
     public function settledInvoices()
