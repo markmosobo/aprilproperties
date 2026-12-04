@@ -27,6 +27,7 @@ use App\Http\Controllers\Api\MessageController;
 use App\Http\Controllers\Api\ProjectController;
 use App\Http\Controllers\Api\LandlordController;
 use App\Http\Controllers\Api\PmsPropertyController;
+use App\Http\Controllers\PmsTenancyController;
 use App\Http\Controllers\Api\PmsUnitController;
 use App\Http\Controllers\Api\PmsTenantController;
 use App\Http\Controllers\Api\PmsExpenseController;
@@ -395,6 +396,26 @@ Route::get('/lists/month-activities', [ListController::class, 'monthActivities']
 Route::get('/lists/last-month-activities', [ListController::class, 'lastMonthActivities']);
 Route::get('/lists/year-activities', [ListController::class, 'yearActivities']);
 Route::get('/lists/last-year-activities', [ListController::class, 'lastYearActivities']);
+
+Route::get(
+    '/tenants/{id}/tenancies',
+    [PmsTenancyController::class, 'tenantTenancies']
+);
+
+Route::put('/tenancies/{id}/vacate', [
+    PmsTenancyController::class,
+    'vacate'
+]);
+
+Route::get('/tenancies/{id}/statements', [
+    PmsTenancyController::class,
+    'statements'
+]);
+
+Route::post(
+    '/tenants/{tenantId}/tenancies',
+    [PmsTenancyController::class, 'storeForTenant']
+);
 
 Route::post(
   '/pmsinvoices/bulk-create',

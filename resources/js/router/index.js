@@ -86,6 +86,7 @@ import AddPmsUnit from '../views/pms/AddPmsUnit.vue'
 import EditPmsUnit from '../views/pms/EditPmsUnit.vue'
 import ViewPmsUnit from '../views/pms/ViewPmsUnit.vue'
 import PmsTenant from '../views/pms/PmsTenant.vue'
+import PmsTenantTenancies from '../views/pms/PmsTenantTenancies.vue'
 import EditPmsTenant from '../views/pms/EditPmsTenant.vue'
 import AddPmsExpense from '../views/pms/AddPmsExpense.vue'
 import EditPmsExpense from '../views/pms/EditPmsExpense.vue'
@@ -735,7 +736,13 @@ const routes = [
         name: 'edit-pmstenant',
         component: EditPmsTenant,
         beforeEnter : guardMyroute,
-    },    
+    },
+    {
+        path:'/pmstenanttenancies/:id',
+        name: 'pmstenanttenancies',
+        component: PmsTenantTenancies,
+        beforeEnter : guardMyroute,
+    },        
     {
         path:'/pmsexpenses',
         name: 'pmsexpenses',

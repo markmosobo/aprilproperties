@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use App\Models\PmsProperty;
+use App\Models\PmsTenancy;
 use App\Models\PmsUnit;
 
 class PmsTenant extends Model
@@ -32,5 +33,16 @@ class PmsTenant extends Model
 
     public function property(){
         return $this->belongsTo(PmsProperty::class, 'pms_property_id');
+    } 
+    
+    public function tenancies()
+    {
+        return $this->hasMany(PmsTenancy::class, 'pms_tenant_id');
+    }
+
+    public function activeTenancies()
+    {
+        return $this->hasMany(PmsTenancy::class, 'pms_tenant_id')
+            ->where('status', 1);
     }    
 }

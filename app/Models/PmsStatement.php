@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use App\Models\PmsProperty;
 use App\Models\PmsTenant;
+use App\Models\PmsTenancy;
 use App\Models\PmsUnit;
 
 class PmsStatement extends Model
@@ -18,6 +19,7 @@ class PmsStatement extends Model
         'pms_property_id',
         'pms_tenant_id',
         'pms_unit_id',
+        'pms_tenancy_id',
         'unit_number',
         'details',
         'total',
@@ -48,6 +50,11 @@ class PmsStatement extends Model
     public function unit()
     {
         return $this->belongsTo(PmsUnit::class,'pms_unit_id');
+    }
+
+    public function tenancy()
+    {
+        return $this->belongsTo(PmsTenancy::class, 'pms_tenancy_id');
     }
 
 }

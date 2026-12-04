@@ -1,985 +1,2600 @@
+
 <template>
-    <TheMaster>
-        <section class="section dashboard">
-          <div class="row">
-    
-                <!-- Top Selling -->
-                <div class="col-12">
-                  <div class="card top-selling overflow-auto">
-    
-                    <div class="filter">
-                    <!--                       <a class="icon" href="#" data-bs-toggle="dropdown"><i class="bi bi-three-dots"></i></a>
-                      <ul class="dropdown-menu dropdown-menu-end dropdown-menu-arrow">
-                        <li class="dropdown-header text-start">
-                          <h6>Filter</h6>
-                        </li>
-    
-                        <li><a class="dropdown-item" href="#">Today</a></li>
-                        <li><a class="dropdown-item" href="#">This Month</a></li>
-                        <li><a class="dropdown-item" href="#">This Year</a></li>
-                      </ul> -->
-                    </div>
-    
-                    <div class="card-body pb-0">
-                      <h5 class="card-title">All Tenants <span>| Tenants under April management</span></h5>
-                      <p class="card-text">
-                         <div class="row">
-                          <div class="col d-flex">
-                   
-                            <router-link  to="/add-pmstenant" custom v-slot="{ href, navigate, isActive }">
-                                <a
-                                  :href="href"
-                                  :class="{ active: isActive }"
-                                  class="btn btn-sm btn-primary rounded-pill"
-                                  style="background-color: darkgreen; border-color: darkgreen;"
-                                  @click="navigate"
-                                >
-                                  Add Tenant & Invoice
-                                </a>
-                            </router-link>
+  <TheMaster>
+    <section class="section dashboard">
+      <div class="row">
+        <div class="col-12">
+          <div class="card top-selling overflow-auto">
 
-                            <!-- <router-link to="/add-pmscurrenttenant" custom v-slot="{ href, navigate, isActive }"> -->
-                                <a
-                                  :href="href"
-                                  :class="{ active: isActive }"
-                                  class="btn btn-sm btn-primary rounded-pill"
-                                  style="background-color: orange; border-color: orange;"
-                                  @click="addTenant()"
-                                >
-                                  Add Tenant
-                                </a>
-                            <!-- </router-link>  -->
-                            </div>
-                          <div class="col-auto d-flex justify-content-end">
-                          <div class="btn-group" role="group">
-                              <button id="btnGroupDrop1" type="button" style="background-color: darkgreen; border-color: darkgreen;" class="btn btn-sm btn-primary rounded-pill dropdown-toggle" data-toggle="dropdown" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-                                <i class="ri-add-line"></i>
-                              </button>
-                              <div class="dropdown-menu" aria-labelledby="btnGroupDrop1">
-                                     <a @click="navigateTo('/managedproperties' )" class="dropdown-item" href="#"><i class="ri-building-fill mr-2"></i>Properties</a>                                     
-                                    <a @click="navigateTo('/pmslandlords' )" class="dropdown-item" href="#"><i class="ri-group-fill mr-2"></i>Landlords</a>
-                                    <a @click="navigateTo('/pmstenants')" class="dropdown-item" href="#">
-                                      <i class="ri-group-fill mr-2"></i>All Tenants
-                                    </a>
-                                    <a @click="navigateTo('/pmsrentingtenants')" class="dropdown-item" href="#">
-                                      <i class="ri-home-2-fill mr-2"></i>Renting Tenants
-                                    </a>
-                                    <a @click="navigateTo('/pmsvacatedtenants')" class="dropdown-item" href="#">
-                                      <i class="ri-door-open-fill mr-2"></i>Vacated Tenants
-                                    </a>
+            <div class="card-body pb-0">
 
-                                </div>
-                              </div>
-                            </div>
-                        </div>  
-            
-                      </p>
-    
-                      <!-- Spinner shown when initializing -->
-                      <div v-if="initializing" class="text-center my-4">
-                        <div class="spinner-border text-primary" role="status">
-                          <span class="visually-hidden">Loading...</span>
-                        </div>
-                      </div>
+              <!-- PAGE TITLE -->
+              <h5 class="card-title">
+                All Tenants
+                <span>| Tenants under April management</span>
+              </h5>
 
-                      <!-- Table always in DOM; content filled after loading -->
-                      <table v-show="!initializing" id="AllPropertiesTable" class="table table-borderless">
-                        <thead>
-                          <tr>
-                            <th>Full Name</th>
-                            <th>Property</th>
-                            <th>Unit No</th>
-                            <th>Status</th>
-                            <th>Action</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          <tr v-for="tenant in tenants" :key="tenant.id">
-                            <td>{{ tenant.first_name }} {{ tenant.last_name }}</td>
-                            <td>{{ tenant.property.name }}</td>
-                            <td>{{ tenant.unit?.unit_number ?? 'N/A' }}</td>
-                            <td>
-                              <span v-if="tenant.status == 0" class="badge bg-warning text-dark">
-                                <i class="bi bi-exclamation-triangle me-1"></i> Vacated
-                              </span>
-                              <span v-else-if="tenant.status == 1" class="badge bg-success">
-                                <i class="bi bi-check-circle me-1"></i> Renting
-                              </span>
-                              <span v-else class="badge bg-light text-dark">
-                                <i class="bi bi-star me-1"></i> Closed
-                              </span>
-                            </td>
-                            <td>
-                              <div class="btn-group" role="group">
-                                <button
-                                  type="button"
-                                  class="btn btn-sm btn-primary rounded-pill dropdown-toggle"
-                                  style="background-color: darkgreen; border-color: darkgreen;"
-                                  data-bs-toggle="dropdown"
-                                >
-                                  Action
-                                </button>
-                                <div class="dropdown-menu">
-                                  <a class="dropdown-item" @click="viewTenant(tenant)" href="#">
-                                    <i class="ri-eye-fill mr-2"></i>View
-                                  </a>
-                                  <a @click="navigateTo('/pmstenantinvoices/' + tenant.id)" class="dropdown-item" href="#">
-                                    <i class="ri-eye-fill mr-2"></i>View Invoices
-                                  </a>
-                                  <a v-if="editTenantPermission" @click="editTenant(tenant)" class="dropdown-item" href="#">
-                                    <i class="ri-pencil-fill mr-2"></i>Edit
-                                  </a>
-                                  <a v-if="tenant.status == 1 && vacateTenantPermission" @click="vacateTenant(tenant.id)" class="dropdown-item" href="#">
-                                    <i class="ri-eye-close-fill mr-2"></i>Vacate
-                                  </a>
-                                  <a v-if="tenant.status == 2" @click="reopenTenant(tenant.id)" class="dropdown-item" href="#">
-                                    <i class="ri-refresh-fill mr-2"></i>Reopen
-                                  </a>
-                                  <a v-if="deleteTenantPermission" @click="deleteTenant(tenant.id)" class="dropdown-item" href="#">
-                                    <i class="ri-delete-bin-line mr-2"></i>Delete
-                                  </a>
-                                </div>
-                              </div>
-                            </td>
-                          </tr>
-                        </tbody>
-                      </table>
-                      <!--show total tenants-->
-                        <div><strong>Total Tenants: {{tenants.length}}</strong></div>
-                    </div>
-    
+              <!-- SEARCH AND ACTIONS -->
+              <div class="d-flex flex-column mb-3">
+
+                <!-- SEARCH -->
+                <div class="d-flex align-items-center flex-wrap gap-2 mb-2">
+
+                  <div class="d-flex flex-column me-2">
+                    <input
+                      type="text"
+                      v-model="searchQuery"
+                      class="form-control form-control-sm"
+                      placeholder="Search tenants..."
+                      style="max-width: 250px;"
+                    />
+
+                    <small class="text-muted mt-1">
+                      Search by name, ID, phone, property, unit or status
+                    </small>
                   </div>
-                </div><!-- End Top Selling -->
 
-                <!-- Modal -->
-                <div class="modal fade" id="viewTenantModal" tabindex="-1" aria-labelledby="viewTenantModalLabel" aria-hidden="true">
-                      <div class="modal-dialog">
-                        <div class="modal-content">
-                          <div class="modal-header">
-                            <h5 class="modal-title" id="viewTenantModalLabel">View Tenant</h5>
-                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                          </div>
-                          <div class="modal-body">
-                            <p v-if="selectedTenant.first_name">
-                              <strong>Full Name:</strong> {{ selectedTenant.first_name }} {{ selectedTenant.last_name }}
-                            </p>
-                            <p v-if="selectedTenant.phone_number">
-                              <strong>Phone Number:</strong> {{ selectedTenant.phone_number }}
-                            </p>
-                            <p v-else>
-                              <strong>Phone Number:</strong> N/A
-                            </p>
-                            <p v-if="selectedTenant.email_address">
-                              <strong>Email Address:</strong> {{ selectedTenant.email_address }}
-                            </p>
-                            <p v-else>
-                              
-                            </p>
-                            <p>added on {{ format_date(selectedTenant.created_at) }}</p>
+                  <button
+                    v-if="searchQuery"
+                    class="btn btn-sm btn-outline-secondary"
+                    @click="clearFilters"
+                  >
+                    Clear
+                  </button>
 
-                            
+                </div>
+
+                <!-- POSSIBLE DUPLICATE TENANTS -->
+                <div
+                  v-if="duplicateGroups.length > 0"
+                  class="alert alert-warning mt-2 mb-3"
+                >
+
+                  <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+
+                    <div>
+                      <strong>
+                        <i class="ri-error-warning-line me-1"></i>
+                        Possible duplicate profiles detected
+                      </strong>
+
+                      <div class="small mt-1">
+                        Your search has identified
+                        {{ duplicateGroups.reduce((total, group) => total + group.length, 0) }}
+                        matching tenant records across
+                        {{ duplicateGroups.length }} group(s).
+                      </div>
+                    </div>
+
+                  </div>
+
+                  <div class="mt-3">
+
+                    <div
+                      v-for="(group, index) in duplicateGroups"
+                      :key="index"
+                      class="bg-white border rounded p-2 mb-2"
+                    >
+
+                      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+
+                        <div>
+
+                          <strong>
+                            {{ group[0].first_name }}
+                            {{ group[0].middle_name }}
+                            {{ group[0].last_name }}
+                          </strong>
+
+                          <div class="small text-muted">
+                            Phone: {{ group[0].phone_number }}
                           </div>
-                          <div class="modal-footer">
-                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+
+                          <div class="small text-muted">
+                            {{ group.length }} separate tenant profiles found
+                          </div>
+
+                        </div>
+
+                        <button
+                          class="btn btn-sm btn-outline-dark"
+                          type="button"
+                          @click="openHarmonisationReview(group)"
+                        >
+                          <i class="ri-user-settings-line me-1"></i>
+                          Review Profiles
+                        </button>
+
+                      </div>
+
+                    </div>
+
+                  </div>
+
+                </div>
+
+                <!-- ACTION BUTTONS -->
+                <div class="d-flex flex-wrap gap-2">
+
+                  <router-link
+                    to="/add-pmstenant"
+                    class="btn btn-sm btn-primary rounded-pill"
+                    style="background-color: darkgreen; border-color: darkgreen;"
+                  >
+                    Add Tenant & Invoice
+                  </router-link>
+
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-warning rounded-pill"
+                    @click="addTenant"
+                  >
+                    Add Tenant
+                  </button>
+
+                  <div class="btn-group">
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-primary rounded-pill dropdown-toggle"
+                      style="background-color: darkgreen; border-color: darkgreen;"
+                      data-bs-toggle="dropdown"
+                    >
+                      <i class="ri-add-line"></i> More
+                    </button>
+
+                    <div class="dropdown-menu">
+                      <a
+                        @click.prevent="navigateTo('/managedproperties')"
+                        class="dropdown-item"
+                        href="#"
+                      >
+                        <i class="ri-building-fill mr-2"></i>
+                        Properties
+                      </a>
+
+                      <a
+                        @click.prevent="navigateTo('/pmslandlords')"
+                        class="dropdown-item"
+                        href="#"
+                      >
+                        <i class="ri-group-fill mr-2"></i>
+                        Landlords
+                      </a>
+
+                      <a
+                        @click.prevent="navigateTo('/pmstenants')"
+                        class="dropdown-item"
+                        href="#"
+                      >
+                        <i class="ri-group-fill mr-2"></i>
+                        All Tenants
+                      </a>
+
+                      <a
+                        @click.prevent="navigateTo('/pmsrentingtenants')"
+                        class="dropdown-item"
+                        href="#"
+                      >
+                        <i class="ri-home-2-fill mr-2"></i>
+                        Renting Tenants
+                      </a>
+
+                      <a
+                        @click.prevent="navigateTo('/pmsvacatedtenants')"
+                        class="dropdown-item"
+                        href="#"
+                      >
+                        <i class="ri-door-open-fill mr-2"></i>
+                        Vacated Tenants
+                      </a>
+                    </div>
+                  </div>
+
+                </div>
+              </div>
+
+              <!-- LOADING -->
+              <div v-if="initializing" class="text-center my-4">
+                <div class="spinner-border text-primary" role="status">
+                  <span class="visually-hidden">Loading...</span>
+                </div>
+              </div>
+
+              <!-- TENANTS TABLE -->
+              <div v-else class="table-responsive">
+
+                <table class="table table-borderless align-middle">
+
+                  <thead>
+                    <tr>
+                      <th>Full Name</th>
+                      <th>Property</th>
+                      <th>Unit No</th>
+                      <th>Status</th>
+                      <th>Action</th>
+                    </tr>
+                  </thead>
+
+                  <tbody>
+
+                    <tr
+                      v-for="tenant in filteredTenants"
+                      :key="tenant.id"
+                    >
+
+                      <td>
+                        <strong>
+                          {{ tenant.first_name }}
+                          {{ tenant.middle_name }}
+                          {{ tenant.last_name }}
+                        </strong>
+                      </td>
+
+                      <td>
+                        {{ tenant.property?.name ?? 'N/A' }}
+                      </td>
+
+                      <td>
+                        {{ tenant.unit?.unit_number ?? 'N/A' }}
+                      </td>
+
+                      <td>
+
+                        <span
+                          v-if="Number(tenant.status) === 0"
+                          class="badge bg-warning text-dark"
+                        >
+                          <i class="bi bi-exclamation-triangle me-1"></i>
+                          Vacated
+                        </span>
+
+                        <span
+                          v-else-if="Number(tenant.status) === 1"
+                          class="badge bg-success"
+                        >
+                          <i class="bi bi-check-circle me-1"></i>
+                          Renting
+                        </span>
+
+                        <span
+                          v-else
+                          class="badge bg-secondary"
+                        >
+                          <i class="bi bi-star me-1"></i>
+                          Closed
+                        </span>
+
+                      </td>
+
+                      <td>
+
+                        <div class="btn-group" role="group">
+
+                          <button
+                            type="button"
+                            class="btn btn-sm btn-primary rounded-pill dropdown-toggle"
+                            style="background-color: darkgreen; border-color: darkgreen;"
+                            data-bs-toggle="dropdown"
+                          >
+                            Action
+                          </button>
+
+                          <div class="dropdown-menu">
+
+                            <a
+                              class="dropdown-item"
+                              href="#"
+                              @click.prevent="viewTenant(tenant)"
+                            >
+                              <i class="ri-eye-fill mr-2"></i>
+                              View
+                            </a>
+
+                            <a
+                              class="dropdown-item"
+                              href="#"
+                              @click.prevent="navigateTo('/pmstenanttenancies/' + tenant.id)"
+                            >
+                              <i class="ri-history-line mr-2"></i>
+                              View Tenancies
+                            </a>
+                            <a
+                              v-if="addTenantPermission"
+                              class="dropdown-item text-success"
+                              href="#"
+                              @click.prevent="addTenancy(tenant)"
+                            >
+                              <i class="ri-add-circle-line me-2"></i>
+                              Add Tenancy
+                            </a>
+
+                            <!-- <a
+                              class="dropdown-item"
+                              href="#"
+                              @click.prevent="navigateTo('/pmstenantinvoices/' + tenant.id)"
+                            >
+                              <i class="ri-file-list-3-line mr-2"></i>
+                              View Invoices
+                            </a> -->
+
+                            <a
+                              v-if="editTenantPermission"
+                              class="dropdown-item"
+                              href="#"
+                              @click.prevent="editTenant(tenant)"
+                            >
+                              <i class="ri-pencil-fill mr-2"></i>
+                              Edit
+                            </a>
+
+                            <!-- <a
+                              v-if="Number(tenant.status) === 1 && vacateTenantPermission"
+                              class="dropdown-item"
+                              href="#"
+                              @click.prevent="vacateTenant(tenant.id)"
+                            >
+                              <i class="ri-eye-close-fill mr-2"></i>
+                              Vacate
+                            </a> -->
+
+                            <a
+                              v-if="Number(tenant.status) === 2"
+                              class="dropdown-item"
+                              href="#"
+                              @click.prevent="reopenTenant(tenant.id)"
+                            >
+                              <i class="ri-refresh-fill mr-2"></i>
+                              Reopen
+                            </a>
+
+                            <a
+                              v-if="deleteTenantPermission"
+                              class="dropdown-item text-danger"
+                              href="#"
+                              @click.prevent="deleteTenant(tenant.id)"
+                            >
+                              <i class="ri-delete-bin-line mr-2"></i>
+                              Delete
+                            </a>
+
                           </div>
                         </div>
-                      </div>
-                </div>
 
-                <!--Add Tenant Modal -->
-                <div class="modal fade" id="AddTenantModal" tabindex="-1" aria-labelledby="AddTenantModalLabel" aria-hidden="true">
-                          <div class="modal-dialog">
-                            <div class="modal-content">
-                              <div class="modal-header">
-                                <h5 class="modal-title" id="AddTenantModalLabel">Add Tenant</h5>
-                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                              </div>
-                              <div class="modal-body">
-    
-                                <div class="row m-auto p-auto justify-content- g-3 needs-validation" novalidate="" autocomplete="off">
- 
-                                  <div class="row mb-3"></div>
-                                  <div class="form-group row">
-                                    <input
-                                        type="hidden"
-                                        id="user_id"
-                                        name="user_id"
-                                        value="1"
-                                        class="form-control"
-                                    />
-                                    <div class="col-sm-6">
-                                        <label for="inputPassword" class="form-label">First Name*</label>
-                                        <div class="col-sm-12">
-                                          <input
-                                              type="text"
-                                              placeholder="First Name"
-                                              id="first_name"
-                                              name="first_name"
-                                              v-model="form.first_name"
-                                              class="form-control"
-                                              required=""
-                                          />
-                                          <div class="invalid-feedback" v-if="!form.first_name">Please enter first name!</div>
-                                        </div>
-                                    </div>
-                                    <div class="col-sm-6">
-                                        <label for="inputPassword" class="form-label">Middle Name</label>
-                                        <div class="col-sm-12">
-                                          <input
-                                              type="text"
-                                              placeholder="Middle Name"
-                                              id="middle_name"
-                                              name="middle_name"
-                                              v-model="form.middle_name"
-                                              class="form-control"
-                                              required=""
-                                          />
-                                        </div>
-                                    </div>
-                  
-                                  </div>
-                                  <div class="row mb-3"></div>
-                                  <div class="form-group row">
-                                    <input
-                                        type="hidden"
-                                        id="user_id"
-                                        name="user_id"
-                                        value="1"
-                                        class="form-control"
-                                    />
-                                    <div class="col-sm-6">
-                                        <label for="inputPassword" class="form-label">Last Name*</label>
-                                        <div class="col-sm-12">
-                                          <input
-                                              type="text"
-                                              placeholder="Last Name"
-                                              id="last_name"
-                                              name="last_name"
-                                              v-model="form.last_name"
-                                              class="form-control"
-                                              required=""
-                                          />
-                                          <div class="invalid-feedback" v-if="!form.last_name">Please enter last name!</div>
-                                        </div>
-                                    </div>
-                                    <div class="col-sm-6">
-                                        <label for="inputPassword" class="form-label">ID Number*</label>
-                                        <div class="col-sm-12">
-                                          <input
-                                              type="text"
-                                              placeholder="ID Number"
-                                              id="title"
-                                              name="title"
-                                              v-model="form.id_number"
-                                              class="form-control"
-                                              required=""
-                                          />
-                                          <div class="invalid-feedback">Please enter ID number!</div>
-                                        </div>
-                                    </div>
-                  
-                                  </div>
-                                  <div class="row mb-3"></div>
-                                  <div class="form-group row">
-                                    <input
-                                        type="hidden"
-                                        id="user_id"
-                                        name="user_id"
-                                        value="1"
-                                        class="form-control"
-                                    />
-                                    <div class="col-sm-6">
-                                        <label for="inputPassword" class="form-label">Email Address*</label>
-                                        <div class="col-sm-12">
-                                          <input
-                                              type="text"
-                                              placeholder="Email Address"
-                                              id="email_address"
-                                              name="email_address"
-                                              v-model="form.email_address"
-                                              class="form-control"
-                                              required=""
-                                          />
-                                          <div class="invalid-feedback">Please enter email address!</div>
-                                        </div>
-                                    </div>
-                                    <div class="col-sm-6">
-                                        <label for="inputPassword" class="form-label">Phone Number*</label>
-                                        <div class="col-sm-12">
-                                          <input
-                                              type="text"
-                                              placeholder="Phone Number"
-                                              id="phone_number"
-                                              name="phone_number"
-                                              v-model="form.phone_number"
-                                              class="form-control"
-                                              required=""
-                                          />
-                                          <div class="invalid-feedback" v-if="!form.phone_number">Please enter phone number!</div>
-                                        </div>
-                                    </div>
-                  
-                                  </div>
-                                  <div class="row mb-3"></div>
-                                  <div class="form-group row">
-                                    <div class="col-sm-6">
-                                        <label for="validationCustom04" class="form-label"
-                                        >Property*</label
-                                        >
-                                        <div class="col-sm-12">
+                      </td>
+                    </tr>
 
-                                          <input
-                                            type="text"
-                                            id="property"
-                                            v-model="searchQuery"
-                                            @input="filterProperties"
-                                            placeholder="Search property..."
-                                            class="form-control"
-                                          />
-                                          <select @change="getUnits" v-model="form.pms_property_id" class="form-control" size="5">
-                                            <option
-                                              v-for="property in filteredProperties"
-                                              :key="property.id"
-                                              :value="property.id"
-                                            >
-                                              {{ property.name }} 
-                                            </option>
-                                          </select>
-                  
-                                          <div class="invalid-feedback" v-if="!form.pms_property_id">Please select property!</div>
-                                        </div>
-                                    </div>  
-                                    <div class="col-sm-6">
-                                        <label for="validationCustom04" class="form-label"
-                                        >Unit*</label
-                                        >
-                                        <div class="col-sm-12">
-                                          <select @change="getUnitInfo" :disabled="!form.pms_property_id" name="unit" v-model="form.pms_unit_id" class="form-select" id="unit">
-                                              <option value="0" selected disabled>Select Unit</option>
-                                              <option v-for="unit in propunits" :value="unit.id"
-                                              :selected="unit.id == form.unit_id" :key="unit.id">{{ unit.unit_number}}</option>
-                  
-                                          </select>
-                  
-                                          <div class="invalid-feedback" v-if="!form.pms_unit_id">Please select unit!</div>
-                                          <div v-if="showNoUnitsMessage" class="text-danger">No units available for selected property.</div>
+                    <!-- EMPTY STATE -->
+                    <tr v-if="filteredTenants.length === 0">
+                      <td colspan="5" class="text-center text-muted py-4">
+                        No tenants found.
+                      </td>
+                    </tr>
 
+                  </tbody>
+                </table>
 
-                                        </div>
-                                    </div>                     
-                                  </div>
-                              </div>
+              </div>
 
-                              </div>
-                              <div class="modal-footer">
-                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-                                <button type="button" style="background-color: darkgreen; border-color: darkgreen;" class="btn btn-primary" @click.prevent="submit()">Save changes</button>
-                              </div>
-                            </div>
-                          </div>
-                </div>
+              <!-- TOTALS -->
+              <div class="d-flex justify-content-between align-items-center mb-3">
 
-                <!--Edit Tenant Modal -->
-                <div class="modal fade" id="EditTenantModal" tabindex="-1" aria-labelledby="EditTenantModalLabel" aria-hidden="true">
-                          <div class="modal-dialog">
-                            <div class="modal-content">
-                              <div class="modal-header">
-                                <h5 class="modal-title" id="EditTenantModalLabel">Edit Tenant</h5>
-                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                              </div>
-                              <div class="modal-body">
-    
-                                <div class="row m-auto p-auto justify-content- g-3 needs-validation" novalidate="" autocomplete="off">
-                                  <div class="row  mb-3"></div>
-                  
-                                  <div class="form-group row">
-                                    <input
-                                        type="hidden"
-                                        id="user_id"
-                                        name="user_id"
-                                        value="1"
-                                        class="form-control"
-                                    />
-                                      <div class="col-sm-6">
-                                        <label for="inputPassword" class="form-label">First Name*</label>
-                                        <div class="col-sm-10">
-                                          <input
-                                              type="text"
-                                              placeholder="First Name"
-                                              id="title"
-                                              name="title"
-                                              v-model="data.first_name"
-                                              class="form-control"
-                                              required=""
-                                          />
-                                          <div class="invalid-feedback">Please enter title!</div>
-                                        </div>
-                                    </div>
-                                    <div class="col-sm-6">
-                                        <label for="inputPassword" class="form-label">Middle Name*</label>
-                                        <div class="col-sm-10">
-                                          <input
-                                              type="text"
-                                              placeholder="Middle Name"
-                                              id="title"
-                                              name="title"
-                                              v-model="data.middle_name"
-                                              class="form-control"
-                                              required=""
-                                          />
-                                          <div class="invalid-feedback">Please enter title!</div>
-                                        </div>
-                                    </div>
-                  
-                                  </div>
-                                  <div class="row mb-3"></div>
-                                  <div class="form-group row">
-                                    <input
-                                        type="hidden"
-                                        id="user_id"
-                                        name="user_id"
-                                        value="1"
-                                        class="form-control"
-                                    />
-                                      <div class="col-sm-6">
-                                        <label for="inputPassword" class="form-label">Last Name*</label>
-                                        <div class="col-sm-10">
-                                          <input
-                                              type="text"
-                                              placeholder="Last Name"
-                                              id="title"
-                                              name="title"
-                                              v-model="data.last_name"
-                                              class="form-control"
-                                              required=""
-                                          />
-                                          <div class="invalid-feedback">Please enter title!</div>
-                                        </div>
-                                    </div>
-                                    <div class="col-sm-6">
-                                        <label for="inputPassword" class="form-label">Email Address*</label>
-                                        <div class="col-sm-10">
-                                          <input
-                                              type="text"
-                                              placeholder="Email Address"
-                                              id="title"
-                                              name="title"
-                                              v-model="data.email_address"
-                                              class="form-control"
-                                              required=""
-                                          />
-                                          <div class="invalid-feedback">Please enter title!</div>
-                                        </div>
-                                    </div>
-                  
-                                  </div>
-                                  <div class="row mb-3"></div>
-                                  <div class="form-group row">
-                                    <div class="col-sm-6">
-                                        <label for="inputPassword" class="form-label">ID Number*</label>
-                                        <div class="col-sm-10">
-                                          <input
-                                              type="text"
-                                              placeholder="ID Number"
-                                              id="title"
-                                              name="title"
-                                              v-model="data.id_number"
-                                              class="form-control"
-                                              required=""
-                                          />
-                                          <div class="invalid-feedback">Please enter title!</div>
-                                        </div>
-                                    </div>
-                                    <div class="col-sm-6">
-                                        <label for="inputPassword" class="form-label">Phone Number*</label>
-                                        <div class="col-sm-10">
-                                          <input
-                                              type="text"
-                                              placeholder="Phone Number"
-                                              id="title"
-                                              name="title"
-                                              v-model="data.phone_number"
-                                              class="form-control"
-                                              required=""
-                                          />
-                                          <div class="invalid-feedback">Please enter title!</div>
-                                        </div>
-                                    </div>
+                <strong>
+                  Total Tenants: {{ tenants.length }}
+                </strong>
 
-                                  </div>
-                                  <div class="row mb-3"></div>
-                                  <div class="form-group row">
-                                    <div class="col-sm-6">
-                                        <label for="validationCustom04" class="form-label"
-                                        >Property*</label
-                                        >
-                                        <div class="col-sm-10">
-                                          <select @change="getUnits" name="landlord" v-model="data.pms_property_id" class="form-select" id="">
-                                              <option value="0" selected disabled>Select Property</option>
-                                              <option v-for="property in properties" :value="property.id"
-                                              :selected="property.id == data.pms_property_id" :key="property.id">{{ property.name}} </option>
-                  
-                                          </select>
-                  
-                                        <div class="invalid-feedback">Please enter category!</div>
-                                        </div>
-                                    </div>  
-                                    <div class="col-sm-6">
-                                        <label for="validationCustom04" class="form-label"
-                                        >Unit*<p>Current Unit: <strong>{{unitNumber}}</strong></p></label
-                                        >
-                                        <div class="col-sm-10">
-                                          <select :disabled="!data.pms_property_id" name="unit" v-model="form.pms_unit_id" class="form-select" id="">
-                                              <option value="0" selected disabled>Select Unit</option>
-                                              <option v-for="unit in propunits" :value="unit.id"
-                                              :selected="unit.id == data.unit_id" :key="unit.id">{{ unit.unit_number}}</option>
-                  
-                                          </select>
-                  
-                                        <div class="invalid-feedback">Please enter category!</div>
-                                        </div>
-                                    </div>                     
-                                  </div>
-                              </div>
+                <small class="text-muted">
+                  Showing {{ filteredTenants.length }} result(s)
+                </small>
 
+              </div>
 
-                                
-
-                              </div>
-                              <div class="modal-footer">
-                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-                                <button type="button" style="background-color: darkgreen; border-color: darkgreen;" class="btn btn-primary" @click.prevent="submitChanges()">Save changes</button>
-                              </div>
-                            </div>
-                          </div>
-                </div>
-    
+            </div>
           </div>
-        </section>
-    </TheMaster>
-    </template>
-    
-    <script>
-     import TheMaster from "@/components/dashboard/TheMaster.vue";
-     import axios from "axios";
-     import moment from 'moment';
-    import Swal from 'sweetalert2';
-    import "jquery/dist/jquery.min.js";
-    import "datatables.net-dt/js/dataTables.dataTables";
-    import "datatables.net-dt/css/jquery.dataTables.min.css";
-    import $ from "jquery";
-    
-    const toast = Swal.mixin({
-        toast: true,
-        position: 'top-end',
-        showConfirmButton: false,
-        timer: 3000
-    });
-    
-    window.toast = toast;
-    
-    export default {
-      data(){
-        return {
-          tenants: [],
-          categories: [],
-          user: [],
-          propunits: [],
-          properties: [],
-          searchQuery: '',
-          filteredProperties: [],
-          form:
-          {
-            first_name: '',
-            middle_name: '',
-            last_name: '',
-            id_number: '',
-            email_address: '',
-            phone_number: '',
-            mpesa_code: '',
-            balance: '',
-            pms_property_id: '',
-            pms_unit_id: ''
-          },
-          data:
-          {
-            first_name: '',
-            middle_name: '',
-            last_name: '',
-            id_number: '',
-            email_address: '',
-            phone_number: '',
-            mpesa_code: '',
-            balance: '',
-            pms_property_id: '',
-            pms_unit_id: ''
-          },
-          selectedTenant: '',
-          addTenantPermission: '',
-          editTenantPermission: '',
-          deleteTenantPermission: '',
-          vacateTenantPermission: '',
-          initializing: true
+        </div>
 
-        }
+
+        <!-- ===================================== -->
+        <!-- VIEW TENANT MODAL -->
+        <!-- ===================================== -->
+
+        <div
+          class="modal fade"
+          id="viewTenantModal"
+          tabindex="-1"
+          aria-labelledby="viewTenantModalLabel"
+          aria-hidden="true"
+        >
+
+          <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+
+              <div class="modal-header">
+                <h5 class="modal-title" id="viewTenantModalLabel">
+                  View Tenant Details
+                </h5>
+
+                <button
+                  type="button"
+                  class="btn-close"
+                  data-bs-dismiss="modal"
+                ></button>
+              </div>
+
+              <div class="modal-body" v-if="selectedTenant">
+
+                <div class="row g-3">
+
+                  <div class="col-md-6">
+                    <strong>First Name:</strong>
+                    <div>{{ selectedTenant.first_name || 'N/A' }}</div>
+                  </div>
+
+                  <div class="col-md-6">
+                    <strong>Middle Name:</strong>
+                    <div>{{ selectedTenant.middle_name || 'N/A' }}</div>
+                  </div>
+
+                  <div class="col-md-6">
+                    <strong>Last Name:</strong>
+                    <div>{{ selectedTenant.last_name || 'N/A' }}</div>
+                  </div>
+
+                  <div class="col-md-6">
+                    <strong>ID Number:</strong>
+                    <div>{{ selectedTenant.id_number || 'N/A' }}</div>
+                  </div>
+
+                  <div class="col-md-6">
+                    <strong>Phone Number:</strong>
+                    <div>{{ selectedTenant.phone_number || 'N/A' }}</div>
+                  </div>
+
+                  <div class="col-md-6">
+                    <strong>Email Address:</strong>
+                    <div>{{ selectedTenant.email_address || 'N/A' }}</div>
+                  </div>
+
+                  <div class="col-md-6">
+                    <strong>Property:</strong>
+                    <div>{{ selectedTenant.property?.name || 'N/A' }}</div>
+                  </div>
+
+                  <div class="col-md-6">
+                    <strong>Unit:</strong>
+                    <div>{{ selectedTenant.unit?.unit_number || 'N/A' }}</div>
+                  </div>
+
+                  <div class="col-md-6">
+                    <strong>Status:</strong>
+                    <div>
+                      <span
+                        v-if="Number(selectedTenant.status) === 1"
+                        class="badge bg-success"
+                      >
+                        Renting
+                      </span>
+
+                      <span
+                        v-else-if="Number(selectedTenant.status) === 0"
+                        class="badge bg-warning text-dark"
+                      >
+                        Vacated
+                      </span>
+
+                      <span v-else class="badge bg-secondary">
+                        Closed
+                      </span>
+                    </div>
+                  </div>
+
+                  <div class="col-md-6">
+                    <strong>Added On:</strong>
+                    <div>{{ format_date(selectedTenant.created_at) || 'N/A' }}</div>
+                  </div>
+
+                </div>
+
+              </div>
+
+              <div class="modal-footer">
+                <button
+                  type="button"
+                  class="btn btn-secondary"
+                  data-bs-dismiss="modal"
+                >
+                  Close
+                </button>
+              </div>
+
+            </div>
+          </div>
+        </div>
+
+
+        <!-- ===================================== -->
+        <!-- ADD TENANT MODAL -->
+        <!-- ===================================== -->
+
+        <div
+          class="modal fade"
+          id="AddTenantModal"
+          tabindex="-1"
+          aria-labelledby="AddTenantModalLabel"
+          aria-hidden="true"
+        >
+
+          <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+
+              <div class="modal-header">
+                <h5 class="modal-title" id="AddTenantModalLabel">
+                  Add Tenant
+                </h5>
+
+                <button
+                  type="button"
+                  class="btn-close"
+                  data-bs-dismiss="modal"
+                ></button>
+              </div>
+
+              <div class="modal-body">
+
+                <form class="row g-3" @submit.prevent="submit">
+
+                  <!-- PERSONAL INFORMATION -->
+                  <div class="col-12">
+                    <h6 class="text-muted border-bottom pb-2">
+                      Personal Information
+                    </h6>
+                  </div>
+
+                  <div class="col-md-4">
+                    <label class="form-label">First Name *</label>
+
+                    <input
+                      type="text"
+                      id="first_name"
+                      v-model="form.first_name"
+                      class="form-control"
+                      placeholder="First Name"
+                    />
+                  </div>
+
+                  <div class="col-md-4">
+                    <label class="form-label">Middle Name</label>
+
+                    <input
+                      type="text"
+                      v-model="form.middle_name"
+                      class="form-control"
+                      placeholder="Middle Name"
+                    />
+                  </div>
+
+                  <div class="col-md-4">
+                    <label class="form-label">Last Name *</label>
+
+                    <input
+                      type="text"
+                      id="last_name"
+                      v-model="form.last_name"
+                      class="form-control"
+                      placeholder="Last Name"
+                    />
+                  </div>
+
+                  <div class="col-md-6">
+                    <label class="form-label">ID Number</label>
+
+                    <input
+                      type="text"
+                      v-model="form.id_number"
+                      class="form-control"
+                      placeholder="National ID Number"
+                    />
+                  </div>
+
+                  <div class="col-md-6">
+                    <label class="form-label">Phone Number *</label>
+
+                    <input
+                      type="text"
+                      id="phone_number"
+                      v-model="form.phone_number"
+                      class="form-control"
+                      placeholder="Phone Number"
+                    />
+                  </div>
+
+                  <div class="col-md-12">
+                    <label class="form-label">Email Address</label>
+
+                    <input
+                      type="email"
+                      v-model="form.email_address"
+                      class="form-control"
+                      placeholder="Email Address"
+                    />
+                  </div>
+
+
+                  <!-- PROPERTY INFORMATION -->
+                  <div class="col-12 mt-4">
+                    <h6 class="text-muted border-bottom pb-2">
+                      Property & Unit Information
+                    </h6>
+                  </div>
+
+                  <div class="col-md-6">
+
+                    <label class="form-label">Property *</label>
+
+                    <input
+                      type="text"
+                      v-model="propertySearchQuery"
+                      @input="filterProperties"
+                      placeholder="Search property..."
+                      class="form-control mb-2"
+                    />
+
+                    <select
+                      id="property"
+                      v-model="form.pms_property_id"
+                      @change="handleAddPropertyChange"
+                      class="form-select"
+                      size="5"
+                    >
+
+                      <option
+                        v-for="property in filteredProperties"
+                        :key="property.id"
+                        :value="property.id"
+                      >
+                        {{ property.name }}
+                      </option>
+
+                    </select>
+
+                  </div>
+
+                  <div class="col-md-6">
+
+                    <label class="form-label">Unit *</label>
+
+                    <select
+                      id="unit"
+                      v-model="form.pms_unit_id"
+                      @change="getUnitInfo"
+                      :disabled="!form.pms_property_id"
+                      class="form-select"
+                    >
+
+                      <option value="" disabled>
+                        Select Unit
+                      </option>
+
+                      <option
+                        v-for="unit in propunits"
+                        :key="unit.id"
+                        :value="unit.id"
+                      >
+                        {{ unit.unit_number }}
+                      </option>
+
+                    </select>
+
+                    <small
+                      v-if="form.pms_property_id && showNoUnitsMessage"
+                      class="text-danger"
+                    >
+                      No vacant units available for this property.
+                    </small>
+
+                  </div>
+
+                </form>
+
+              </div>
+
+              <div class="modal-footer">
+
+                <button
+                  type="button"
+                  class="btn btn-secondary"
+                  data-bs-dismiss="modal"
+                >
+                  Close
+                </button>
+
+                <button
+                  type="button"
+                  class="btn btn-success"
+                  style="background-color: darkgreen; border-color: darkgreen;"
+                  :disabled="submitting"
+                  @click="submit"
+                >
+                  <span
+                    v-if="submitting"
+                    class="spinner-border spinner-border-sm me-1"
+                  ></span>
+
+                  {{ submitting ? 'Saving...' : 'Save Tenant' }}
+                </button>
+
+              </div>
+
+            </div>
+          </div>
+        </div>
+
+
+        <!-- ===================================== -->
+        <!-- EDIT TENANT MODAL -->
+        <!-- ===================================== -->
+
+        <div
+          class="modal fade"
+          id="EditTenantModal"
+          tabindex="-1"
+          aria-labelledby="EditTenantModalLabel"
+          aria-hidden="true"
+        >
+
+          <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+
+              <div class="modal-header">
+                <h5 class="modal-title" id="EditTenantModalLabel">
+                  Edit Tenant
+                </h5>
+
+                <button
+                  type="button"
+                  class="btn-close"
+                  data-bs-dismiss="modal"
+                ></button>
+              </div>
+
+              <div class="modal-body">
+
+                <form class="row g-3" @submit.prevent="submitChanges">
+
+                  <!-- PERSONAL INFORMATION -->
+                  <div class="col-12">
+                    <h6 class="text-muted border-bottom pb-2">
+                      Personal Information
+                    </h6>
+                  </div>
+
+                  <div class="col-md-4">
+                    <label class="form-label">First Name *</label>
+
+                    <input
+                      type="text"
+                      v-model="data.first_name"
+                      class="form-control"
+                    />
+                  </div>
+
+                  <div class="col-md-4">
+                    <label class="form-label">Middle Name</label>
+
+                    <input
+                      type="text"
+                      v-model="data.middle_name"
+                      class="form-control"
+                    />
+                  </div>
+
+                  <div class="col-md-4">
+                    <label class="form-label">Last Name *</label>
+
+                    <input
+                      type="text"
+                      v-model="data.last_name"
+                      class="form-control"
+                    />
+                  </div>
+
+                  <div class="col-md-6">
+                    <label class="form-label">ID Number</label>
+
+                    <input
+                      type="text"
+                      v-model="data.id_number"
+                      class="form-control"
+                    />
+                  </div>
+
+                  <div class="col-md-6">
+                    <label class="form-label">Phone Number *</label>
+
+                    <input
+                      type="text"
+                      v-model="data.phone_number"
+                      class="form-control"
+                    />
+                  </div>
+
+                  <div class="col-md-12">
+                    <label class="form-label">Email Address</label>
+
+                    <input
+                      type="email"
+                      v-model="data.email_address"
+                      class="form-control"
+                    />
+                  </div>
+
+
+                  <!-- PROPERTY INFORMATION -->
+                  <div class="col-12 mt-4">
+                    <h6 class="text-muted border-bottom pb-2">
+                      Property & Unit Information
+                    </h6>
+                  </div>
+
+                  <div class="col-md-6">
+
+                    <label class="form-label">Property *</label>
+
+                    <select
+                      v-model="data.pms_property_id"
+                      @change="handleEditPropertyChange"
+                      class="form-select"
+                    >
+
+                      <option value="" disabled>
+                        Select Property
+                      </option>
+
+                      <option
+                        v-for="property in properties"
+                        :key="property.id"
+                        :value="property.id"
+                      >
+                        {{ property.name }}
+                      </option>
+
+                    </select>
+
+                  </div>
+
+                  <div class="col-md-6">
+
+                    <label class="form-label">
+                      Unit *
+
+                      <small class="text-muted">
+                        Current Unit: {{ data.unit?.unit_number || 'N/A' }}
+                      </small>
+                    </label>
+
+                    <select
+                      v-model="data.pms_unit_id"
+                      :disabled="!data.pms_property_id"
+                      class="form-select"
+                    >
+
+                      <option value="" disabled>
+                        Select Unit
+                      </option>
+
+                      <option
+                        v-for="unit in propunits"
+                        :key="unit.id"
+                        :value="unit.id"
+                      >
+                        {{ unit.unit_number }}
+                      </option>
+
+                    </select>
+
+                  </div>
+
+                </form>
+
+              </div>
+
+              <div class="modal-footer">
+
+                <button
+                  type="button"
+                  class="btn btn-secondary"
+                  data-bs-dismiss="modal"
+                >
+                  Close
+                </button>
+
+                <button
+                  type="button"
+                  class="btn btn-success"
+                  style="background-color: darkgreen; border-color: darkgreen;"
+                  :disabled="submitting"
+                  @click="submitChanges"
+                >
+                  <span
+                    v-if="submitting"
+                    class="spinner-border spinner-border-sm me-1"
+                  ></span>
+
+                  {{ submitting ? 'Saving...' : 'Save Changes' }}
+                </button>
+
+              </div>
+
+            </div>
+          </div>
+        </div>
+
+<!-- ===================================== -->
+<!-- ADD NEW TENANCY FOR EXISTING TENANT -->
+<!-- ===================================== -->
+
+<div
+  class="modal fade"
+  id="AddTenancyModal"
+  tabindex="-1"
+  aria-labelledby="AddTenancyModalLabel"
+  aria-hidden="true"
+>
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+
+      <div class="modal-header">
+        <div>
+          <h5 class="modal-title" id="AddTenancyModalLabel">
+            Add New Tenancy
+          </h5>
+          <small class="text-muted">
+            Register a new occupancy for an existing tenant profile.
+          </small>
+        </div>
+
+        <button
+          type="button"
+          class="btn-close"
+          data-bs-dismiss="modal"
+        ></button>
+      </div>
+
+      <div class="modal-body">
+
+        <form class="row g-3" @submit.prevent="submitNewTenancy">
+
+          <!-- EXISTING TENANT -->
+          <div class="col-12">
+            <h6 class="text-muted border-bottom pb-2">
+              Existing Tenant
+            </h6>
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label">Tenant Name</label>
+            <input
+              type="text"
+              class="form-control"
+              :value="[
+                tenancyForm.first_name,
+                tenancyForm.middle_name,
+                tenancyForm.last_name
+              ].filter(Boolean).join(' ')"
+              readonly
+            />
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label">ID Number</label>
+            <input
+              type="text"
+              class="form-control"
+              v-model="tenancyForm.id_number"
+              readonly
+            />
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label">Phone Number</label>
+            <input
+              type="text"
+              class="form-control"
+              v-model="tenancyForm.phone_number"
+              readonly
+            />
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label">Email Address</label>
+            <input
+              type="email"
+              class="form-control"
+              v-model="tenancyForm.email_address"
+              readonly
+            />
+          </div>
+
+          <!-- NEW TENANCY -->
+          <div class="col-12 mt-4">
+            <h6 class="text-muted border-bottom pb-2">
+              New Tenancy Details
+            </h6>
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label">Property *</label>
+
+            <select
+              class="form-select"
+              v-model="tenancyForm.pms_property_id"
+              @change="handleTenancyPropertyChange"
+            >
+              <option value="">Select Property</option>
+
+              <option
+                v-for="property in properties"
+                :key="property.id"
+                :value="property.id"
+              >
+                {{ property.name }}
+              </option>
+            </select>
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label">Vacant Unit *</label>
+
+            <select
+              class="form-select"
+              v-model="tenancyForm.pms_unit_id"
+              @change="getTenancyUnitInfo"
+              :disabled="!tenancyForm.pms_property_id"
+            >
+              <option value="">Select Unit</option>
+
+              <option
+                v-for="unit in tenancyUnits"
+                :key="unit.id"
+                :value="unit.id"
+              >
+                {{ unit.unit_number }}
+              </option>
+            </select>
+
+            <small
+              v-if="tenancyForm.pms_property_id && tenancyUnits.length === 0"
+              class="text-danger"
+            >
+              No vacant units available for this property.
+            </small>
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label">Tenancy Start Date *</label>
+
+            <input
+              type="date"
+              class="form-control"
+              v-model="tenancyForm.start_date"
+            />
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label">Monthly Rent *</label>
+
+            <input
+              type="number"
+              min="0"
+              step="0.01"
+              class="form-control"
+              v-model="tenancyForm.monthly_rent"
+            />
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label">Security Deposit *</label>
+
+            <input
+              type="number"
+              min="0"
+              step="0.01"
+              class="form-control"
+              v-model="tenancyForm.deposit"
+            />
+          </div>
+
+          <div class="col-12">
+            <div class="alert alert-info mb-0">
+              <small>
+                This creates a new tenancy record. The tenant's previous
+                tenancy and historical statements will remain unchanged.
+              </small>
+            </div>
+          </div>
+
+        </form>
+
+      </div>
+
+      <div class="modal-footer">
+
+        <button
+          type="button"
+          class="btn btn-secondary"
+          data-bs-dismiss="modal"
+        >
+          Cancel
+        </button>
+
+        <button
+          type="button"
+          class="btn btn-success"
+          style="background-color: darkgreen; border-color: darkgreen;"
+          :disabled="submitting"
+          @click="submitNewTenancy"
+        >
+          <span
+            v-if="submitting"
+            class="spinner-border spinner-border-sm me-1"
+          ></span>
+
+          {{ submitting ? 'Saving...' : 'Create Tenancy' }}
+        </button>
+
+      </div>
+
+    </div>
+  </div>
+</div>        
+
+        <!-- ===================================== -->
+        <!-- TENANT HARMONISATION REVIEW MODAL -->
+        <!-- ===================================== -->
+
+        <div
+          class="modal fade"
+          id="TenantHarmonisationModal"
+          tabindex="-1"
+          aria-labelledby="TenantHarmonisationModalLabel"
+          aria-hidden="true"
+        >
+
+          <div class="modal-dialog modal-xl modal-dialog-scrollable">
+
+            <div class="modal-content">
+
+              <div class="modal-header">
+
+                <div>
+                  <h5 class="modal-title" id="TenantHarmonisationModalLabel">
+                    Review Tenant Profiles
+                  </h5>
+
+                  <small class="text-muted">
+                    Compare records before deciding whether they represent the same person.
+                  </small>
+                </div>
+
+                <button
+                  type="button"
+                  class="btn-close"
+                  data-bs-dismiss="modal"
+                ></button>
+
+              </div>
+
+              <div class="modal-body">
+
+                <div class="alert alert-info">
+
+                  <strong>Important</strong>
+
+                  <p class="mb-0 small">
+                    These profiles have matching names and phone numbers.
+                    This does not automatically mean they are duplicates.
+                    Check their property, unit and occupancy history before proceeding.
+                  </p>
+
+                </div>
+
+                <h6 class="mb-3">
+                  Matching profiles ({{ harmonisationGroup.length }})
+                </h6>
+
+                <div
+                  v-for="tenant in harmonisationGroup"
+                  :key="tenant.id"
+                  class="card mb-3"
+                >
+
+                  <div class="card-body">
+
+                    <div class="d-flex justify-content-between flex-wrap gap-2">
+
+                      <div>
+
+                        <strong>
+                          {{ tenant.first_name }}
+                          {{ tenant.middle_name }}
+                          {{ tenant.last_name }}
+                        </strong>
+
+                        <div class="small text-muted">
+                          Tenant ID: {{ tenant.id }}
+                        </div>
+
+                      </div>
+
+                      <div>
+
+                        <span
+                          v-if="Number(tenant.status) === 1"
+                          class="badge bg-success"
+                        >
+                          Renting
+                        </span>
+
+                        <span
+                          v-else-if="Number(tenant.status) === 0"
+                          class="badge bg-warning text-dark"
+                        >
+                          Vacated
+                        </span>
+
+                        <span v-else class="badge bg-secondary">
+                          Closed
+                        </span>
+
+                      </div>
+
+                    </div>
+
+                    <hr>
+
+                    <div class="row g-3">
+
+                      <div class="col-md-4">
+                        <small class="text-muted">Phone Number</small>
+                        <div>{{ tenant.phone_number || 'N/A' }}</div>
+                      </div>
+
+                      <div class="col-md-4">
+                        <small class="text-muted">ID Number</small>
+                        <div>{{ tenant.id_number || 'N/A' }}</div>
+                      </div>
+
+                      <div class="col-md-4">
+                        <small class="text-muted">Email</small>
+                        <div>{{ tenant.email_address || 'N/A' }}</div>
+                      </div>
+
+                      <div class="col-md-4">
+                        <small class="text-muted">Property</small>
+                        <div>{{ tenant.property?.name || 'N/A' }}</div>
+                      </div>
+
+                      <div class="col-md-4">
+                        <small class="text-muted">Unit</small>
+                        <div>{{ tenant.unit?.unit_number || 'N/A' }}</div>
+                      </div>
+
+                      <div class="col-md-4">
+                        <small class="text-muted">Registered On</small>
+                        <div>{{ format_date(tenant.created_at) || 'N/A' }}</div>
+                      </div>
+
+                    </div>
+
+                    <hr>
+
+                    <div class="form-check">
+
+                      <input
+                        class="form-check-input"
+                        type="radio"
+                        :id="'master_' + tenant.id"
+                        :value="tenant.id"
+                        v-model="masterTenantId"
+                      />
+
+                      <label
+                        class="form-check-label"
+                        :for="'master_' + tenant.id"
+                      >
+                        <strong>Choose as master tenant profile</strong>
+                      </label>
+
+                    </div>
+
+                  </div>
+
+                </div>
+
+                <div
+                  v-if="masterTenantId"
+                  class="alert alert-success"
+                >
+                  Selected master profile:
+                  <strong>Tenant ID {{ masterTenantId }}</strong>
+                </div>
+
+              </div>
+
+              <div class="modal-footer">
+
+                <button
+                  type="button"
+                  class="btn btn-secondary"
+                  data-bs-dismiss="modal"
+                >
+                  Close
+                </button>
+
+                <button
+                  type="button"
+                  class="btn btn-success"
+                  :disabled="!masterTenantId"
+                  @click="prepareHarmonisation"
+                >
+                  Continue to Review
+                </button>
+
+              </div>
+
+            </div>
+
+          </div>
+
+        </div>        
+
+      </div>
+    </section>
+  </TheMaster>
+</template>
+
+
+<script>
+import TheMaster from "@/components/dashboard/TheMaster.vue";
+import axios from "axios";
+import moment from "moment";
+import Swal from "sweetalert2";
+
+const toast = Swal.mixin({
+  toast: true,
+  position: "top-end",
+  showConfirmButton: false,
+  timer: 3000
+});
+
+export default {
+
+  components: {
+    TheMaster
+  },
+
+  data() {
+    return {
+      tenancyForm: {
+        tenant_id: null,
+        first_name: "",
+        middle_name: "",
+        last_name: "",
+        id_number: "",
+        phone_number: "",
+        email_address: "",
+        pms_property_id: "",
+        pms_unit_id: "",
+        start_date: new Date().toISOString().slice(0, 10),
+        monthly_rent: "",
+        deposit: ""
       },
-      methods: {
-        addTenant()
-        {
-          // Show the modal after fetching data
-          const modal = new bootstrap.Modal(document.getElementById('AddTenantModal'));
-          modal.show();          
-        },
-        submit() {
-          if (this.validateForm()) {        
 
-            this.submitForm(); 
-          }           
-        },
-        async submitForm() {
-        try {
-          // Create tenant and wait for response
-          const response = await axios.post("/api/tenants", this.form);
-          console.log(response);
-          this.createdTenantId = response.data.tenant.id;
+      tenancyUnits: [],      
+      // TENANT HARMONISATION
+      harmonisationGroup: [],
+      masterTenantId: null,
 
-          // Show success notification
-          toast.fire('Success!', 'Tenant added!', 'success');
+      // TENANT DATA
+      tenants: [],
+      properties: [],
+      units: [],
+      propunits: [],
 
-           // Close the modal after submit
-           const modal = bootstrap.Modal.getInstance(document.getElementById('AddTenantModal'));
-            modal.hide();
-            this.form = '';
-            this.loadLists();
+      // SEARCH
+      searchQuery: "",
+      propertySearchQuery: "",
+      filteredProperties: [],
 
-        } catch (error) {
-          console.error("Error occurred:", error);
+      // ADD TENANT FORM
+      form: this.emptyTenantForm(),
 
-          // Display error message if available
-          Swal.fire(
-            'Error!',
-            error.response?.data?.message || 'An error occurred while adding the role.',
-            'error'
-          );
-        }
-        },
-        validateForm() {
-          let isValid = true;
-          if (!this.form.first_name) {
-              isValid = false;
-              document.getElementById('first_name').classList.add('is-invalid');
-          } else {
-              document.getElementById('first_name').classList.remove('is-invalid');
-          }
-          if (!this.form.last_name) {
-              isValid = false;
-              document.getElementById('last_name').classList.add('is-invalid');
-          } else {
-              document.getElementById('last_name').classList.remove('is-invalid');
-          }
-          if (!this.form.phone_number) {
-              isValid = false;
-              document.getElementById('phone_number').classList.add('is-invalid');
-          } else {
-              document.getElementById('phone_number').classList.remove('is-invalid');
-          }
-          if (!this.form.pms_property_id) {
-              isValid = false;
-              document.getElementById('property').classList.add('is-invalid');
-          } else {
-              document.getElementById('property').classList.remove('is-invalid');
-          }
-          if (!this.form.pms_unit_id) {
-              isValid = false;
-              document.getElementById('unit').classList.add('is-invalid');
-          } else {
-              document.getElementById('unit').classList.remove('is-invalid');
-          }
-          return isValid;
-       }, 
-       editTenant(tenant)
-       {
-        this.data = tenant;
-        // Show the modal after fetching data
-        const modal = new bootstrap.Modal(document.getElementById('EditTenantModal'));
+      // EDIT TENANT FORM
+      data: this.emptyTenantForm(),
+
+      // SELECTED TENANT
+      selectedTenant: {},
+
+      // USER AND PERMISSIONS
+      user: {},
+      permissions: [],
+
+      addTenantPermission: false,
+      editTenantPermission: false,
+      deleteTenantPermission: false,
+      vacateTenantPermission: false,
+
+      currentUser: {},
+      current_user_id: null,
+      current_user: "",
+
+      // UI STATE
+      initializing: true,
+      submitting: false,
+
+      // UNIT INFORMATION
+      unitinfo: {},
+      deposit: 0,
+      monthly_rent: 0,
+      garbage_fee: 0,
+      security_fee: 0,
+      water_deposit: 0,
+      electricity_deposit: 0,
+
+      depositAmount: 0,
+      monthRent: 0,
+      garbageFee: 0,
+      securityFee: 0,
+      waterDeposit: 0,
+      electricityDeposit: 0,
+      depositRent: 0,
+
+      unitNumber: "",
+      unitId: null
+
+    };
+  },
+
+
+  computed: {
+
+    // SEARCH TENANTS
+    filteredTenants() {
+
+      const q = (this.searchQuery || "").toLowerCase().trim();
+
+      if (!q) {
+        return this.tenants;
+      }
+
+      return this.tenants.filter(tenant => {
+
+        const status = Number(tenant.status) === 1
+          ? "renting active"
+          : Number(tenant.status) === 0
+            ? "vacated"
+            : "closed";
+
+        const searchableFields = [
+
+          tenant.first_name,
+          tenant.middle_name,
+          tenant.last_name,
+
+          tenant.id_number,
+          tenant.phone_number,
+          tenant.email_address,
+
+          tenant.property?.name,
+          tenant.unit?.unit_number,
+
+          status
+
+        ];
+
+        return searchableFields.some(value =>
+          String(value ?? "").toLowerCase().includes(q)
+        );
+
+      });
+
+    },
+
+    // IDENTIFY POSSIBLE DUPLICATE TENANT PROFILES
+    duplicateGroups() {
+
+        const groups = {};
+
+        this.filteredTenants.forEach(tenant => {
+
+            const fullName = [
+                tenant.first_name,
+                tenant.middle_name,
+                tenant.last_name
+            ]
+            .filter(Boolean)
+            .join(" ")
+            .toLowerCase()
+            .replace(/\s+/g, " ")
+            .trim();
+
+            const phone = String(tenant.phone_number || "")
+                .replace(/\D/g, "");
+
+            // We need both a name and phone number to identify a candidate.
+            if (!fullName || !phone) return;
+
+            const key = `${fullName}|${phone}`;
+
+            if (!groups[key]) {
+                groups[key] = [];
+            }
+
+            groups[key].push(tenant);
+
+        });
+
+        return Object.values(groups).filter(group => group.length > 1);
+
+    },
+    // NO VACANT UNITS
+    showNoUnitsMessage() {
+      return !this.propunits || this.propunits.length === 0;
+    }
+
+  },
+
+
+  methods: {
+// =====================================
+// ADD NEW TENANCY FOR EXISTING TENANT
+// =====================================
+
+async addTenancy(tenant) {
+
+  this.tenancyForm = {
+    tenant_id: tenant.id,
+
+    first_name: tenant.first_name || "",
+    middle_name: tenant.middle_name || "",
+    last_name: tenant.last_name || "",
+
+    id_number: tenant.id_number || "",
+    phone_number: tenant.phone_number || "",
+    email_address: tenant.email_address || "",
+
+    pms_property_id: "",
+    pms_unit_id: "",
+
+    start_date: new Date().toISOString().slice(0, 10),
+
+    monthly_rent: "",
+    deposit: ""
+  };
+
+  this.tenancyUnits = [];
+
+  const modal = new bootstrap.Modal(
+    document.getElementById("AddTenancyModal")
+  );
+
+  modal.show();
+
+},
+
+
+async handleTenancyPropertyChange() {
+
+  this.tenancyForm.pms_unit_id = "";
+  this.tenancyForm.monthly_rent = "";
+  this.tenancyForm.deposit = "";
+
+  this.tenancyUnits = [];
+
+  if (!this.tenancyForm.pms_property_id) return;
+
+  try {
+
+    const response = await axios.get(
+      "/api/pmsvacantunits/" + this.tenancyForm.pms_property_id
+    );
+
+    this.tenancyUnits = response.data.units || [];
+
+  } catch (error) {
+
+    console.error("Unable to load vacant units:", error);
+
+    Swal.fire(
+      "Error",
+      "Unable to load vacant units for the selected property.",
+      "error"
+    );
+
+  }
+
+},
+
+
+async getTenancyUnitInfo() {
+
+  if (!this.tenancyForm.pms_unit_id) return;
+
+  try {
+
+    const response = await axios.get(
+      "/api/pmsunit/" + this.tenancyForm.pms_unit_id
+    );
+
+    const unit = response.data.unit;
+
+    if (!unit) return;
+
+    this.tenancyForm.monthly_rent = unit.monthly_rent || 0;
+    this.tenancyForm.deposit = unit.deposit || 0;
+
+  } catch (error) {
+
+    console.error("Unable to retrieve unit details:", error);
+
+    Swal.fire(
+      "Error",
+      "Unable to retrieve the selected unit details.",
+      "error"
+    );
+
+  }
+
+},
+
+
+async submitNewTenancy() {
+
+  if (this.submitting) return;
+
+  if (
+    !this.tenancyForm.tenant_id ||
+    !this.tenancyForm.pms_property_id ||
+    !this.tenancyForm.pms_unit_id ||
+    !this.tenancyForm.start_date ||
+    this.tenancyForm.monthly_rent === "" ||
+    this.tenancyForm.deposit === ""
+  ) {
+
+    Swal.fire(
+      "Missing Information",
+      "Please select a property and unit and complete the tenancy dates, rent and deposit.",
+      "warning"
+    );
+
+    return;
+
+  }
+
+  if (
+    Number(this.tenancyForm.monthly_rent) < 0 ||
+    Number(this.tenancyForm.deposit) < 0
+  ) {
+
+    Swal.fire(
+      "Invalid Amount",
+      "Rent and deposit cannot be negative.",
+      "warning"
+    );
+
+    return;
+
+  }
+
+  this.submitting = true;
+
+  try {
+
+    const payload = {
+      pms_property_id: this.tenancyForm.pms_property_id,
+      pms_unit_id: this.tenancyForm.pms_unit_id,
+      start_date: this.tenancyForm.start_date,
+      monthly_rent: this.tenancyForm.monthly_rent,
+      deposit: this.tenancyForm.deposit
+    };
+
+    await axios.post(
+      "/api/tenants/" + this.tenancyForm.tenant_id + "/tenancies",
+      payload
+    );
+
+    toast.fire(
+      "Successful",
+      "New tenancy created successfully.",
+      "success"
+    );
+
+    const modal = bootstrap.Modal.getInstance(
+      document.getElementById("AddTenancyModal")
+    );
+
+    modal?.hide();
+
+    this.tenancyUnits = [];
+
+    await this.loadLists();
+
+  } catch (error) {
+
+    console.error("New tenancy registration failed:", error);
+
+    const message =
+      error.response?.data?.errors?.pms_unit_id?.[0] ||
+      error.response?.data?.errors?.start_date?.[0] ||
+      error.response?.data?.message ||
+      "Unable to create the new tenancy.";
+
+    Swal.fire(
+      "Unable to Create Tenancy",
+      message,
+      "error"
+    );
+
+  } finally {
+
+    this.submitting = false;
+
+  }
+
+},    
+    // =====================================
+    // TENANT HARMONISATION
+    // =====================================
+
+    openHarmonisationReview(group) {
+
+        this.harmonisationGroup = [...group];
+
+        // No master profile selected by default.
+        this.masterTenantId = null;
+
+        const modal = new bootstrap.Modal(
+            document.getElementById("TenantHarmonisationModal")
+        );
+
         modal.show();
-       },
-       submitChanges(){
-          axios.put("/api/pmstenant/"+this.data.id, this.data)
-          .then(function (response) {
-             // this.step = 1;
-             toast.fire(
-                'Success!',
-                'Tenant updated!',
-                'success'
-             )
+
+    },
 
 
-          })
-          .catch(function (error) {
-             console.log(error);
-             // Swal.fire(
-             //    'error!',
-             //    // phone_error + id_error + pass_number,
-             //    'error'
-             // )
-          });
-          // Close the modal after submit
-          const modal = bootstrap.Modal.getInstance(document.getElementById('EditTenantModal'));
-          modal.hide();
-          this.loadLists();
-       },
-        format_date(value){
-          if(value){
-            return moment(String(value)).format('lll')
-          }
-        },
-        viewTenant(tenant)
-        {
-          this.selectedTenant = tenant;
-          // Show the modal after fetching data
-          const modal = new bootstrap.Modal(document.getElementById('viewTenantModal'));
-          modal.show();
-        },
+    prepareHarmonisation() {
 
-        getPhoto()
-        {
-            return "/storage/properties/";
-        },
-        navigateTo(location){
-            this.$router.push(location)
-        },  
-        filterProperties() {
-          const query = this.searchQuery.toLowerCase();
-          this.filteredProperties = this.properties.filter(property => {
-            const fullName = `${property.name}`.toLowerCase();
-            return fullName.includes(query);
-          });
-        },
-        vacateTenant(id){
-          axios.put('api/vacatetenant/'+ id).then(() => {
-            toast.fire(
-              'Successful',
-              'Tenant has been vacated',
-              'success'
-            ); 
+        if (!this.masterTenantId) {
 
+            Swal.fire(
+                "Select Master Profile",
+                "Please choose the tenant profile that should be retained.",
+                "warning"
+            );
 
-            this.loadLists();                    
-          }).catch(() => {
-              console.log('error')
-          })
-        },
-        reopenTenant(id){
-          axios.put('api/reopentenant/'+ id).then(() => {
-            toast.fire(
-              'Successful',
-              'tenant has been reopened',
-              'success'
-            ); 
-            this.loadLists();                    
-          }).catch(() => {
-              console.log('error')
-          })
-        },
-        deleteTenant(id){
-                Swal.fire({
-                  title: 'Are you sure?',
-                  text: "You won't be able to revert this!",
-                  icon: 'warning',
-                  showCancelButton: true,
-                  confirmButtonColor: '#006400',
-                  cancelButtonColor: '#FFA500',
-                  confirmButtonText: 'Yes, delete it!'
-                }).then((result) => {
-                  if (result.isConfirmed) { 
-                  //send request to the server
-                  axios.delete('/api/pmstenant/'+id).then(() => {
-                  toast.fire(
-                    'Deleted!',
-                    'Tenant has been deleted.',
-                    'success'
-                  )
+            return;
 
-                  // Register activity after tenant deletion
-                  const payload = {
-                    description: `${this.current_user} deleted tenant ID ${id}`,
-                    user_id: this.current_user_id,
-                  };
-
-                  axios.post('api/activity', payload).then((response) => {
-                    console.log(response)
-                  })
-
-                  this.loadLists();
-                  }).catch(() => {
-                    Swal.fire(
-                    'Failed!',
-                    'There was something wrong.',
-                    'warning'
-                  )
-                  }); 
-                  }else if(result.isDenied) {
-                    console.log('cancelled')
-                  }
-                                   
-                })
-        },
-        getUserPermissions(id) {
-          axios.get('api/userpermissions/' + id)
-            .then((response) => {
-              this.permissions = response.data.permissions;
-              console.log(this.permissions)
-
-              // Define the permission id you want to check for
-              const requiredAddPermissionId = 6;
-              const requiredEditPermissionId = 7;
-              const requiredDeletePermissionId = 8;
-              const requiredVacatePermissionId = 9;
-              const requiredStatus = 1;
-
-              // Check if the user has the required permissions
-              const hasAddPermission = this.permissions.some(permission => 
-                permission.permission_id === requiredAddPermissionId && permission.status === requiredStatus);
-
-              const hasEditPermission = this.permissions.some(permission => 
-                permission.permission_id === requiredEditPermissionId && permission.status === requiredStatus);
-
-              const hasDeletePermission = this.permissions.some(permission => 
-                permission.permission_id === requiredDeletePermissionId && permission.status === requiredStatus);
-
-              const hasVacatePermission = this.permissions.some(permission => 
-                permission.permission_id === requiredVacatePermissionId && permission.status === requiredStatus);
-
-              if (hasAddPermission) {
-                // User has the required permission, allow them to view things
-                this.addTenantPermission = true;
-                console.log(`User has permission: ${this.addTenantPermission}`);
-              } else {
-                // User does not have the required permission
-                this.addTenantPermission = false;
-                console.log('User does not have the required permission');
-              }
-
-              if (hasEditPermission) {
-                // User has the required permission, allow them to view things
-                this.editTenantPermission = true;
-                console.log(`User has permission: ${this.editTenantPermission}`);
-              } else {
-                // User does not have the required permission
-                this.editTenantPermission = false;
-                console.log('User does not have the required permission');
-              }
-
-              if (hasDeletePermission) {
-                // User has the required permission, allow them to view things
-                this.deleteTenantPermission = true;
-                console.log(`User has permission: ${this.deleteTenantPermission}`);
-              } else {
-                // User does not have the required permission
-                this.deleteTenantPermission = false;
-                console.log('User does not have the required permission');
-              }
-
-              if (hasVacatePermission) {
-                // User has the required permission, allow them to view things
-                this.vacateTenantPermission = true;
-                console.log(`User has permission: ${this.vacateTenantPermission}`);
-              } else {
-                // User does not have the required permission
-                this.vacateTenantPermission = false;
-                console.log('User does not have the required permission');
-              }
-
-              })
-              .catch(error => {
-                console.error('Error fetching permissions:', error);
-                this.vacateTenantPermission = false;
-              });
-        },
-        getUnits() {
-             axios.get('/api/pmsvacantunits/'+this.form.pms_property_id).then((response) => {
-     
-             this.propunits = response.data.units;
-             console.log("props", response)
-    
-             });
-
-         // try {
-         //   //const propunits = this.units.find(unit => unit.pms_property_id === this.form.pms_property_id);
-         //   this.propunits = this.units.filter(item => item.pms_property_id === this.form.pms_property_id && item.status === 0);
-
-         //   console.log("amoit", this.propunits)
-         // } catch (error) {
-         //   console.error(error);
-         // }
-       }, 
-       getUnitInfo()
-       {
-            axios.get('/api/pmsunit/'+this.form.pms_unit_id).then((response) => {
-     
-             this.unitinfo = response.data.unit;
-             this.deposit = parseInt(this.unitinfo.deposit);
-             this.monthly_rent = parseInt(this.unitinfo.monthly_rent);
-             this.garbage_fee = parseInt(this.unitinfo.garbage_fee);
-             this.security_fee = parseInt(this.unitinfo.security_fee);
-             this.water_deposit = parseInt(this.unitinfo.water_deposit);
-             this.electricity_deposit = parseInt(this.unitinfo.electricity_deposit);
-             this.depositAmount = this.unitinfo.deposit;
-             this.monthRent = this.unitinfo.monthly_rent;
-             this.garbageFee = this.unitinfo.garbage_fee;
-             this.securityFee = this.unitinfo.security_fee;
-             this.waterDeposit = this.unitinfo.water_deposit;
-             this.electricityDeposit = this.unitinfo.electricity_deposit;
-             this.waterDeposit = this.unitinfo.water_deposit;
-             this.depositRent = this.deposit + this.monthly_rent + this.garbage_fee + this.security_fee + this.water_deposit + this.electricity_deposit;
-             this.unitNumber = this.unitinfo.unit_number;
-             this.unitId = this.unitinfo.id;
-             console.log("unitinfo", response)
-    
-             });
-       }, 
-        loadLists() {
-          this.initializing = true; // Start spinner
-          axios.get('/api/lists/tenants')
-            .then((response) => {
-              this.properties = response.data.pmsproperties;
-              this.filteredProperties = this.properties;
-              this.units = response.data.units;
-              this.tenants = response.data.pmstenants;
-              setTimeout(() => {
-                $("#AllPropertiesTable").DataTable();
-              }, 10);
-            })
-            .catch((error) => {
-              console.error('Error fetching user list:', error);
-            })
-            .finally(() => {
-              this.initializing = false; // Stop spinner
-            });
         }
-      },
-      components : {
-          TheMaster,
-      },
-      computed: {
-        showNoUnitsMessage() {
-          return !this.propunits || this.propunits.length === 0;
-        }
-    },  
-      mounted(){
-        this.loadLists();
-        this.user = localStorage.getItem('user');
-        this.user = JSON.parse(this.user);
-        this.userId = this.user.id;
-        this.getUserPermissions(this.userId);
-        this.currentUser = JSON.parse(localStorage.getItem('user')) || {};
-        this.current_user_id = this.currentUser.id;
-        this.current_user = this.currentUser.first_name + " " + this.currentUser.last_name;
+
+        const master = this.harmonisationGroup.find(
+            tenant => Number(tenant.id) === Number(this.masterTenantId)
+        );
+
+        if (!master) return;
+
+        const duplicates = this.harmonisationGroup.filter(
+            tenant => Number(tenant.id) !== Number(this.masterTenantId)
+        );
+
+        Swal.fire({
+
+            title: "Master Profile Selected",
+
+            html: `
+                <p>You selected:</p>
+                <strong>${master.first_name} ${master.middle_name || ""} ${master.last_name}</strong>
+                <p class="mt-2 mb-1">Tenant ID: ${master.id}</p>
+                <hr>
+                <p>${duplicates.length} other profile(s) require review.</p>
+                <small class="text-muted">
+                    No records have been changed. This is a preliminary review only.
+                </small>
+            `,
+
+            icon: "info",
+
+            confirmButtonText: "Understood"
+
+        });
+
+    },
+
+    // =====================================
+    // FORM HELPERS
+    // =====================================
+
+    emptyTenantForm() {
+
+      return {
+        first_name: "",
+        middle_name: "",
+        last_name: "",
+        id_number: "",
+        email_address: "",
+        phone_number: "",
+        mpesa_code: "",
+        balance: "",
+        pms_property_id: "",
+        pms_unit_id: ""
+      };
+
+    },
+
+
+    clearFilters() {
+      this.searchQuery = "";
+    },
+
+
+    // =====================================
+    // ADD TENANT
+    // =====================================
+
+    addTenant() {
+
+      this.form = this.emptyTenantForm();
+
+      this.propunits = [];
+      this.propertySearchQuery = "";
+      this.filteredProperties = [...this.properties];
+
+      const modal = new bootstrap.Modal(
+        document.getElementById("AddTenantModal")
+      );
+
+      modal.show();
+
+    },
+
+
+    validateForm() {
+
+      let isValid = true;
+
+      const fields = [
+        "first_name",
+        "last_name",
+        "phone_number",
+        "property",
+        "unit"
+      ];
+
+      fields.forEach(id => {
+
+        const element = document.getElementById(id);
+
+        if (!element) return;
+
+        element.classList.remove("is-invalid");
+
+      });
+
+
+      if (!this.form.first_name?.trim()) {
+
+        document.getElementById("first_name").classList.add("is-invalid");
+
+        isValid = false;
 
       }
+
+
+      if (!this.form.last_name?.trim()) {
+
+        document.getElementById("last_name").classList.add("is-invalid");
+
+        isValid = false;
+
+      }
+
+
+      if (!this.form.phone_number?.trim()) {
+
+        document.getElementById("phone_number").classList.add("is-invalid");
+
+        isValid = false;
+
+      }
+
+
+      if (!this.form.pms_property_id) {
+
+        document.getElementById("property").classList.add("is-invalid");
+
+        isValid = false;
+
+      }
+
+
+      if (!this.form.pms_unit_id) {
+
+        document.getElementById("unit").classList.add("is-invalid");
+
+        isValid = false;
+
+      }
+
+      return isValid;
+
+    },
+
+
+    async submit() {
+
+      if (this.submitting) return;
+
+      if (!this.validateForm()) return;
+
+      this.submitting = true;
+
+      try {
+
+        const response = await axios.post(
+          "/api/tenants",
+          this.form
+        );
+
+        this.createdTenantId = response.data.tenant?.id;
+
+        toast.fire(
+          "Success!",
+          "Tenant added successfully!",
+          "success"
+        );
+
+        const modal = bootstrap.Modal.getInstance(
+          document.getElementById("AddTenantModal")
+        );
+
+        modal?.hide();
+
+        this.form = this.emptyTenantForm();
+
+        this.propunits = [];
+
+        await this.loadLists();
+
+      } catch (error) {
+
+        console.error("Error registering tenant:", error);
+
+        const message =
+          error.response?.data?.errors?.id_number?.[0] ||
+          error.response?.data?.errors?.pms_unit_id?.[0] ||
+          error.response?.data?.errors?.phone_number?.[0] ||
+          error.response?.data?.message ||
+          "An error occurred while adding the tenant.";
+
+        Swal.fire(
+          "Unable to Register Tenant",
+          message,
+          "warning"
+        );
+
+      } finally {
+
+        this.submitting = false;
+
+      }
+
+    },
+
+
+    // =====================================
+    // EDIT TENANT
+    // =====================================
+
+    async editTenant(tenant) {
+
+      // Avoid editing the original table object directly
+      this.data = {
+        ...this.emptyTenantForm(),
+        ...tenant,
+        pms_property_id: tenant.pms_property_id,
+        pms_unit_id: tenant.pms_unit_id
+      };
+
+      // Keep the existing unit available for selection
+      await this.getUnits(
+        tenant.pms_property_id,
+        tenant.unit
+      );
+
+      const modal = new bootstrap.Modal(
+        document.getElementById("EditTenantModal")
+      );
+
+      modal.show();
+
+    },
+
+
+    async submitChanges() {
+
+      if (this.submitting) return;
+
+      if (
+        !this.data.first_name?.trim() ||
+        !this.data.last_name?.trim() ||
+        !this.data.phone_number?.trim() ||
+        !this.data.pms_property_id ||
+        !this.data.pms_unit_id
+      ) {
+
+        Swal.fire(
+          "Missing Information",
+          "Please complete the required tenant details.",
+          "warning"
+        );
+
+        return;
+
+      }
+
+      this.submitting = true;
+
+      try {
+
+        await axios.put(
+          "/api/pmstenant/" + this.data.id,
+          this.data
+        );
+
+        toast.fire(
+          "Success!",
+          "Tenant updated successfully!",
+          "success"
+        );
+
+        const modal = bootstrap.Modal.getInstance(
+          document.getElementById("EditTenantModal")
+        );
+
+        modal?.hide();
+
+        await this.loadLists();
+
+      } catch (error) {
+
+        console.error("Tenant update error:", error);
+
+        Swal.fire(
+          "Unable to Update Tenant",
+          error.response?.data?.message ||
+          "Failed to update tenant.",
+          "error"
+        );
+
+      } finally {
+
+        this.submitting = false;
+
+      }
+
+    },
+
+
+    // =====================================
+    // VIEW TENANT
+    // =====================================
+
+    viewTenant(tenant) {
+
+      this.selectedTenant = { ...tenant };
+
+      const modal = new bootstrap.Modal(
+        document.getElementById("viewTenantModal")
+      );
+
+      modal.show();
+
+    },
+
+
+    format_date(value) {
+
+      if (value) {
+        return moment(String(value)).format("lll");
+      }
+
+      return "";
+
+    },
+
+
+    // =====================================
+    // PROPERTY SEARCH
+    // =====================================
+
+    filterProperties() {
+
+      const query = (
+        this.propertySearchQuery || ""
+      ).toLowerCase().trim();
+
+      if (!query) {
+
+        this.filteredProperties = [...this.properties];
+
+        return;
+
+      }
+
+      this.filteredProperties = this.properties.filter(property => {
+
+        return String(property.name || "")
+          .toLowerCase()
+          .includes(query);
+
+      });
+
+    },
+
+
+    // =====================================
+    // PROPERTY / UNIT SELECTION
+    // =====================================
+
+    handleAddPropertyChange() {
+
+      this.form.pms_unit_id = "";
+
+      this.propunits = [];
+
+      this.getUnits(this.form.pms_property_id);
+
+    },
+
+
+    handleEditPropertyChange() {
+
+      this.data.pms_unit_id = "";
+
+      this.propunits = [];
+
+      this.getUnits(this.data.pms_property_id);
+
+    },
+
+
+    async getUnits(propertyId, currentUnit = null) {
+
+      if (!propertyId) {
+
+        this.propunits = [];
+
+        return;
+
+      }
+
+      try {
+
+        const response = await axios.get(
+          "/api/pmsvacantunits/" + propertyId
+        );
+
+        this.propunits = response.data.units || [];
+
+
+        /*
+         * When editing a tenant, their current unit may not be
+         * returned by the vacant-units endpoint.
+         *
+         * Add the current unit back into the list so that it
+         * remains selectable.
+         */
+
+        if (
+          currentUnit &&
+          String(currentUnit.pms_property_id) === String(propertyId)
+        ) {
+
+          const exists = this.propunits.some(unit =>
+            Number(unit.id) === Number(currentUnit.id)
+          );
+
+          if (!exists) {
+
+            this.propunits.push(currentUnit);
+
+          }
+
+        }
+
+      } catch (error) {
+
+        console.error("Error loading units:", error);
+
+        this.propunits = [];
+
+      }
+
+    },
+
+
+    async getUnitInfo() {
+
+      if (!this.form.pms_unit_id) return;
+
+      try {
+
+        const response = await axios.get(
+          "/api/pmsunit/" + this.form.pms_unit_id
+        );
+
+        this.unitinfo = response.data.unit;
+
+        this.deposit = parseInt(this.unitinfo.deposit || 0);
+        this.monthly_rent = parseInt(this.unitinfo.monthly_rent || 0);
+        this.garbage_fee = parseInt(this.unitinfo.garbage_fee || 0);
+        this.security_fee = parseInt(this.unitinfo.security_fee || 0);
+        this.water_deposit = parseInt(this.unitinfo.water_deposit || 0);
+        this.electricity_deposit = parseInt(this.unitinfo.electricity_deposit || 0);
+
+        this.depositAmount = this.unitinfo.deposit;
+        this.monthRent = this.unitinfo.monthly_rent;
+        this.garbageFee = this.unitinfo.garbage_fee;
+        this.securityFee = this.unitinfo.security_fee;
+        this.waterDeposit = this.unitinfo.water_deposit;
+        this.electricityDeposit = this.unitinfo.electricity_deposit;
+
+        this.depositRent =
+          this.deposit +
+          this.monthly_rent +
+          this.garbage_fee +
+          this.security_fee +
+          this.water_deposit +
+          this.electricity_deposit;
+
+        this.unitNumber = this.unitinfo.unit_number;
+        this.unitId = this.unitinfo.id;
+
+      } catch (error) {
+
+        console.error("Error fetching unit information:", error);
+
+      }
+
+    },
+
+
+    // =====================================
+    // NAVIGATION
+    // =====================================
+
+    navigateTo(location) {
+
+      this.$router.push(location);
+
+    },
+
+
+    getPhoto() {
+
+      return "/storage/properties/";
+
+    },
+
+
+    // =====================================
+    // VACATE TENANT
+    // =====================================
+
+    async vacateTenant(id) {
+
+      const result = await Swal.fire({
+
+        title: "Vacate Tenant?",
+        text: "This will mark the tenant as vacated.",
+        icon: "warning",
+
+        showCancelButton: true,
+
+        confirmButtonColor: "#006400",
+        cancelButtonColor: "#FFA500",
+
+        confirmButtonText: "Yes, vacate tenant"
+
+      });
+
+      if (!result.isConfirmed) return;
+
+      try {
+
+        await axios.put("/api/vacatetenant/" + id);
+
+        toast.fire(
+          "Successful",
+          "Tenant has been vacated.",
+          "success"
+        );
+
+        await this.loadLists();
+
+      } catch (error) {
+
+        console.error("Vacating tenant failed:", error);
+
+        Swal.fire(
+          "Failed",
+          error.response?.data?.message ||
+          "Unable to vacate tenant.",
+          "error"
+        );
+
+      }
+
+    },
+
+
+    // =====================================
+    // REOPEN TENANT
+    // =====================================
+
+    async reopenTenant(id) {
+
+      const result = await Swal.fire({
+
+        title: "Reopen Tenant?",
+        text: "Are you sure you want to reopen this tenant?",
+        icon: "question",
+
+        showCancelButton: true,
+
+        confirmButtonColor: "#006400",
+        cancelButtonColor: "#FFA500",
+
+        confirmButtonText: "Yes, reopen"
+
+      });
+
+      if (!result.isConfirmed) return;
+
+      try {
+
+        await axios.put("/api/reopentenant/" + id);
+
+        toast.fire(
+          "Successful",
+          "Tenant has been reopened.",
+          "success"
+        );
+
+        await this.loadLists();
+
+      } catch (error) {
+
+        console.error("Reopening tenant failed:", error);
+
+        Swal.fire(
+          "Failed",
+          error.response?.data?.message ||
+          "Unable to reopen tenant.",
+          "error"
+        );
+
+      }
+
+    },
+
+
+    // =====================================
+    // DELETE TENANT
+    // =====================================
+
+    deleteTenant(id) {
+
+      Swal.fire({
+
+        title: "Are you sure?",
+        text: "You won't be able to revert this!",
+        icon: "warning",
+
+        showCancelButton: true,
+
+        confirmButtonColor: "#006400",
+        cancelButtonColor: "#FFA500",
+
+        confirmButtonText: "Yes, delete it!"
+
+      }).then(async result => {
+
+        if (!result.isConfirmed) return;
+
+        try {
+
+          await axios.delete("/api/pmstenant/" + id);
+
+          toast.fire(
+            "Deleted!",
+            "Tenant has been deleted.",
+            "success"
+          );
+
+
+          // REGISTER ACTIVITY
+          if (this.current_user_id) {
+
+            const payload = {
+
+              description:
+                `${this.current_user} deleted tenant ID ${id}`,
+
+              user_id: this.current_user_id
+
+            };
+
+            try {
+
+              await axios.post("/api/activity", payload);
+
+            } catch (activityError) {
+
+              console.error(
+                "Activity registration failed:",
+                activityError
+              );
+
+            }
+
+          }
+
+          await this.loadLists();
+
+        } catch (error) {
+
+          console.error("Tenant deletion failed:", error);
+
+          Swal.fire(
+            "Failed!",
+            error.response?.data?.message ||
+            "There was a problem deleting this tenant.",
+            "error"
+          );
+
+        }
+
+      });
+
+    },
+
+
+    // =====================================
+    // USER PERMISSIONS
+    // =====================================
+
+    async getUserPermissions(id) {
+
+      try {
+
+        const response = await axios.get(
+          "/api/userpermissions/" + id
+        );
+
+        this.permissions = response.data.permissions || [];
+
+        const hasPermission = permissionId => {
+
+          return this.permissions.some(permission =>
+
+            Number(permission.permission_id) === permissionId &&
+            Number(permission.status) === 1
+
+          );
+
+        };
+
+        this.addTenantPermission = hasPermission(6);
+
+        this.editTenantPermission = hasPermission(7);
+
+        this.deleteTenantPermission = hasPermission(8);
+
+        this.vacateTenantPermission = hasPermission(9);
+
+      } catch (error) {
+
+        console.error("Error fetching permissions:", error);
+
+        this.addTenantPermission = false;
+        this.editTenantPermission = false;
+        this.deleteTenantPermission = false;
+        this.vacateTenantPermission = false;
+
+      }
+
+    },
+
+
+    // =====================================
+    // LOAD TENANTS / PROPERTIES
+    // =====================================
+
+    async loadLists() {
+
+      this.initializing = true;
+
+      try {
+
+        const response = await axios.get(
+          "/api/lists/tenants"
+        );
+
+        this.properties = response.data.pmsproperties || [];
+
+        this.filteredProperties = [...this.properties];
+
+        this.units = response.data.units || [];
+
+        this.tenants = response.data.pmstenants || [];
+
+      } catch (error) {
+
+        console.error("Error fetching tenant list:", error);
+
+        Swal.fire(
+          "Error",
+          "Unable to load tenant records.",
+          "error"
+        );
+
+      } finally {
+
+        this.initializing = false;
+
+      }
+
     }
-    </script>
-    
-    
-    
+
+  },
+
+
+  // =====================================
+  // COMPONENT MOUNTED
+  // =====================================
+
+  async mounted() {
+
+    await this.loadLists();
+
+
+    // CURRENT USER
+    try {
+
+      this.currentUser = JSON.parse(
+        localStorage.getItem("user")
+      ) || {};
+
+      this.user = this.currentUser;
+
+      this.current_user_id = this.currentUser.id;
+
+      this.current_user =
+        `${this.currentUser.first_name || ""} ${this.currentUser.last_name || ""}`.trim();
+
+
+      if (this.current_user_id) {
+
+        await this.getUserPermissions(this.current_user_id);
+
+      }
+
+    } catch (error) {
+
+      console.error("Unable to read logged-in user:", error);
+
+    }
+
+  }
+
+};
+</script>
