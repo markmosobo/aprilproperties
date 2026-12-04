@@ -528,9 +528,15 @@ class ListController extends Controller
 
         $units = PmsUnit::all();
 
-        $pmstenants = PmsTenant::orderBy('id', 'desc')
-            ->with('unit', 'property')
-            ->get();
+$pmstenants = PmsTenant::primaryProfiles()
+    ->with([
+        'property',
+        'unit',
+        'activeTenancies',
+        'consolidatedProfiles'
+    ])
+    ->orderBy('first_name')
+    ->get();
 
         return response()->json([
             'pmsproperties' => $pmsproperties,

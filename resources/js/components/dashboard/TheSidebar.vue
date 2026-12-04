@@ -134,7 +134,7 @@
             </a>
             </router-link>
           </li>
-          <li>
+          <!-- <li>
             <router-link to="/pmsrentingtenants" custom v-slot="{ href, navigate, isActive }">
               <a
                 :href="href"
@@ -157,7 +157,7 @@
               <i class="bi bi-circle"></i><span>Vacated Tenants</span>
             </a>
             </router-link>
-          </li>
+          </li> -->
 
         </ul>
       </li><!-- End Tenants Nav -->

@@ -418,6 +418,16 @@ Route::post(
 );
 
 Route::post(
+    '/tenant-harmonisation/review',
+    [PmsTenantController::class, 'reviewHarmonisation']
+);
+
+Route::post(
+    '/tenant-harmonisation/consolidate',
+    [PmsTenantController::class, 'consolidateHarmonisation']
+);
+
+Route::post(
   '/pmsinvoices/bulk-create',
   [PmsStatementController::class, 'bulkCreateInvoices']
 );

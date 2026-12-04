@@ -131,6 +131,7 @@ import PmsInvoices from '../views/pms/PmsInvoices.vue'
 import ViewInvoice from '../views/pms/ViewInvoice.vue'
 //tenant invoices
 import PmsTenantInvoices from '../views/pms/PmsTenantInvoices.vue'
+import TenantHarmonisationReview from '../views/pms/TenantHarmonisationReview.vue'
 import PmsLastMonthTenantInvoices from '../views/pms/PmsLastMonthTenantInvoices.vue'
 import PmsLastNinetyTenantInvoices from '../views/pms/PmsLastNinetyTenantInvoices.vue'
 import PmsYearTenantInvoices from '../views/pms/PmsYearTenantInvoices.vue'
@@ -995,6 +996,12 @@ const routes = [
         component: PmsTenantInvoices,
         beforeEnter : guardMyroute,
     },
+    {
+        path:'/tenant-harmonisation-review',
+        name: 'TenantHarmonisationReview',
+        component: TenantHarmonisationReview,
+        beforeEnter : guardMyroute,
+    },    
     {
         path:'/pmslastmonthtenantinvoices/:id',
         name: 'pmslastmonthtenantinvoices',

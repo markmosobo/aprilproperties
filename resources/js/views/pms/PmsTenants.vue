@@ -1761,51 +1761,52 @@ async submitNewTenancy() {
     },
 
 
-    prepareHarmonisation() {
+    async prepareHarmonisation() {
 
         if (!this.masterTenantId) {
-
             Swal.fire(
                 "Select Master Profile",
                 "Please choose the tenant profile that should be retained.",
                 "warning"
             );
-
             return;
-
         }
 
-        const master = this.harmonisationGroup.find(
-            tenant => Number(tenant.id) === Number(this.masterTenantId)
+        const tenantIds = this.harmonisationGroup.map(
+            tenant => Number(tenant.id)
         );
 
-        if (!master) return;
+        const masterId = Number(this.masterTenantId);
 
-        const duplicates = this.harmonisationGroup.filter(
-            tenant => Number(tenant.id) !== Number(this.masterTenantId)
+        if (
+            tenantIds.length < 2 ||
+            !tenantIds.includes(masterId)
+        ) {
+            Swal.fire(
+                "Invalid Selection",
+                "Please select valid tenant profiles and a master profile.",
+                "error"
+            );
+            return;
+        }
+
+        // Close the selection modal.
+        const modalElement = document.getElementById(
+            "TenantHarmonisationModal"
         );
 
-        Swal.fire({
+        const modal = bootstrap.Modal.getInstance(modalElement);
 
-            title: "Master Profile Selected",
+        modal?.hide();
 
-            html: `
-                <p>You selected:</p>
-                <strong>${master.first_name} ${master.middle_name || ""} ${master.last_name}</strong>
-                <p class="mt-2 mb-1">Tenant ID: ${master.id}</p>
-                <hr>
-                <p>${duplicates.length} other profile(s) require review.</p>
-                <small class="text-muted">
-                    No records have been changed. This is a preliminary review only.
-                </small>
-            `,
-
-            icon: "info",
-
-            confirmButtonText: "Understood"
-
+        // Navigate to the dedicated review page.
+        this.$router.push({
+            name: "TenantHarmonisationReview",
+            query: {
+                tenant_ids: tenantIds.join(","),
+                master_tenant_id: masterId
+            }
         });
-
     },
 
     // =====================================
