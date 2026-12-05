@@ -306,73 +306,189 @@
                         </div>
                     </div>
 
-                    <!-- Add InvoiceModal -->
+                    <!-- Add Invoice Modal -->
                     <div class="modal fade" id="addInvoiceModal" tabindex="-1" role="dialog" aria-labelledby="addInvoiceModalLabel" aria-hidden="true">
-                      <div class="modal-dialog" role="document">
-                        <div class="modal-content">
-                          <div class="modal-header">
-                            <h5 class="modal-title" id="addInvoiceModalLabel">Create Invoice</h5>
-                            <button type="button" class="close" data-dismiss="modal" aria-label="Close" @click="closeModal">
-                              <span aria-hidden="true">&times;</span>
-                            </button>
-                          </div>
-                          <div class="modal-body">
-                            <!-- Modal body content -->
-                            <div class="modal-body">
-                              <p>
-                                <strong>Tenant Name:*</strong>
-                                <input
-                                  type="text"
-                                  v-model="searchQuery"
-                                  @input="filterTenants"
-                                  placeholder="Search tenant..."
-                                  class="form-control"
-                                />
-                                <select v-model="form.pms_tenant_id" class="form-control" size="5">
-                                  <option
-                                    v-for="tenant in filteredTenants"
-                                    :key="tenant.id"
-                                    :value="tenant.id"
-                                  >
-                                    {{ tenant.first_name }} {{ tenant.last_name }}
-                                  </option>
-                                </select>
-                                <div v-if="errors.tenant" class="text-danger">{{ errors.tenant }}</div>
-                              </p>
+                        <div class="modal-dialog" role="document">
+                            <div class="modal-content">
 
-                               <!-- Display selected tenant details -->
-                              <div v-if="selectedTenant">
-                                <p><strong>Selected Tenant:</strong></p>
-                                <p><strong></strong> {{ selectedTenant.first_name }} {{ selectedTenant.last_name }} - {{ selectedTenant.phone_number }}</p>
-                                <p><strong></strong> {{ selectedTenant.property.name }} - {{ selectedTenant.unit.unit_number }}</p>
-                                <!-- Display other details as needed -->
-                                <div class="mb-3">
-                                    <label v-if="lastmonthBalance < 0" for="emailSubject" style="color: green;" class="form-label">Overpayment ({{lastMonth}}): KES. {{  -lastmonthBalance }}</label>
-                                    <label v-if="prevArrears > 0" for="emailSubject" class="form-label" style="color: red;">Previous arrears {{ prevArrears }}</label>
+                                <div class="modal-header">
+                                    <h5 class="modal-title" id="addInvoiceModalLabel">Create Invoice</h5>
+                                    <button type="button" class="close" data-dismiss="modal" aria-label="Close" @click="closeModal">
+                                        <span aria-hidden="true">&times;</span>
+                                    </button>
                                 </div>
-                              </div>
-                              <p>
-                                <strong>Rent Month:*</strong>
-                                <select v-model="form.rentMonth" class="form-control">
-                                  <option v-for="month in months" :key="month" :value="month">{{ month }}</option>
-                                </select>
-                                <div v-if="errors.rentmonth" class="text-danger">{{ errors.rentmonth }}</div>
-                              </p>
-                              <!-- <p>
-                                <strong>Water Bill:</strong>(optional)
-                                <input type="number" name="water_bill" v-model="form.water_bill" class="form-control">
-                                <div v-if="errors.water_bill" class="text-danger">{{ errors.water_bill }}</div>
-                              </p> -->
+
+                                <div class="modal-body">
+
+                                    <div class="mb-3">
+                                        <strong>Tenant Name:*</strong>
+
+                                        <input
+                                            type="text"
+                                            v-model="searchQuery"
+                                            @input="filterTenants"
+                                            placeholder="Search tenant..."
+                                            class="form-control"
+                                        />
+
+                                        <select
+                                            v-model="form.pms_tenant_id"
+                                            class="form-control"
+                                            size="5"
+                                        >
+                                            <option
+                                                v-for="tenant in filteredTenants"
+                                                :key="tenant.id"
+                                                :value="tenant.id"
+                                            >
+                                                {{ tenant.first_name }} {{ tenant.last_name }}
+                                                - {{ tenant.phone_number }}
+                                            </option>
+                                        </select>
+
+                                        <div v-if="errors.tenant" class="text-danger">
+                                            {{ errors.tenant }}
+                                        </div>
+                                    </div>
+
+                                    <!-- Selected tenant -->
+                                    <div v-if="selectedTenant">
+
+                                        <p>
+                                            <strong>Selected Tenant:</strong><br>
+                                            {{ selectedTenant.first_name }}
+                                            {{ selectedTenant.last_name }}
+                                            - {{ selectedTenant.phone_number }}
+                                        </p>
+
+                                        <!-- Tenancy selection -->
+                                        <div class="mb-3">
+
+                                            <label class="form-label">
+                                                <strong>Select Tenancy:*</strong>
+                                            </label>
+
+                                            <div v-if="loadingTenancies" class="text-muted">
+                                                <i class="fa fa-spinner fa-spin"></i>
+                                                Loading tenant tenancies...
+                                            </div>
+
+                                            <select
+                                                v-else
+                                                v-model="form.pms_tenancy_id"
+                                                class="form-control"
+                                            >
+                                                <option value="">Select tenancy</option>
+                                                <option
+                                                    v-for="tenancy in tenantTenancies"
+                                                    :key="tenancy.id"
+                                                    :value="tenancy.id"
+                                                    :disabled="!!tenancy.end_date"
+                                                >
+                                                    {{ tenancy.property?.name || 'Unknown Property' }}
+                                                    -
+                                                    {{ tenancy.unit?.unit_number || 'Unknown Unit' }}
+                                                    ({{ format_date(tenancy.start_date) }}
+                                                    -
+                                                    {{ tenancy.end_date
+                                                        ? format_date(tenancy.end_date) + ' - VACATED'
+                                                        : 'Current'
+                                                    }})
+                                                </option>
+                                            </select>
+
+                                            <div v-if="errors.tenancy" class="text-danger">
+                                                {{ errors.tenancy }}
+                                            </div>
+
+                                            <div
+                                                v-if="!loadingTenancies && tenantTenancies.length === 0"
+                                                class="text-danger mt-2"
+                                            >
+                                                No tenancy records found for this tenant.
+                                            </div>
+
+                                        </div>
+
+                                        <!-- Existing arrears and overpayment display -->
+                                        <div class="mb-3">
+
+                                            <label
+                                                v-if="lastmonthBalance < 0"
+                                                style="color: green;"
+                                                class="form-label"
+                                            >
+                                                Overpayment ({{ lastMonth }}):
+                                                KES. {{ -lastmonthBalance }}
+                                            </label>
+
+                                            <label
+                                                v-if="prevArrears > 0"
+                                                class="form-label"
+                                                style="color: red;"
+                                            >
+                                                Previous arrears {{ prevArrears }}
+                                            </label>
+
+                                        </div>
+
+                                    </div>
+
+                                    <div class="mb-3">
+                                        <strong>Rent Month:*</strong>
+
+                                        <select
+                                            v-model="form.rentMonth"
+                                            class="form-control"
+                                        >
+                                            <option
+                                                v-for="month in months"
+                                                :key="month"
+                                                :value="month"
+                                            >
+                                                {{ month }}
+                                            </option>
+                                        </select>
+
+                                        <div v-if="errors.rentmonth" class="text-danger">
+                                            {{ errors.rentmonth }}
+                                        </div>
+                                    </div>
+
+                                </div>
+
+                                <div class="modal-footer">
+
+                                    <button
+                                        type="button"
+                                        class="btn btn-secondary"
+                                        data-dismiss="modal"
+                                        @click="closeModal"
+                                    >
+                                        Close
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        @click="createAddInvoice"
+                                        class="btn btn-primary"
+                                        style="background-color: forestgreen; border-color: darkgreen;"
+                                    >
+                                        Save and add another
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        @click="createInvoice"
+                                        class="btn btn-primary"
+                                        style="background-color: darkgreen; border-color: darkgreen;"
+                                    >
+                                        Save
+                                    </button>
+
+                                </div>
                             </div>
-                          </div>
-                          <div class="modal-footer">
-                            <button type="button" class="btn btn-secondary" data-dismiss="modal" @click="closeModal">Close</button>
-                            <!-- Additional buttons or actions -->
-                            <button type="button" @click="createAddInvoice" class="btn btn-primary" style="background-color: forestgreen; border-color: darkgreen;">Save and add another</button>
-                            <button type="button" @click="createInvoice" class="btn btn-primary" style="background-color: darkgreen; border-color: darkgreen;">Save</button>
-                          </div>
                         </div>
-                      </div>
                     </div>
 
                     <div class="modal fade" id="bulkInvoiceModal" tabindex="-1">
@@ -514,13 +630,16 @@
           form: {
             water_bill : '',
             rentMonth: '',
-            pms_tenant_id: ''
+            pms_tenant_id: '',
+            pms_tenancy_id: ''
           },
           errors: {
             water_bill: '',
             tenant: '',
             rentmonth: ''
           },
+          tenantTenancies: [],
+          loadingTenancies: false,
           bulkForm: {
             pms_property_id: '',
             rentMonth: ''
@@ -539,16 +658,59 @@
           dataTableInitialized: false, // Track DataTable init
         }
       },
-       watch: {
-        // Watch the tenant ID field for changes
-        'form.pms_tenant_id'(newVal) {
-          if (newVal) {
-            // Fetch last month's statement asynchronously
-            // console.log(newVal)
-            this.checkLastMonthStatement(newVal);          }
-        }
+      watch: {
+          'form.pms_tenant_id'(newVal) {
+
+              // Clear the previous tenancy whenever tenant changes
+              this.form.pms_tenancy_id = '';
+              this.tenantTenancies = [];
+
+              this.errors.tenant = '';
+              this.errors.tenancy = '';
+
+              // Preserve your existing last-month statement lookup
+              if (newVal) {
+                  this.checkLastMonthStatement(newVal);
+                  this.fetchTenantTenancies(newVal);
+              }
+          }
       },
       methods: {
+        async fetchTenantTenancies(tenantId) {
+
+            this.tenantTenancies = [];
+            this.form.pms_tenancy_id = '';
+
+            if (!tenantId) {
+                return;
+            }
+
+            this.loadingTenancies = true;
+
+            try {
+
+                const response = await axios.get(
+                    `/api/tenants/${tenantId}/tenancies`
+                );
+
+                this.tenantTenancies = response.data.tenancies || [];
+
+            } catch (error) {
+
+                console.error('Error fetching tenant tenancies:', error);
+
+                Swal.fire(
+                    'Error!',
+                    'Unable to load this tenant’s tenancy records.',
+                    'error'
+                );
+
+            } finally {
+
+                this.loadingTenancies = false;
+
+            }
+        },        
         openBulkInvoiceModal() {
           new bootstrap.Modal(
             document.getElementById('bulkInvoiceModal')
@@ -654,85 +816,172 @@
         },
 
         async createInvoice() {
-          // Validate tenant
-          if (!this.form.pms_tenant_id) {
-            this.errors.tenant = 'Tenant name is required.';
-            return;
-          }
 
-          // Validate rent month
-          if (!this.form.rentMonth) {
-            this.errors.rentmonth = 'Rent month is required.';
-            return;
-          }
+            // Validate tenant
+            if (!this.form.pms_tenant_id) {
+                this.errors.tenant = 'Tenant name is required.';
+                return;
+            }
 
-          try {
-            // Proceed to create the invoice
-            const response = await axios.post("/api/pmsinvoicestatement", this.form);
-            console.log("samantha", response);
-            await this.updateLastMonthStatement(response.data.data.pms_tenant_id);
-            this.successMessage = 'Tenant invoice created!';
-            toast.fire('Success!', 'Invoice created!', 'success');
-          } catch (error) {
-            console.log(error);
-            Swal.fire('Error!', error.response?.data?.message || 'An error occurred', 'error');
-          } finally {
-            this.loading = false;
+            // Validate tenancy
+            if (!this.form.pms_tenancy_id) {
+                this.errors.tenancy = 'Please select a tenancy.';
+                return;
+            }
 
-            // Close the modal after invoicing
-            const modal = bootstrap.Modal.getInstance(document.getElementById('addInvoiceModal'));
-            modal.hide();
+            // Validate rent month
+            if (!this.form.rentMonth) {
+                this.errors.rentmonth = 'Rent month is required.';
+                return;
+            }
 
-            // Reset form fields
-            this.form.pms_tenant_id = '';
-            this.form.rentMonth = '';
-            this.form.water_bill = '';
+            try {
 
-            // Load fresh data and ensure it completes
-            await this.loadLists();
+                // Proceed to create the invoice
+                const response = await axios.post(
+                    "/api/pmsinvoicestatement",
+                    this.form
+                );
 
-          }
+                console.log("samantha", response);
+
+                await this.updateLastMonthStatement(
+                    response.data.data.pms_tenant_id
+                );
+
+                this.successMessage = 'Tenant invoice created!';
+
+                toast.fire(
+                    'Success!',
+                    'Invoice created!',
+                    'success'
+                );
+
+            } catch (error) {
+
+                console.log(error);
+
+                Swal.fire(
+                    'Error!',
+                    error.response?.data?.message || 'An error occurred',
+                    'error'
+                );
+
+            } finally {
+
+                this.loading = false;
+
+                // Close modal
+                const modal = bootstrap.Modal.getInstance(
+                    document.getElementById('addInvoiceModal')
+                );
+
+                if (modal) {
+                    modal.hide();
+                }
+
+                // Reset form fields
+                this.form.pms_tenant_id = '';
+                this.form.pms_tenancy_id = '';
+                this.form.rentMonth = '';
+                this.form.water_bill = '';
+
+                // Clear tenancy data
+                this.tenantTenancies = [];
+
+                // Clear search and errors
+                this.searchQuery = '';
+                this.filteredTenants = this.tenants;
+
+                this.errors.tenant = '';
+                this.errors.tenancy = '';
+                this.errors.rentmonth = '';
+
+                // Load fresh data
+                await this.loadLists();
+
+            }
         },
 
-        
         async createAddInvoice() {
-          // Validate tenant
-          if (!this.form.pms_tenant_id) {
-            this.errors.tenant = 'Tenant name is required.';
-            return;
-          }
 
-          // Validate rent month
-          if (!this.form.rentMonth) {
-            this.errors.rentmonth = 'Rent month is required.';
-            return;
-          }
+            // Validate tenant
+            if (!this.form.pms_tenant_id) {
+                this.errors.tenant = 'Tenant name is required.';
+                return;
+            }
 
-          try {
-            // Proceed to create the invoice
-            const response = await axios.post("/api/pmsinvoicestatement", this.form);
-            console.log("samantha", response);
-            await this.updateLastMonthStatement(response.data.data.pms_tenant_id);
-            this.successMessage = 'Tenant invoice created!';
-            toast.fire('Success!', 'Invoice created!', 'success');
-          } catch (error) {
-            console.log(error);
-            Swal.fire('Error!', error.response?.data?.message || 'An error occurred', 'error');
-          } finally {
-            this.loading = false;
+            // Validate tenancy
+            if (!this.form.pms_tenancy_id) {
+                this.errors.tenancy = 'Please select a tenancy.';
+                return;
+            }
 
-            // Close the modal after invoicing
+            // Validate rent month
+            if (!this.form.rentMonth) {
+                this.errors.rentmonth = 'Rent month is required.';
+                return;
+            }
 
+            try {
 
-            // Reset form fields
-            this.form.pms_tenant_id = '';
-            this.form.rentMonth = '';
-            this.form.water_bill = '';
+                // Proceed to create the invoice
+                const response = await axios.post(
+                    "/api/pmsinvoicestatement",
+                    this.form
+                );
 
-            // Load fresh data and ensure it completes
-            await this.loadLists();
+                console.log("samantha", response);
 
-          }
+                await this.updateLastMonthStatement(
+                    response.data.data.pms_tenant_id
+                );
+
+                this.successMessage = 'Tenant invoice created!';
+
+                toast.fire(
+                    'Success!',
+                    'Invoice created!',
+                    'success'
+                );
+
+            } catch (error) {
+
+                console.log(error);
+
+                Swal.fire(
+                    'Error!',
+                    error.response?.data?.message || 'An error occurred',
+                    'error'
+                );
+
+            } finally {
+
+                this.loading = false;
+
+                // Reset form fields
+                this.form.pms_tenant_id = '';
+                this.form.pms_tenancy_id = '';
+                this.form.rentMonth = '';
+                this.form.water_bill = '';
+
+                // Clear tenancy data
+                this.tenantTenancies = [];
+
+                // Clear search and errors
+                this.searchQuery = '';
+                this.filteredTenants = this.tenants;
+
+                this.errors.tenant = '';
+                this.errors.tenancy = '';
+                this.errors.rentmonth = '';
+
+                // Keep the modal open for another invoice
+
+                // Load fresh data
+                await this.loadLists();
+
+            }
         },
 
 

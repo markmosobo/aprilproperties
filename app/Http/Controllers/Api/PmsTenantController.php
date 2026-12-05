@@ -25,33 +25,73 @@ class PmsTenantController extends Controller
     |
     */
 
-    private function findPrimaryTenantByIdNumber($idNumber)
-    {
-        $matches = PmsTenant::where('id_number', $idNumber)
-            ->lockForUpdate()
-            ->get();
+private function findPrimaryTenantByIdNumber($idNumber)
+{
+    $idNumber = trim($idNumber);
 
-        if ($matches->isEmpty()) {
-            return null;
-        }
-
-        $masterIds = $matches->map(function ($profile) {
-            return $profile->consolidated_into_tenant_id
-                ?: $profile->id;
-        })->unique()->values();
-
-        if ($masterIds->count() > 1) {
-            throw ValidationException::withMessages([
-                'id_number' => [
-                    'This ID number is associated with multiple primary tenant profiles. Please resolve the duplicate records first.'
-                ],
-            ]);
-        }
-
-        return PmsTenant::whereKey($masterIds->first())
-            ->lockForUpdate()
-            ->firstOrFail();
+    if ($idNumber === '') {
+        return null;
     }
+
+    $matches = PmsTenant::where('id_number', $idNumber)
+        ->lockForUpdate()
+        ->get();
+
+    if ($matches->isEmpty()) {
+        return null;
+    }
+
+    $masterIds = collect();
+
+    foreach ($matches as $profile) {
+
+        $current = $profile;
+        $visited = [];
+
+        while ($current->consolidated_into_tenant_id !== null) {
+
+            if (in_array($current->id, $visited, true)) {
+                throw ValidationException::withMessages([
+                    'id_number' => [
+                        'A consolidation loop was detected in the tenant records. Please resolve the tenant profiles first.'
+                    ],
+                ]);
+            }
+
+            $visited[] = $current->id;
+
+            $current = PmsTenant::whereKey(
+                $current->consolidated_into_tenant_id
+            )
+                ->lockForUpdate()
+                ->first();
+
+            if (!$current) {
+                throw ValidationException::withMessages([
+                    'id_number' => [
+                        'A tenant profile points to a missing master profile. Please resolve the consolidation records first.'
+                    ],
+                ]);
+            }
+        }
+
+        $masterIds->push($current->id);
+    }
+
+    $masterIds = $masterIds->unique()->values();
+
+    if ($masterIds->count() > 1) {
+        throw ValidationException::withMessages([
+            'id_number' => [
+                'This ID number is associated with multiple primary tenant profiles. Please resolve the duplicate records first.'
+            ],
+        ]);
+    }
+
+    return PmsTenant::whereKey($masterIds->first())
+        ->lockForUpdate()
+        ->firstOrFail();
+}
 
 
     /*

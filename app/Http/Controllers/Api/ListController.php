@@ -353,9 +353,10 @@ class ListController extends Controller
             ->get();
 
 
-        $pmstenants = PmsTenant::orderBy('id', 'desc')
-            ->with(['unit', 'property'])
-            ->get();
+            $pmstenants = PmsTenant::whereNull('consolidated_into_tenant_id')
+                ->orderBy('id', 'desc')
+                ->with(['unit', 'property'])
+                ->get();
 
         $pmsexpenses = PmsExpense::with('user')
             ->latest()

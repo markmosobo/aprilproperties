@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use App\Models\PmsStatement;
 use App\Models\PmsTenant;
 use App\Models\PmsUnit;
@@ -15,7 +16,7 @@ use App\Models\WhatsappReminder;
 use App\Models\EmailReminder;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Artisan;
-
+use App\Models\PmsTenancy;
 class PmsStatementController extends Controller
 {
     public function store(Request $request)
@@ -537,116 +538,154 @@ class PmsStatementController extends Controller
         }
     }
 
-    //create invoice public function
-    // public function createInvoice(Request $request)
-    // {
-    //     $tenant = PmsTenant::findOrFail($request->pms_tenant_id);
-    //     $unit = PmsUnit::findOrFail($tenant->pms_unit_id);
-    //     $waterBill = $request->water_bill;
-
-
-    //     $formattedDate = $request->rentMonth;
-    //     $tenantUnit = $tenant->unit_number;
-    //     $unitId = $tenant->pms_unit_id;
-    //     $orgDate = now();
-    //     $date = str_replace('-"', '/', $orgDate);
-    //     $newDate = date("YmdHis", strtotime($date));
-    //     $monthlyTotal = $tenant->unit->monthly_rent + $tenant->unit->garbage_fee + $tenant->unit->security_fee;
-    //     // $refno = "INV".$newDate." ".$tenant->unit->unit_number." Rent @".$monthlyTotal;
-    //     $refno = "INV" . $newDate . $tenant->id;
-
-    //     $data = [
-    //         'ref_no' => $refno,
-    //         'pms_property_id' => $tenant->pms_property_id,
-    //         'pms_tenant_id' => $tenant->id,
-    //         'pms_unit_id' => $unitId,
-    //         'unit_number' => $tenant->unit->unit_number,
-    //         'details' => "Rent-" . $tenant->unit->unit_number . "-" . $formattedDate,
-    //         'rent_month' => $request->rentMonth,
-    //         'status' => 0, // status for rented units
-    //         'total' => $monthlyTotal, // You can set the default total
-    //         'paid' => 0, // You can set the default paid amount
-    //         'balance' => 0, // You can set the default balance
-    //     ];
-
-    //     // if (!is_null($waterBill)) {
-    //     //     $data['water_bill'] = $waterBill;
-    //     // }
-
-    //     // if (is_null($waterBill)) {
-    //     //     $data['water_bill'] = 0;
-    //     // }
-
-    //     PmsStatement::create($data);
-
-    //     return response()->json([
-    //         'status' => true,
-    //         'message' => "Retrieved",
-    //         'tenant' => $tenant,
-    //         'unit' => $unit
-    //     ], 200);
-    // }
     public function createInvoice(Request $request)
     {
+        $request->validate([
+            'pms_tenant_id' => 'required|exists:pms_tenants,id',
+            'rentMonth' => 'required|string',
+        ]);
+
         $tenant = PmsTenant::findOrFail($request->pms_tenant_id);
-        $unit = PmsUnit::findOrFail($tenant->pms_unit_id);
-        $waterBill = $request->water_bill;
+
+        // Resolve the tenancy covering the billing month
+        $tenancy = $this->resolveTenancy(
+            $request->pms_tenant_id,
+            $request->rentMonth,
+            $request->pms_property_id ?? null,
+            $request->pms_unit_id ?? null,
+            $request->pms_tenancy_id ?? null
+        );
+
+        $unit = $tenancy->unit;
+
+        if (!$unit) {
+            throw ValidationException::withMessages([
+                'unit' => 'The selected tenancy does not have a valid unit.',
+            ]);
+        }
 
         $formattedDate = $request->rentMonth;
-        $tenantUnit = $tenant->unit_number;
-        $unitId = $tenant->pms_unit_id;
+        $unitId = $tenancy->pms_unit_id;
+
         $orgDate = now();
         $date = str_replace('-"', '/', $orgDate);
         $newDate = date("YmdHis", strtotime($date));
+
         $prevArrears = $request->prev_arrears ?? 0;
         $overPayment = $request->overpayment ?? 0;
-        $monthlyTotal = $tenant->unit->monthly_rent + $tenant->unit->garbage_fee + $tenant->unit->security_fee + $overPayment + $prevArrears;
+
+        $monthlyTotal =
+            $unit->monthly_rent +
+            $unit->garbage_fee +
+            $unit->security_fee +
+            $overPayment +
+            $prevArrears;
+
         $refno = "INV" . $newDate . $tenant->id;
 
-        // Debug: Print variables to check data
-        error_log('Checking for duplicate entry');
-        error_log('Tenant ID: ' . $tenant->id);
-        error_log('Unit ID: ' . $unitId);
-        error_log('Rent Month: ' . $formattedDate);
-
-        // Check if an entry with the same tenant ID, unit ID, and rent month already exists
-        $existingEntry = PmsStatement::where('pms_tenant_id', $tenant->id)
-            ->where('pms_unit_id', $unitId)
+        // Check for an existing invoice for this tenancy and month
+        $existingEntry = PmsStatement::where('pms_tenancy_id', $tenancy->id)
             ->where('rent_month', $formattedDate)
             ->first();
 
+        // Also protect against duplicates created before tenancy linking
+        if (!$existingEntry) {
+            $existingEntry = PmsStatement::where('pms_tenant_id', $tenant->id)
+                ->where('pms_unit_id', $unitId)
+                ->where('rent_month', $formattedDate)
+                ->first();
+        }
+
         if ($existingEntry) {
-            error_log('Duplicate entry found');
             return response()->json([
                 'status' => false,
                 'message' => "An invoice for this tenant and rent month already exists.",
-            ], 409); // 409 Conflict
+            ], 409);
         }
 
         $data = [
             'ref_no' => $refno,
-            'pms_property_id' => $tenant->pms_property_id,
-            'pms_tenant_id' => $tenant->id,
-            'pms_unit_id' => $unitId,
-            'unit_number' => $tenant->unit->unit_number,
-            'details' => "Rent-" . $tenant->unit->unit_number . "-" . $formattedDate,
-            'rent_month' => $request->rentMonth,
-            'status' => 0, // status for rented units
-            'total' => $monthlyTotal, // You can set the default total
-            'paid' => 0, // You can set the default paid amount
-            'balance' => 0, // You can set the default balance,
+            'pms_property_id' => $tenancy->pms_property_id,
+            'pms_tenant_id' => $tenancy->pms_tenant_id,
+            'pms_unit_id' => $tenancy->pms_unit_id,
+            'pms_tenancy_id' => $tenancy->id,
+            'unit_number' => $unit->unit_number,
+            'details' => "Rent-" . $unit->unit_number . "-" . $formattedDate,
+            'rent_month' => $formattedDate,
+            'status' => 0,
+            'total' => $monthlyTotal,
+            'paid' => 0,
+            'balance' => 0,
             'prev_arrears' => $prevArrears,
-            'overpayment' => $overPayment
+            'overpayment' => $overPayment,
         ];
 
-        PmsStatement::create($data);
+        $statement = PmsStatement::create($data);
 
         return response()->json([
             'status' => true,
             'message' => "Invoice created successfully.",
             'tenant' => $tenant,
-            'data' => $data,
+            'tenancy' => $tenancy,
+            'data' => $statement,
         ], 200);
+    }
+
+    private function resolveTenancy(
+        $tenantId,
+        $rentMonth,
+        $propertyId = null,
+        $unitId = null,
+        $tenancyId = null
+    ) {
+        try {
+            $monthStart = Carbon::createFromFormat('!F Y', $rentMonth)
+                ->startOfMonth();
+
+            $monthEnd = $monthStart->copy()->endOfMonth();
+
+        } catch (\Exception $e) {
+            throw ValidationException::withMessages([
+                'rentMonth' => 'Invalid rent month. Expected format: December 2026.',
+            ]);
+        }
+
+        $query = PmsTenancy::with('tenant', 'property', 'unit')
+            ->where('pms_tenant_id', $tenantId)
+            ->whereNull('end_date')
+            ->whereDate('start_date', '<=', $monthEnd);
+
+        if ($propertyId) {
+            $query->where('pms_property_id', $propertyId);
+        }
+
+        if ($unitId) {
+            $query->where('pms_unit_id', $unitId);
+        }
+
+        // If a specific tenancy was selected, use that exact record.
+        if ($tenancyId) {
+            $query->where('id', $tenancyId);
+        }
+
+        $tenancies = $query->get();
+
+        if ($tenancies->count() === 0) {
+
+            throw ValidationException::withMessages([
+                'tenancy' => $tenancyId
+                    ? 'The selected tenancy does not belong to this tenant or does not cover the selected rent month.'
+                    : 'No tenancy was found for this tenant during the selected rent month.',
+            ]);
+        }
+
+        if ($tenancies->count() > 1) {
+            throw ValidationException::withMessages([
+                'tenancy' => 'Multiple tenancies match this tenant and rent month. Please select the specific tenancy before invoicing.',
+            ]);
+        }
+
+        return $tenancies->first();
     }
 
     public function updateEmailCount(Request $request)
@@ -758,78 +797,103 @@ class PmsStatementController extends Controller
         ]);
     }
 
-        public function bulkCreateInvoices(Request $request)
-        {
-            $request->validate([
-                'pms_property_id' => 'required|exists:pms_properties,id',
-                'rentMonth' => 'required|string'
-            ]);
+    public function bulkCreateInvoices(Request $request)
+    {
+        $request->validate([
+            'pms_property_id' => 'required|exists:pms_properties,id',
+            'rentMonth' => 'required|string'
+        ]);
 
-            $rentMonth = $request->rentMonth;
-            $propertyId = $request->pms_property_id;
+        $rentMonth = $request->rentMonth;
+        $propertyId = $request->pms_property_id;
 
-            // Get ACTIVE tenants in the property
-            // $tenants = PmsTenant::where('pms_property_id', $propertyId)
-            //     ->where('status', 1) // renting
-            //     ->with('unit')
-            //     ->get();
-            $tenants = PmsTenant::where('pms_property_id', $propertyId)
-                ->where('status', 1)
-                ->whereHas('unit')
-                ->get();
+        // Resolve the billing month
+        try {
+            $monthStart = Carbon::createFromFormat('!F Y', $rentMonth)
+                ->startOfMonth();
 
+            $monthEnd = $monthStart->copy()->endOfMonth();
 
-            $created = 0;
-            $skipped = 0;
-
-            foreach ($tenants as $tenant) {
-
-                // Skip if invoice already exists
-                $exists = PmsStatement::where('pms_tenant_id', $tenant->id)
-                    ->where('pms_unit_id', $tenant->pms_unit_id)
-                    ->where('rent_month', $rentMonth)
-                    ->exists();
-
-                if ($exists) {
-                    $skipped++;
-                    continue;
-                }
-
-                $now = now()->format('YmdHis');
-                $refNo = "INV{$now}{$tenant->id}";
-
-                $monthlyTotal =
-                    $tenant->unit->monthly_rent +
-                    $tenant->unit->garbage_fee +
-                    $tenant->unit->security_fee;
-
-                PmsStatement::create([
-                    'ref_no' => $refNo,
-                    'pms_property_id' => $tenant->pms_property_id,
-                    'pms_tenant_id' => $tenant->id,
-                    'pms_unit_id' => $tenant->pms_unit_id,
-                    'unit_number' => $tenant->unit->unit_number,
-                    'details' => "Rent-{$tenant->unit->unit_number}-{$rentMonth}",
-                    'rent_month' => $rentMonth,
-                    'status' => 0,
-                    'total' => $monthlyTotal,
-                    'paid' => 0,
-                    'balance' => $monthlyTotal,
-                    'prev_arrears' => 0,
-                    'overpayment' => 0,
-                ]);
-
-                $created++;
-            }
-
-            return response()->json([
-                'status' => true,
-                'created' => $created,
-                'skipped' => $skipped,
-                'message' => "Bulk invoicing completed"
+        } catch (\Exception $e) {
+            throw ValidationException::withMessages([
+                'rentMonth' => 'Invalid rent month. Expected format: December 2026.'
             ]);
         }
 
+        // Get active tenancies for this property.
+        // Only tenancies with no end_date qualify.
+        // Exclude profiles that have already been consolidated.
+        $tenancies = PmsTenancy::with(['tenant', 'unit'])
+            ->where('pms_property_id', $propertyId)
+            ->whereNull('end_date')
+            ->whereDate('start_date', '<=', $monthEnd)
+            ->whereHas('tenant', function ($query) {
+                $query->whereNull('consolidated_into_tenant_id');
+            })
+            ->whereHas('unit')
+            ->get();
+
+        $created = 0;
+        $skipped = 0;
+
+        foreach ($tenancies as $tenancy) {
+
+            $tenant = $tenancy->tenant;
+            $unit = $tenancy->unit;
+
+            // Skip if an invoice already exists for this tenancy and month.
+            // Also check legacy statements that were created before
+            // pms_tenancy_id was introduced.
+            $exists = PmsStatement::where('rent_month', $rentMonth)
+                ->where(function ($query) use ($tenancy, $tenant, $unit) {
+                    $query->where('pms_tenancy_id', $tenancy->id)
+                        ->orWhere(function ($legacyQuery) use ($tenant, $unit) {
+                            $legacyQuery->where('pms_tenant_id', $tenant->id)
+                                ->where('pms_unit_id', $unit->id);
+                        });
+                })
+                ->exists();
+
+            if ($exists) {
+                $skipped++;
+                continue;
+            }
+
+            $now = now()->format('YmdHis');
+            $refNo = "INV{$now}{$tenancy->id}";
+
+            $monthlyTotal =
+                $unit->monthly_rent +
+                $unit->garbage_fee +
+                $unit->security_fee;
+
+            PmsStatement::create([
+                'ref_no' => $refNo,
+                'pms_property_id' => $tenancy->pms_property_id,
+                'pms_tenant_id' => $tenancy->pms_tenant_id,
+                'pms_unit_id' => $tenancy->pms_unit_id,
+                'pms_tenancy_id' => $tenancy->id,
+                'unit_number' => $unit->unit_number,
+                'details' => "Rent-{$unit->unit_number}-{$rentMonth}",
+                'rent_month' => $rentMonth,
+                'status' => 0,
+                'total' => $monthlyTotal,
+                'paid' => 0,
+                'balance' => $monthlyTotal,
+                'prev_arrears' => 0,
+                'overpayment' => 0,
+            ]);
+
+            $created++;
+        }
+
+        return response()->json([
+            'status' => true,
+            'created' => $created,
+            'skipped' => $skipped,
+            'message' => "Bulk invoicing completed"
+        ]);
+    }
 
 
 }
