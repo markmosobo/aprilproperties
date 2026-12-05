@@ -15,168 +15,268 @@ use App\Models\PmsStatement;
 class PmsTenantController extends Controller
 {
 
+    /*
+    |--------------------------------------------------------------------------
+    | Resolve tenant identity
+    |--------------------------------------------------------------------------
+    |
+    | If an ID number belongs to a consolidated profile, return its master
+    | profile. Never create a new tenancy against an absorbed profile.
+    |
+    */
 
-    public function store(Request $request)
+    private function findPrimaryTenantByIdNumber($idNumber)
     {
-        $validated = $request->validate([
-            'first_name' => 'required|string|max:255',
-            'middle_name' => 'nullable|string|max:300',
-            'last_name' => 'nullable|string|max:255',
-            'id_number' => 'nullable|string|max:30',
-            'email_address' => 'nullable|email|max:255',
-            'phone_number' => 'nullable|string|max:20',
-            'pms_property_id' => 'required|exists:pms_properties,id',
-            'pms_unit_id' => 'required|exists:pms_units,id',
-            'start_date' => 'nullable|date',
-            'monthly_rent' => 'nullable|numeric|min:0',
-            'deposit' => 'nullable|numeric|min:0',
+        $matches = PmsTenant::where('id_number', $idNumber)
+            ->lockForUpdate()
+            ->get();
+
+        if ($matches->isEmpty()) {
+            return null;
+        }
+
+        $masterIds = $matches->map(function ($profile) {
+            return $profile->consolidated_into_tenant_id
+                ?: $profile->id;
+        })->unique()->values();
+
+        if ($masterIds->count() > 1) {
+            throw ValidationException::withMessages([
+                'id_number' => [
+                    'This ID number is associated with multiple primary tenant profiles. Please resolve the duplicate records first.'
+                ],
+            ]);
+        }
+
+        return PmsTenant::whereKey($masterIds->first())
+            ->lockForUpdate()
+            ->firstOrFail();
+    }
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | Register tenant and create tenancy
+    |--------------------------------------------------------------------------
+    */
+
+public function store(Request $request)
+{
+    $validated = $request->validate([
+        'first_name' => 'required|string|max:255',
+        'middle_name' => 'nullable|string|max:300',
+        'last_name' => 'nullable|string|max:255',
+        'id_number' => 'nullable|string|max:30',
+        'email_address' => 'nullable|email|max:255',
+        'phone_number' => 'nullable|string|max:20',
+        'pms_property_id' => 'required|exists:pms_properties,id',
+        'pms_unit_id' => 'required|exists:pms_units,id',
+        'start_date' => 'nullable|date',
+    ]);
+
+    $tenant = DB::transaction(function () use ($validated) {
+
+        $unit = PmsUnit::where('id', $validated['pms_unit_id'])
+            ->lockForUpdate()
+            ->firstOrFail();
+
+        // 1. Verify property ownership
+        if ($unit->pms_property_id != $validated['pms_property_id']) {
+            throw ValidationException::withMessages([
+                'pms_unit_id' => [
+                    'The selected unit does not belong to the selected property.'
+                ],
+            ]);
+        }
+
+        // 2. Verify unit pricing configuration
+        if (
+            $unit->monthly_rent === null ||
+            $unit->deposit === null ||
+            !is_numeric($unit->monthly_rent) ||
+            !is_numeric($unit->deposit) ||
+            (float) $unit->monthly_rent <= 0 ||
+            (float) $unit->deposit <= 0
+        ) {
+            throw ValidationException::withMessages([
+                'pms_unit_id' => [
+                    'This unit cannot be occupied because its monthly rent and security deposit have not been properly configured. Please update the unit pricing first.'
+                ],
+            ]);
+        }
+
+        // 3. Verify unit availability
+        if ($unit->status != 0) {
+            throw ValidationException::withMessages([
+                'pms_unit_id' => [
+                    'This unit is no longer available.'
+                ],
+            ]);
+        }
+
+        // 4. Resolve existing tenant identity
+        $tenant = null;
+
+        if (!empty($validated['id_number'])) {
+            $tenant = $this->findPrimaryTenantByIdNumber(
+                $validated['id_number']
+            );
+        }
+
+        if ($tenant) {
+
+            $existingTenancy = PmsTenancy::where(
+                'pms_tenant_id',
+                $tenant->id
+            )
+                ->where('pms_unit_id', $unit->id)
+                ->where('status', 1)
+                ->exists();
+
+            if ($existingTenancy) {
+                throw ValidationException::withMessages([
+                    'pms_unit_id' => [
+                        'This tenant already has an active tenancy in the selected unit.'
+                    ],
+                ]);
+            }
+
+            $contactUpdates = [];
+
+            if (!empty($validated['email_address'])) {
+                $contactUpdates['email_address'] =
+                    $validated['email_address'];
+            }
+
+            if (!empty($validated['phone_number'])) {
+                $contactUpdates['phone_number'] =
+                    $validated['phone_number'];
+            }
+
+            if ($contactUpdates) {
+                $tenant->update($contactUpdates);
+            }
+
+        } else {
+
+            $tenant = PmsTenant::create([
+                'first_name' => $validated['first_name'],
+                'middle_name' => $validated['middle_name'] ?? null,
+                'last_name' => $validated['last_name'] ?? null,
+                'id_number' => $validated['id_number'] ?? null,
+                'email_address' => $validated['email_address'] ?? null,
+                'phone_number' => $validated['phone_number'] ?? null,
+                'pms_property_id' => $validated['pms_property_id'],
+                'pms_unit_id' => $validated['pms_unit_id'],
+                'status' => 1,
+            ]);
+        }
+
+        // 5. Create tenancy using configured unit pricing
+        PmsTenancy::create([
+            'pms_tenant_id' => $tenant->id,
+            'pms_property_id' => $validated['pms_property_id'],
+            'pms_unit_id' => $unit->id,
+            'start_date' => $validated['start_date']
+                ?? now()->toDateString(),
+            'monthly_rent' => $unit->monthly_rent,
+            'deposit' => $unit->deposit,
+            'status' => 1,
         ]);
 
-        $tenant = DB::transaction(function () use ($validated) {
+        // 6. Update legacy tenant fields
+        $tenant->update([
+            'pms_property_id' => $validated['pms_property_id'],
+            'pms_unit_id' => $unit->id,
+            'status' => 1,
+            'vacated_at' => null,
+        ]);
 
-            $unit = PmsUnit::where('id', $validated['pms_unit_id'])
-                ->lockForUpdate()
-                ->firstOrFail();
+        // 7. Mark unit as occupied
+        $unit->update(['status' => 1]);
 
-            if ($unit->pms_property_id != $validated['pms_property_id']) {
-                throw ValidationException::withMessages([
-                    'pms_unit_id' => [
-                        'The selected unit does not belong to the selected property.'
-                    ],
-                ]);
-            }
+        return $tenant->fresh();
+    });
 
-            if ($unit->status != 0) {
-                throw ValidationException::withMessages([
-                    'pms_unit_id' => [
-                        'This unit is no longer available.'
-                    ],
-                ]);
-            }
+    return response()->json([
+        'status' => true,
+        'message' => 'Tenant and tenancy registered successfully!',
+        'tenant' => $tenant,
+    ], 201);
+}
 
-            // Find an existing profile using the supplied ID number.
-            $tenant = null;
 
-            if (!empty($validated['id_number'])) {
-                $tenant = PmsTenant::where(
-                    'id_number',
-                    $validated['id_number']
-                )->lockForUpdate()->first();
-            }
-
-            if ($tenant) {
-
-                // Prevent the same person being registered twice
-                // for the same currently occupied unit.
-                $existingTenancy = PmsTenancy::where(
-                    'pms_tenant_id',
-                    $tenant->id
-                )
-                    ->where('pms_unit_id', $unit->id)
-                    ->where('status', 1)
-                    ->exists();
-
-                if ($existingTenancy) {
-                    throw ValidationException::withMessages([
-                        'pms_unit_id' => [
-                            'This tenant already has an active tenancy in the selected unit.'
-                        ],
-                    ]);
-                }
-
-                // Preserve existing identity information.
-                // Only refresh contact fields when supplied.
-                $contactUpdates = [];
-
-                if (!empty($validated['email_address'])) {
-                    $contactUpdates['email_address'] = $validated['email_address'];
-                }
-
-                if (!empty($validated['phone_number'])) {
-                    $contactUpdates['phone_number'] = $validated['phone_number'];
-                }
-
-                if ($contactUpdates) {
-                    $tenant->update($contactUpdates);
-                }
-
-            } else {
-
-                // Create a new tenant profile.
-                $tenant = PmsTenant::create([
-                    'first_name' => $validated['first_name'],
-                    'middle_name' => $validated['middle_name'] ?? null,
-                    'last_name' => $validated['last_name'] ?? null,
-                    'id_number' => $validated['id_number'] ?? null,
-                    'email_address' => $validated['email_address'] ?? null,
-                    'phone_number' => $validated['phone_number'] ?? null,
-
-                    // Legacy compatibility fields.
-                    'pms_property_id' => $validated['pms_property_id'],
-                    'pms_unit_id' => $validated['pms_unit_id'],
-                    'status' => 1,
-                ]);
-            }
-
-            // Create a new occupancy episode.
-            PmsTenancy::create([
-                'pms_tenant_id' => $tenant->id,
-                'pms_property_id' => $validated['pms_property_id'],
-                'pms_unit_id' => $validated['pms_unit_id'],
-                'start_date' => $validated['start_date'] ?? now()->toDateString(),
-                'monthly_rent' => $validated['monthly_rent'] ?? 0,
-                'deposit' => $validated['deposit'] ?? 0,
-                'status' => 1,
-            ]);
-
-            // Update legacy profile fields for compatibility.
-            $tenant->update([
-                'pms_property_id' => $validated['pms_property_id'],
-                'pms_unit_id' => $validated['pms_unit_id'],
-                'status' => 1,
-                'vacated_at' => null,
-            ]);
-
-            $unit->update(['status' => 1]);
-
-            return $tenant->fresh();
-        });
-
-        return response()->json([
-            'status' => true,
-            'message' => 'Tenant and tenancy registered successfully!',
-            'tenant' => $tenant,
-        ], 201);
-    }
+    /*
+    |--------------------------------------------------------------------------
+    | Retrieve tenant profile
+    |--------------------------------------------------------------------------
+    */
 
     public function single(Request $request, $id)
     {
+        $requestedTenant = PmsTenant::findOrFail($id);
+
+        // If the requested profile was consolidated, resolve its master.
+        $tenantId = $requestedTenant->consolidated_into_tenant_id
+            ?: $requestedTenant->id;
+
         $tenant = PmsTenant::with([
             'unit',
             'property',
             'tenancies.property',
             'tenancies.unit',
-        ])->findOrFail($id);
+            'consolidatedProfiles',
+        ])->findOrFail($tenantId);
 
         return response()->json([
             'status' => true,
             'message' => 'Tenant retrieved successfully.',
             'tenant' => $tenant,
+            'requested_profile_id' => (int) $id,
+            'was_consolidated' => $requestedTenant->id != $tenant->id,
         ], 200);
     }
 
+
+    /*
+    |--------------------------------------------------------------------------
+    | Update tenant profile
+    |--------------------------------------------------------------------------
+    */
+
     public function update(Request $request, $id)
     {
+        $tenant = PmsTenant::findOrFail($id);
+
+        // Absorbed profiles must not be edited independently.
+        if ($tenant->consolidated_into_tenant_id !== null) {
+            throw ValidationException::withMessages([
+                'tenant' => [
+                    'This profile has been consolidated into another tenant. Please update the primary profile instead.'
+                ],
+            ]);
+        }
+
         $validated = $request->validate([
             'first_name' => 'sometimes|required|string|max:255',
             'middle_name' => 'nullable|string|max:300',
             'last_name' => 'nullable|string|max:255',
-            'id_number' => 'nullable|string|max:30',
+
+            'id_number' => [
+                'sometimes',
+                'nullable',
+                'string',
+                'max:30',
+                Rule::unique('pms_tenants', 'id_number')
+                    ->where(function ($query) {
+                        $query->whereNull('consolidated_into_tenant_id');
+                    })
+                    ->ignore($tenant->id),
+            ],
+
             'email_address' => 'nullable|email|max:255',
             'phone_number' => 'nullable|string|max:20',
         ]);
-
-        $tenant = PmsTenant::findOrFail($id);
 
         $tenant->update($validated);
 
@@ -186,6 +286,13 @@ class PmsTenantController extends Controller
             'tenant' => $tenant->fresh(),
         ], 200);
     }
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | Delete tenant profile
+    |--------------------------------------------------------------------------
+    */
 
     public function destroy(Request $request, $id)
     {
@@ -204,6 +311,13 @@ class PmsTenantController extends Controller
         ], 403);
     }
 
+
+    /*
+    |--------------------------------------------------------------------------
+    | Vacate tenant
+    |--------------------------------------------------------------------------
+    */
+
     public function vacate(Request $request, $id)
     {
         DB::transaction(function () use ($id) {
@@ -212,7 +326,19 @@ class PmsTenantController extends Controller
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            $activeTenancies = PmsTenancy::where('pms_tenant_id', $tenant->id)
+            // Resolve absorbed profiles to their primary profile.
+            if ($tenant->consolidated_into_tenant_id !== null) {
+                $tenant = PmsTenant::whereKey(
+                    $tenant->consolidated_into_tenant_id
+                )
+                    ->lockForUpdate()
+                    ->firstOrFail();
+            }
+
+            $activeTenancies = PmsTenancy::where(
+                'pms_tenant_id',
+                $tenant->id
+            )
                 ->where('status', 1)
                 ->lockForUpdate()
                 ->get();
@@ -273,7 +399,14 @@ class PmsTenantController extends Controller
             'status' => true,
             'message' => 'Tenancy closed successfully!',
         ]);
-    }  
+    }
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | Review tenant harmonisation
+    |--------------------------------------------------------------------------
+    */
 
     public function reviewHarmonisation(Request $request)
     {
@@ -308,12 +441,23 @@ class PmsTenantController extends Controller
 
         if ($tenants->count() !== count($tenantIds)) {
             throw ValidationException::withMessages([
-                'tenant_ids' => ['One or more selected tenant profiles could not be found.'],
+                'tenant_ids' => [
+                    'One or more selected tenant profiles could not be found.'
+                ],
             ]);
         }
 
-        // Retrieve every statement attached to the selected tenant profiles,
-        // including older statements that have not been linked to a tenancy.
+        // Only primary profiles can participate in a new consolidation.
+        if ($tenants->contains(function ($tenant) {
+            return $tenant->consolidated_into_tenant_id !== null;
+        })) {
+            throw ValidationException::withMessages([
+                'tenant_ids' => [
+                    'One or more selected profiles have already been consolidated. Select their primary profiles instead.'
+                ],
+            ]);
+        }
+
         $statements = PmsStatement::with([
             'tenancy.property',
             'tenancy.unit',
@@ -380,7 +524,8 @@ class PmsTenantController extends Controller
             ];
         });
 
-        // Flag any unit with more than one active tenancy among the selected profiles.
+        // Identify selected profiles with multiple active tenancies
+        // assigned to the same unit.
         $activeTenancies = $tenants
             ->flatMap(function ($tenant) {
                 return $tenant->tenancies
@@ -426,8 +571,15 @@ class PmsTenantController extends Controller
             ],
             'unit_conflicts' => $unitConflicts,
         ]);
-    }  
-    
+    }
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | Consolidate tenant profiles
+    |--------------------------------------------------------------------------
+    */
+
     public function consolidateHarmonisation(Request $request)
     {
         $validated = $request->validate([
@@ -445,7 +597,9 @@ class PmsTenantController extends Controller
 
         if (!$tenantIds->contains($masterId)) {
             throw ValidationException::withMessages([
-                'master_tenant_id' => 'The master profile must be part of the selected profiles.',
+                'master_tenant_id' => [
+                    'The master profile must be part of the selected profiles.'
+                ],
             ]);
         }
 
@@ -456,11 +610,17 @@ class PmsTenantController extends Controller
 
         if (empty($duplicateIds)) {
             throw ValidationException::withMessages([
-                'tenant_ids' => 'Select at least one profile to consolidate into the master.',
+                'tenant_ids' => [
+                    'Select at least one profile to consolidate into the master.'
+                ],
             ]);
         }
 
-        return DB::transaction(function () use ($tenantIds, $masterId, $duplicateIds) {
+        return DB::transaction(function () use (
+            $tenantIds,
+            $masterId,
+            $duplicateIds
+        ) {
 
             // Lock all selected profiles.
             $profiles = PmsTenant::whereIn('id', $tenantIds)
@@ -470,7 +630,9 @@ class PmsTenantController extends Controller
 
             if ($profiles->count() !== $tenantIds->count()) {
                 throw ValidationException::withMessages([
-                    'tenant_ids' => 'One or more tenant profiles could not be found.',
+                    'tenant_ids' => [
+                        'One or more tenant profiles could not be found.'
+                    ],
                 ]);
             }
 
@@ -478,7 +640,9 @@ class PmsTenantController extends Controller
 
             if ($master->consolidated_into_tenant_id !== null) {
                 throw ValidationException::withMessages([
-                    'master_tenant_id' => 'The selected master profile has already been consolidated.',
+                    'master_tenant_id' => [
+                        'The selected master profile has already been consolidated.'
+                    ],
                 ]);
             }
 
@@ -488,52 +652,89 @@ class PmsTenantController extends Controller
                     $profile->consolidated_into_tenant_id !== null
                 ) {
                     throw ValidationException::withMessages([
-                        'tenant_ids' => "Tenant profile {$profile->id} has already been consolidated.",
+                        'tenant_ids' => [
+                            "Tenant profile {$profile->id} has already been consolidated."
+                        ],
                     ]);
                 }
             }
 
-            // Lock the selected tenancy records.
+            // Lock all selected tenancy records.
             $tenancies = PmsTenancy::whereIn('pms_tenant_id', $tenantIds)
                 ->orderBy('id')
                 ->lockForUpdate()
                 ->get();
 
-            // A unit must not have more than one active tenancy.
-            $conflicts = $tenancies
-                ->where('status', 1)
+            $activeTenancies = $tenancies->where('status', 1);
+
+            // Check conflicts within the selected profiles.
+            $conflicts = $activeTenancies
                 ->groupBy('pms_unit_id')
                 ->filter(fn ($group) => $group->count() > 1);
 
             if ($conflicts->isNotEmpty()) {
                 throw ValidationException::withMessages([
-                    'tenant_ids' => 'Consolidation blocked: multiple active tenancy records exist for the same unit. Resolve these conflicts first.',
+                    'tenant_ids' => [
+                        'Consolidation blocked: multiple active tenancy records exist for the same unit among the selected profiles. Resolve these conflicts first.'
+                    ],
                 ]);
+            }
+
+            // Also check active tenancies owned by profiles outside
+            // the selected group.
+            $affectedUnitIds = $activeTenancies
+                ->pluck('pms_unit_id')
+                ->unique()
+                ->values();
+
+            if ($affectedUnitIds->isNotEmpty()) {
+
+                $externalConflict = PmsTenancy::whereIn(
+                    'pms_unit_id',
+                    $affectedUnitIds
+                )
+                    ->where('status', 1)
+                    ->whereNotIn('pms_tenant_id', $tenantIds)
+                    ->lockForUpdate()
+                    ->exists();
+
+                if ($externalConflict) {
+                    throw ValidationException::withMessages([
+                        'tenant_ids' => [
+                            'Consolidation blocked: at least one affected unit has another active tenancy belonging to a profile outside this selection. Resolve the occupancy conflict first.'
+                        ],
+                    ]);
+                }
             }
 
             $tenancyIds = $tenancies->pluck('id')->all();
 
-            // Reassign tenancy ownership, preserving all tenancy details.
-            PmsTenancy::whereIn('id', $tenancyIds)
-                ->update([
-                    'pms_tenant_id' => $masterId,
-                    'updated_at' => now(),
-                ]);
-
-            // Reassign statements by either their tenant profile or
-            // their tenancy association. Preserve pms_tenancy_id.
-            $statementQuery = PmsStatement::whereIn('pms_tenant_id', $tenantIds);
-
+            // Reassign tenancy ownership, preserving tenancy details.
             if (!empty($tenancyIds)) {
-                $statementQuery->orWhereIn('pms_tenancy_id', $tenancyIds);
+                PmsTenancy::whereIn('id', $tenancyIds)
+                    ->update([
+                        'pms_tenant_id' => $masterId,
+                        'updated_at' => now(),
+                    ]);
             }
 
-            $statementQuery->update([
+            // Reassign statements by tenant profile or tenancy.
+            // Preserve the original pms_tenancy_id association.
+            $statementsReassigned = PmsStatement::where(
+                function ($query) use ($tenantIds, $tenancyIds) {
+
+                    $query->whereIn('pms_tenant_id', $tenantIds);
+
+                    if (!empty($tenancyIds)) {
+                        $query->orWhereIn('pms_tenancy_id', $tenancyIds);
+                    }
+                }
+            )->update([
                 'pms_tenant_id' => $masterId,
                 'updated_at' => now(),
             ]);
 
-            // Retain duplicate profiles as historical records.
+            // Retain absorbed profiles as historical records.
             PmsTenant::whereIn('id', $duplicateIds)
                 ->update([
                     'consolidated_into_tenant_id' => $masterId,
@@ -541,20 +742,30 @@ class PmsTenantController extends Controller
                     'updated_at' => now(),
                 ]);
 
-            // The tenancy table is authoritative.
-            // Refresh legacy display fields from the latest active tenancy.
-            $latestActiveTenancy = PmsTenancy::where('pms_tenant_id', $masterId)
+            // The tenancy table remains authoritative.
+            // Refresh the master's legacy display fields.
+            $latestActiveTenancy = PmsTenancy::where(
+                'pms_tenant_id',
+                $masterId
+            )
                 ->where('status', 1)
                 ->orderByDesc('start_date')
                 ->orderByDesc('id')
                 ->first();
 
             if ($latestActiveTenancy) {
-                $master->pms_property_id = $latestActiveTenancy->pms_property_id;
-                $master->pms_unit_id = $latestActiveTenancy->pms_unit_id;
+
+                $master->pms_property_id =
+                    $latestActiveTenancy->pms_property_id;
+
+                $master->pms_unit_id =
+                    $latestActiveTenancy->pms_unit_id;
+
                 $master->status = 1;
                 $master->vacated_at = null;
+
             } else {
+
                 $master->status = 0;
                 $master->vacated_at = now();
             }
@@ -566,9 +777,8 @@ class PmsTenantController extends Controller
                 'master_tenant_id' => $masterId,
                 'consolidated_profile_ids' => $duplicateIds,
                 'tenancies_reassigned' => count($tenancyIds),
-                'statements_reassigned' => PmsStatement::where('pms_tenant_id', $masterId)
-                    ->count(),
+                'statements_reassigned' => $statementsReassigned,
             ]);
         });
-    }    
+    }   
 }

@@ -24,6 +24,7 @@
                     <input
                       type="text"
                       v-model="searchQuery"
+                      @input="handleSearch"
                       class="form-control form-control-sm"
                       placeholder="Search tenants..."
                       style="max-width: 250px;"
@@ -298,6 +299,7 @@
                               <i class="ri-history-line mr-2"></i>
                               View Tenancies
                             </a>
+
                             <a
                               v-if="addTenantPermission"
                               class="dropdown-item text-success"
@@ -375,16 +377,69 @@
 
               </div>
 
-              <!-- TOTALS -->
-              <div class="d-flex justify-content-between align-items-center mb-3">
+              <!-- TOTALS AND PAGINATION -->
+              <div
+                v-if="!initializing"
+                class="d-flex flex-column flex-md-row justify-content-between align-items-center gap-3 mb-3"
+              >
 
-                <strong>
-                  Total Tenants: {{ tenants.length }}
-                </strong>
+                <div>
+                  <strong>
+                    Total Tenants: {{ pagination.total }}
+                  </strong>
 
-                <small class="text-muted">
-                  Showing {{ filteredTenants.length }} result(s)
-                </small>
+                  <div class="small text-muted">
+                    Showing {{ pagination.from || 0 }}
+                    to {{ pagination.to || 0 }}
+                    of {{ pagination.total }} records
+                  </div>
+                </div>
+
+                <div class="d-flex flex-wrap align-items-center gap-2">
+
+                  <label class="small text-muted">
+                    Records per page
+                  </label>
+
+                  <select
+                    v-model.number="pagination.per_page"
+                    @change="changePerPage"
+                    class="form-select form-select-sm"
+                    style="width: 85px;"
+                  >
+                    <option :value="10">10</option>
+                    <option :value="15">15</option>
+                    <option :value="25">25</option>
+                    <option :value="50">50</option>
+                    <option :value="100">100</option>
+                  </select>
+
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-secondary"
+                    :disabled="pagination.current_page <= 1"
+                    @click="changePage(pagination.current_page - 1)"
+                  >
+                    <i class="bi bi-chevron-left"></i>
+                    Previous
+                  </button>
+
+                  <span class="small text-muted">
+                    Page {{ pagination.current_page }}
+                    of {{ pagination.last_page }}
+                  </span>
+
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-secondary"
+                    :disabled="pagination.current_page >= pagination.last_page"
+                    @click="changePage(pagination.current_page + 1)"
+                  >
+                    Next
+                    <i class="bi bi-chevron-right"></i>
+                  </button>
+
+                </div>
 
               </div>
 
@@ -618,7 +673,6 @@
                     />
                   </div>
 
-
                   <!-- PROPERTY INFORMATION -->
                   <div class="col-12 mt-4">
                     <h6 class="text-muted border-bottom pb-2">
@@ -678,8 +732,12 @@
                         v-for="unit in propunits"
                         :key="unit.id"
                         :value="unit.id"
+                        :disabled="!unitHasPricing(unit)"
                       >
                         {{ unit.unit_number }}
+                        (Rent: {{ unit.monthly_rent ?? 'Not configured' }},
+                        Deposit: {{ unit.deposit ?? 'Not configured' }})
+                        {{ !unitHasPricing(unit) ? '- PRICING REQUIRED' : '' }}
                       </option>
 
                     </select>
@@ -827,7 +885,6 @@
                     />
                   </div>
 
-
                   <!-- PROPERTY INFORMATION -->
                   <div class="col-12 mt-4">
                     <h6 class="text-muted border-bottom pb-2">
@@ -928,224 +985,230 @@
           </div>
         </div>
 
-<!-- ===================================== -->
-<!-- ADD NEW TENANCY FOR EXISTING TENANT -->
-<!-- ===================================== -->
 
-<div
-  class="modal fade"
-  id="AddTenancyModal"
-  tabindex="-1"
-  aria-labelledby="AddTenancyModalLabel"
-  aria-hidden="true"
->
-  <div class="modal-dialog modal-lg">
-    <div class="modal-content">
+        <!-- ===================================== -->
+        <!-- ADD NEW TENANCY FOR EXISTING TENANT -->
+        <!-- ===================================== -->
 
-      <div class="modal-header">
-        <div>
-          <h5 class="modal-title" id="AddTenancyModalLabel">
-            Add New Tenancy
-          </h5>
-          <small class="text-muted">
-            Register a new occupancy for an existing tenant profile.
-          </small>
-        </div>
+        <div
+          class="modal fade"
+          id="AddTenancyModal"
+          tabindex="-1"
+          aria-labelledby="AddTenancyModalLabel"
+          aria-hidden="true"
+        >
+          <div class="modal-dialog modal-lg">
+            <div class="modal-content">
 
-        <button
-          type="button"
-          class="btn-close"
-          data-bs-dismiss="modal"
-        ></button>
-      </div>
+              <div class="modal-header">
+                <div>
+                  <h5 class="modal-title" id="AddTenancyModalLabel">
+                    Add New Tenancy
+                  </h5>
+                  <small class="text-muted">
+                    Register a new occupancy for an existing tenant profile.
+                  </small>
+                </div>
 
-      <div class="modal-body">
+                <button
+                  type="button"
+                  class="btn-close"
+                  data-bs-dismiss="modal"
+                ></button>
+              </div>
 
-        <form class="row g-3" @submit.prevent="submitNewTenancy">
+              <div class="modal-body">
 
-          <!-- EXISTING TENANT -->
-          <div class="col-12">
-            <h6 class="text-muted border-bottom pb-2">
-              Existing Tenant
-            </h6>
-          </div>
+                <form class="row g-3" @submit.prevent="submitNewTenancy">
 
-          <div class="col-md-6">
-            <label class="form-label">Tenant Name</label>
-            <input
-              type="text"
-              class="form-control"
-              :value="[
-                tenancyForm.first_name,
-                tenancyForm.middle_name,
-                tenancyForm.last_name
-              ].filter(Boolean).join(' ')"
-              readonly
-            />
-          </div>
+                  <!-- EXISTING TENANT -->
+                  <div class="col-12">
+                    <h6 class="text-muted border-bottom pb-2">
+                      Existing Tenant
+                    </h6>
+                  </div>
 
-          <div class="col-md-6">
-            <label class="form-label">ID Number</label>
-            <input
-              type="text"
-              class="form-control"
-              v-model="tenancyForm.id_number"
-              readonly
-            />
-          </div>
+                  <div class="col-md-6">
+                    <label class="form-label">Tenant Name</label>
+                    <input
+                      type="text"
+                      class="form-control"
+                      :value="[
+                        tenancyForm.first_name,
+                        tenancyForm.middle_name,
+                        tenancyForm.last_name
+                      ].filter(Boolean).join(' ')"
+                      readonly
+                    />
+                  </div>
 
-          <div class="col-md-6">
-            <label class="form-label">Phone Number</label>
-            <input
-              type="text"
-              class="form-control"
-              v-model="tenancyForm.phone_number"
-              readonly
-            />
-          </div>
+                  <div class="col-md-6">
+                    <label class="form-label">ID Number</label>
+                    <input
+                      type="text"
+                      class="form-control"
+                      v-model="tenancyForm.id_number"
+                      readonly
+                    />
+                  </div>
 
-          <div class="col-md-6">
-            <label class="form-label">Email Address</label>
-            <input
-              type="email"
-              class="form-control"
-              v-model="tenancyForm.email_address"
-              readonly
-            />
-          </div>
+                  <div class="col-md-6">
+                    <label class="form-label">Phone Number</label>
+                    <input
+                      type="text"
+                      class="form-control"
+                      v-model="tenancyForm.phone_number"
+                      readonly
+                    />
+                  </div>
 
-          <!-- NEW TENANCY -->
-          <div class="col-12 mt-4">
-            <h6 class="text-muted border-bottom pb-2">
-              New Tenancy Details
-            </h6>
-          </div>
+                  <div class="col-md-6">
+                    <label class="form-label">Email Address</label>
+                    <input
+                      type="email"
+                      class="form-control"
+                      v-model="tenancyForm.email_address"
+                      readonly
+                    />
+                  </div>
 
-          <div class="col-md-6">
-            <label class="form-label">Property *</label>
+                  <!-- NEW TENANCY -->
+                  <div class="col-12 mt-4">
+                    <h6 class="text-muted border-bottom pb-2">
+                      New Tenancy Details
+                    </h6>
+                  </div>
 
-            <select
-              class="form-select"
-              v-model="tenancyForm.pms_property_id"
-              @change="handleTenancyPropertyChange"
-            >
-              <option value="">Select Property</option>
+                  <div class="col-md-6">
+                    <label class="form-label">Property *</label>
 
-              <option
-                v-for="property in properties"
-                :key="property.id"
-                :value="property.id"
-              >
-                {{ property.name }}
-              </option>
-            </select>
-          </div>
+                    <select
+                      class="form-select"
+                      v-model="tenancyForm.pms_property_id"
+                      @change="handleTenancyPropertyChange"
+                    >
+                      <option value="">Select Property</option>
 
-          <div class="col-md-6">
-            <label class="form-label">Vacant Unit *</label>
+                      <option
+                        v-for="property in properties"
+                        :key="property.id"
+                        :value="property.id"
+                      >
+                        {{ property.name }}
+                      </option>
+                    </select>
+                  </div>
 
-            <select
-              class="form-select"
-              v-model="tenancyForm.pms_unit_id"
-              @change="getTenancyUnitInfo"
-              :disabled="!tenancyForm.pms_property_id"
-            >
-              <option value="">Select Unit</option>
+                  <div class="col-md-6">
+                    <label class="form-label">Vacant Unit *</label>
 
-              <option
-                v-for="unit in tenancyUnits"
-                :key="unit.id"
-                :value="unit.id"
-              >
-                {{ unit.unit_number }}
-              </option>
-            </select>
+                    <select
+                      class="form-select"
+                      v-model="tenancyForm.pms_unit_id"
+                      @change="getTenancyUnitInfo"
+                      :disabled="!tenancyForm.pms_property_id"
+                    >
+                      <option value="">Select Unit</option>
 
-            <small
-              v-if="tenancyForm.pms_property_id && tenancyUnits.length === 0"
-              class="text-danger"
-            >
-              No vacant units available for this property.
-            </small>
-          </div>
+                      <option
+                        v-for="unit in tenancyUnits"
+                        :key="unit.id"
+                        :value="unit.id"
+                        :disabled="!unitHasPricing(unit)"
+                      >
+                        {{ unit.unit_number }}
+                        (Rent: {{ unit.monthly_rent ?? 'Not configured' }},
+                        Deposit: {{ unit.deposit ?? 'Not configured' }})
+                        {{ !unitHasPricing(unit) ? '- PRICING REQUIRED' : '' }}
+                      </option>
+                    </select>
 
-          <div class="col-md-6">
-            <label class="form-label">Tenancy Start Date *</label>
+                    <small
+                      v-if="tenancyForm.pms_property_id && tenancyUnits.length === 0"
+                      class="text-danger"
+                    >
+                      No vacant units available for this property.
+                    </small>
+                  </div>
 
-            <input
-              type="date"
-              class="form-control"
-              v-model="tenancyForm.start_date"
-            />
-          </div>
+                  <div class="col-md-6">
+                    <label class="form-label">Tenancy Start Date *</label>
 
-          <div class="col-md-6">
-            <label class="form-label">Monthly Rent *</label>
+                    <input
+                      type="date"
+                      class="form-control"
+                      v-model="tenancyForm.start_date"
+                    />
+                  </div>
 
-            <input
-              type="number"
-              min="0"
-              step="0.01"
-              class="form-control"
-              v-model="tenancyForm.monthly_rent"
-            />
-          </div>
+                  <div class="col-md-6">
+                    <label class="form-label">Monthly Rent *</label>
 
-          <div class="col-md-6">
-            <label class="form-label">Security Deposit *</label>
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      class="form-control"
+                      v-model="tenancyForm.monthly_rent"
+                    />
+                  </div>
 
-            <input
-              type="number"
-              min="0"
-              step="0.01"
-              class="form-control"
-              v-model="tenancyForm.deposit"
-            />
-          </div>
+                  <div class="col-md-6">
+                    <label class="form-label">Security Deposit *</label>
 
-          <div class="col-12">
-            <div class="alert alert-info mb-0">
-              <small>
-                This creates a new tenancy record. The tenant's previous
-                tenancy and historical statements will remain unchanged.
-              </small>
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      class="form-control"
+                      v-model="tenancyForm.deposit"
+                    />
+                  </div>
+
+                  <div class="col-12">
+                    <div class="alert alert-info mb-0">
+                      <small>
+                        This creates a new tenancy record. The tenant's previous
+                        tenancy and historical statements will remain unchanged.
+                      </small>
+                    </div>
+                  </div>
+
+                </form>
+
+              </div>
+
+              <div class="modal-footer">
+
+                <button
+                  type="button"
+                  class="btn btn-secondary"
+                  data-bs-dismiss="modal"
+                >
+                  Cancel
+                </button>
+
+                <button
+                  type="button"
+                  class="btn btn-success"
+                  style="background-color: darkgreen; border-color: darkgreen;"
+                  :disabled="submitting"
+                  @click="submitNewTenancy"
+                >
+                  <span
+                    v-if="submitting"
+                    class="spinner-border spinner-border-sm me-1"
+                  ></span>
+
+                  {{ submitting ? 'Saving...' : 'Create Tenancy' }}
+                </button>
+
+              </div>
+
             </div>
           </div>
+        </div>
 
-        </form>
-
-      </div>
-
-      <div class="modal-footer">
-
-        <button
-          type="button"
-          class="btn btn-secondary"
-          data-bs-dismiss="modal"
-        >
-          Cancel
-        </button>
-
-        <button
-          type="button"
-          class="btn btn-success"
-          style="background-color: darkgreen; border-color: darkgreen;"
-          :disabled="submitting"
-          @click="submitNewTenancy"
-        >
-          <span
-            v-if="submitting"
-            class="spinner-border spinner-border-sm me-1"
-          ></span>
-
-          {{ submitting ? 'Saving...' : 'Create Tenancy' }}
-        </button>
-
-      </div>
-
-    </div>
-  </div>
-</div>        
 
         <!-- ===================================== -->
         <!-- TENANT HARMONISATION REVIEW MODAL -->
@@ -1345,7 +1408,7 @@
 
           </div>
 
-        </div>        
+        </div>
 
       </div>
     </section>
@@ -1389,7 +1452,8 @@ export default {
         deposit: ""
       },
 
-      tenancyUnits: [],      
+      tenancyUnits: [],
+
       // TENANT HARMONISATION
       harmonisationGroup: [],
       masterTenantId: null,
@@ -1404,6 +1468,21 @@ export default {
       searchQuery: "",
       propertySearchQuery: "",
       filteredProperties: [],
+
+      // PAGINATION
+      pagination: {
+        current_page: 1,
+        last_page: 1,
+        per_page: 15,
+        total: 0,
+        from: 0,
+        to: 0
+      },
+
+      searchTimer: null,
+
+      // GLOBAL DUPLICATE PROFILES
+      duplicateProfiles: [],
 
       // ADD TENANT FORM
       form: this.emptyTenantForm(),
@@ -1457,85 +1536,59 @@ export default {
 
   computed: {
 
-    // SEARCH TENANTS
+    // CURRENT PAGE TENANTS
     filteredTenants() {
+      return this.tenants;
+    },
+
+    // IDENTIFY POSSIBLE DUPLICATE TENANT PROFILES
+    // These records come from the global duplicate endpoint,
+    // not from the currently displayed pagination page.
+    duplicateGroups() {
 
       const q = (this.searchQuery || "").toLowerCase().trim();
 
       if (!q) {
-        return this.tenants;
+        return this.duplicateProfiles;
       }
 
-      return this.tenants.filter(tenant => {
+      return this.duplicateProfiles.filter(group => {
 
-        const status = Number(tenant.status) === 1
-          ? "renting active"
-          : Number(tenant.status) === 0
-            ? "vacated"
-            : "closed";
+        return group.some(tenant => {
 
-        const searchableFields = [
+          const status = Number(tenant.status) === 1
+            ? "renting active"
+            : Number(tenant.status) === 0
+              ? "vacated"
+              : "closed";
 
-          tenant.first_name,
-          tenant.middle_name,
-          tenant.last_name,
+          const searchableFields = [
 
-          tenant.id_number,
-          tenant.phone_number,
-          tenant.email_address,
+            tenant.first_name,
+            tenant.middle_name,
+            tenant.last_name,
 
-          tenant.property?.name,
-          tenant.unit?.unit_number,
+            tenant.id_number,
+            tenant.phone_number,
+            tenant.email_address,
 
-          status
+            tenant.property?.name,
+            tenant.unit?.unit_number,
 
-        ];
+            status
 
-        return searchableFields.some(value =>
-          String(value ?? "").toLowerCase().includes(q)
-        );
+          ];
+
+          return searchableFields.some(value =>
+            String(value ?? "").toLowerCase().includes(q)
+          );
+
+        });
 
       });
 
     },
 
-    // IDENTIFY POSSIBLE DUPLICATE TENANT PROFILES
-    duplicateGroups() {
-
-        const groups = {};
-
-        this.filteredTenants.forEach(tenant => {
-
-            const fullName = [
-                tenant.first_name,
-                tenant.middle_name,
-                tenant.last_name
-            ]
-            .filter(Boolean)
-            .join(" ")
-            .toLowerCase()
-            .replace(/\s+/g, " ")
-            .trim();
-
-            const phone = String(tenant.phone_number || "")
-                .replace(/\D/g, "");
-
-            // We need both a name and phone number to identify a candidate.
-            if (!fullName || !phone) return;
-
-            const key = `${fullName}|${phone}`;
-
-            if (!groups[key]) {
-                groups[key] = [];
-            }
-
-            groups[key].push(tenant);
-
-        });
-
-        return Object.values(groups).filter(group => group.length > 1);
-
-    },
     // NO VACANT UNITS
     showNoUnitsMessage() {
       return !this.propunits || this.propunits.length === 0;
@@ -1545,269 +1598,353 @@ export default {
 
 
   methods: {
-// =====================================
-// ADD NEW TENANCY FOR EXISTING TENANT
-// =====================================
 
-async addTenancy(tenant) {
+    // =====================================
+    // PAGINATION AND SEARCH
+    // =====================================
 
-  this.tenancyForm = {
-    tenant_id: tenant.id,
+    handleSearch() {
 
-    first_name: tenant.first_name || "",
-    middle_name: tenant.middle_name || "",
-    last_name: tenant.last_name || "",
+      clearTimeout(this.searchTimer);
 
-    id_number: tenant.id_number || "",
-    phone_number: tenant.phone_number || "",
-    email_address: tenant.email_address || "",
+      this.searchTimer = setTimeout(() => {
 
-    pms_property_id: "",
-    pms_unit_id: "",
+        this.pagination.current_page = 1;
 
-    start_date: new Date().toISOString().slice(0, 10),
+        this.loadLists();
 
-    monthly_rent: "",
-    deposit: ""
-  };
+      }, 400);
 
-  this.tenancyUnits = [];
+    },
 
-  const modal = new bootstrap.Modal(
-    document.getElementById("AddTenancyModal")
-  );
 
-  modal.show();
+    async changePage(page) {
 
-},
+      if (
+        page < 1 ||
+        page > this.pagination.last_page ||
+        page === this.pagination.current_page
+      ) {
+        return;
+      }
 
+      this.pagination.current_page = page;
 
-async handleTenancyPropertyChange() {
+      await this.loadLists();
 
-  this.tenancyForm.pms_unit_id = "";
-  this.tenancyForm.monthly_rent = "";
-  this.tenancyForm.deposit = "";
+    },
 
-  this.tenancyUnits = [];
 
-  if (!this.tenancyForm.pms_property_id) return;
+    async changePerPage() {
 
-  try {
+      this.pagination.current_page = 1;
 
-    const response = await axios.get(
-      "/api/pmsvacantunits/" + this.tenancyForm.pms_property_id
-    );
+      await this.loadLists();
 
-    this.tenancyUnits = response.data.units || [];
+    },
 
-  } catch (error) {
 
-    console.error("Unable to load vacant units:", error);
+    // =====================================
+    // UNIT PRICING
+    // =====================================
 
-    Swal.fire(
-      "Error",
-      "Unable to load vacant units for the selected property.",
-      "error"
-    );
+    unitHasPricing(unit) {
 
-  }
+      return (
+        unit.monthly_rent !== null &&
+        unit.monthly_rent !== "" &&
+        Number(unit.monthly_rent) > 0 &&
 
-},
+        unit.deposit !== null &&
+        unit.deposit !== "" &&
+        Number(unit.deposit) > 0
+      );
 
+    },
 
-async getTenancyUnitInfo() {
 
-  if (!this.tenancyForm.pms_unit_id) return;
+    // =====================================
+    // ADD NEW TENANCY FOR EXISTING TENANT
+    // =====================================
 
-  try {
+    async addTenancy(tenant) {
 
-    const response = await axios.get(
-      "/api/pmsunit/" + this.tenancyForm.pms_unit_id
-    );
+      this.tenancyForm = {
+        tenant_id: tenant.id,
 
-    const unit = response.data.unit;
+        first_name: tenant.first_name || "",
+        middle_name: tenant.middle_name || "",
+        last_name: tenant.last_name || "",
 
-    if (!unit) return;
+        id_number: tenant.id_number || "",
+        phone_number: tenant.phone_number || "",
+        email_address: tenant.email_address || "",
 
-    this.tenancyForm.monthly_rent = unit.monthly_rent || 0;
-    this.tenancyForm.deposit = unit.deposit || 0;
+        pms_property_id: "",
+        pms_unit_id: "",
 
-  } catch (error) {
+        start_date: new Date().toISOString().slice(0, 10),
 
-    console.error("Unable to retrieve unit details:", error);
+        monthly_rent: "",
+        deposit: ""
+      };
 
-    Swal.fire(
-      "Error",
-      "Unable to retrieve the selected unit details.",
-      "error"
-    );
+      this.tenancyUnits = [];
 
-  }
+      const modal = new bootstrap.Modal(
+        document.getElementById("AddTenancyModal")
+      );
 
-},
+      modal.show();
 
+    },
 
-async submitNewTenancy() {
 
-  if (this.submitting) return;
+    async handleTenancyPropertyChange() {
 
-  if (
-    !this.tenancyForm.tenant_id ||
-    !this.tenancyForm.pms_property_id ||
-    !this.tenancyForm.pms_unit_id ||
-    !this.tenancyForm.start_date ||
-    this.tenancyForm.monthly_rent === "" ||
-    this.tenancyForm.deposit === ""
-  ) {
+      this.tenancyForm.pms_unit_id = "";
+      this.tenancyForm.monthly_rent = "";
+      this.tenancyForm.deposit = "";
 
-    Swal.fire(
-      "Missing Information",
-      "Please select a property and unit and complete the tenancy dates, rent and deposit.",
-      "warning"
-    );
+      this.tenancyUnits = [];
 
-    return;
+      if (!this.tenancyForm.pms_property_id) return;
 
-  }
+      try {
 
-  if (
-    Number(this.tenancyForm.monthly_rent) < 0 ||
-    Number(this.tenancyForm.deposit) < 0
-  ) {
+        const response = await axios.get(
+          "/api/pmsvacantunits/" + this.tenancyForm.pms_property_id
+        );
 
-    Swal.fire(
-      "Invalid Amount",
-      "Rent and deposit cannot be negative.",
-      "warning"
-    );
+        this.tenancyUnits = response.data.units || [];
 
-    return;
+      } catch (error) {
 
-  }
+        console.error("Unable to load vacant units:", error);
 
-  this.submitting = true;
+        Swal.fire(
+          "Error",
+          "Unable to load vacant units for the selected property.",
+          "error"
+        );
 
-  try {
+      }
 
-    const payload = {
-      pms_property_id: this.tenancyForm.pms_property_id,
-      pms_unit_id: this.tenancyForm.pms_unit_id,
-      start_date: this.tenancyForm.start_date,
-      monthly_rent: this.tenancyForm.monthly_rent,
-      deposit: this.tenancyForm.deposit
-    };
+    },
 
-    await axios.post(
-      "/api/tenants/" + this.tenancyForm.tenant_id + "/tenancies",
-      payload
-    );
 
-    toast.fire(
-      "Successful",
-      "New tenancy created successfully.",
-      "success"
-    );
+    async getTenancyUnitInfo() {
 
-    const modal = bootstrap.Modal.getInstance(
-      document.getElementById("AddTenancyModal")
-    );
+      if (!this.tenancyForm.pms_unit_id) return;
 
-    modal?.hide();
+      try {
 
-    this.tenancyUnits = [];
+        const response = await axios.get(
+          "/api/pmsunit/" + this.tenancyForm.pms_unit_id
+        );
 
-    await this.loadLists();
+        const unit = response.data.unit;
 
-  } catch (error) {
+        if (!unit) return;
 
-    console.error("New tenancy registration failed:", error);
+        this.tenancyForm.monthly_rent = unit.monthly_rent || 0;
+        this.tenancyForm.deposit = unit.deposit || 0;
 
-    const message =
-      error.response?.data?.errors?.pms_unit_id?.[0] ||
-      error.response?.data?.errors?.start_date?.[0] ||
-      error.response?.data?.message ||
-      "Unable to create the new tenancy.";
+      } catch (error) {
 
-    Swal.fire(
-      "Unable to Create Tenancy",
-      message,
-      "error"
-    );
+        console.error("Unable to retrieve unit details:", error);
 
-  } finally {
+        Swal.fire(
+          "Error",
+          "Unable to retrieve the selected unit details.",
+          "error"
+        );
 
-    this.submitting = false;
+      }
 
-  }
+    },
 
-},    
+
+    async submitNewTenancy() {
+
+      if (this.submitting) return;
+
+      if (
+        !this.tenancyForm.tenant_id ||
+        !this.tenancyForm.pms_property_id ||
+        !this.tenancyForm.pms_unit_id ||
+        !this.tenancyForm.start_date ||
+        this.tenancyForm.monthly_rent === "" ||
+        this.tenancyForm.deposit === ""
+      ) {
+
+        Swal.fire(
+          "Missing Information",
+          "Please select a property and unit and complete the tenancy dates, rent and deposit.",
+          "warning"
+        );
+
+        return;
+
+      }
+
+      if (
+        Number(this.tenancyForm.monthly_rent) < 0 ||
+        Number(this.tenancyForm.deposit) < 0
+      ) {
+
+        Swal.fire(
+          "Invalid Amount",
+          "Rent and deposit cannot be negative.",
+          "warning"
+        );
+
+        return;
+
+      }
+
+      const selectedUnit = this.tenancyUnits.find(
+        unit => Number(unit.id) === Number(this.tenancyForm.pms_unit_id)
+      );
+
+      if (!selectedUnit || !this.unitHasPricing(selectedUnit)) {
+
+        Swal.fire(
+          "Unit Pricing Not Configured",
+          "Configure the monthly rent and security deposit for this unit before creating a tenancy.",
+          "warning"
+        );
+
+        return;
+      }
+
+      this.submitting = true;
+
+      try {
+
+        const payload = {
+          pms_property_id: this.tenancyForm.pms_property_id,
+          pms_unit_id: this.tenancyForm.pms_unit_id,
+          start_date: this.tenancyForm.start_date,
+          monthly_rent: this.tenancyForm.monthly_rent,
+          deposit: this.tenancyForm.deposit
+        };
+
+        await axios.post(
+          "/api/tenants/" + this.tenancyForm.tenant_id + "/tenancies",
+          payload
+        );
+
+        toast.fire(
+          "Successful",
+          "New tenancy created successfully.",
+          "success"
+        );
+
+        const modal = bootstrap.Modal.getInstance(
+          document.getElementById("AddTenancyModal")
+        );
+
+        modal?.hide();
+
+        this.tenancyUnits = [];
+
+        await this.loadLists();
+
+      } catch (error) {
+
+        console.error("New tenancy registration failed:", error);
+
+        const message =
+          error.response?.data?.errors?.pms_unit_id?.[0] ||
+          error.response?.data?.errors?.start_date?.[0] ||
+          error.response?.data?.message ||
+          "Unable to create the new tenancy.";
+
+        Swal.fire(
+          "Unable to Create Tenancy",
+          message,
+          "error"
+        );
+
+      } finally {
+
+        this.submitting = false;
+
+      }
+
+    },
+
+
     // =====================================
     // TENANT HARMONISATION
     // =====================================
 
     openHarmonisationReview(group) {
 
-        this.harmonisationGroup = [...group];
+      this.harmonisationGroup = [...group];
 
-        // No master profile selected by default.
-        this.masterTenantId = null;
+      // No master profile selected by default.
+      this.masterTenantId = null;
 
-        const modal = new bootstrap.Modal(
-            document.getElementById("TenantHarmonisationModal")
-        );
+      const modal = new bootstrap.Modal(
+        document.getElementById("TenantHarmonisationModal")
+      );
 
-        modal.show();
+      modal.show();
 
     },
 
 
     async prepareHarmonisation() {
 
-        if (!this.masterTenantId) {
-            Swal.fire(
-                "Select Master Profile",
-                "Please choose the tenant profile that should be retained.",
-                "warning"
-            );
-            return;
-        }
-
-        const tenantIds = this.harmonisationGroup.map(
-            tenant => Number(tenant.id)
+      if (!this.masterTenantId) {
+        Swal.fire(
+          "Select Master Profile",
+          "Please choose the tenant profile that should be retained.",
+          "warning"
         );
+        return;
+      }
 
-        const masterId = Number(this.masterTenantId);
+      const tenantIds = this.harmonisationGroup.map(
+        tenant => Number(tenant.id)
+      );
 
-        if (
-            tenantIds.length < 2 ||
-            !tenantIds.includes(masterId)
-        ) {
-            Swal.fire(
-                "Invalid Selection",
-                "Please select valid tenant profiles and a master profile.",
-                "error"
-            );
-            return;
-        }
+      const masterId = Number(this.masterTenantId);
 
-        // Close the selection modal.
-        const modalElement = document.getElementById(
-            "TenantHarmonisationModal"
+      if (
+        tenantIds.length < 2 ||
+        !tenantIds.includes(masterId)
+      ) {
+        Swal.fire(
+          "Invalid Selection",
+          "Please select valid tenant profiles and a master profile.",
+          "error"
         );
+        return;
+      }
 
-        const modal = bootstrap.Modal.getInstance(modalElement);
+      // Close the selection modal.
+      const modalElement = document.getElementById(
+        "TenantHarmonisationModal"
+      );
 
-        modal?.hide();
+      const modal = bootstrap.Modal.getInstance(modalElement);
 
-        // Navigate to the dedicated review page.
-        this.$router.push({
-            name: "TenantHarmonisationReview",
-            query: {
-                tenant_ids: tenantIds.join(","),
-                master_tenant_id: masterId
-            }
-        });
+      modal?.hide();
+
+      // Navigate to the dedicated review page.
+      this.$router.push({
+        name: "TenantHarmonisationReview",
+        query: {
+          tenant_ids: tenantIds.join(","),
+          master_tenant_id: masterId
+        }
+      });
+
     },
+
 
     // =====================================
     // FORM HELPERS
@@ -1832,7 +1969,15 @@ async submitNewTenancy() {
 
 
     clearFilters() {
+
+      clearTimeout(this.searchTimer);
+
       this.searchQuery = "";
+
+      this.pagination.current_page = 1;
+
+      this.loadLists();
+
     },
 
 
@@ -1934,6 +2079,21 @@ async submitNewTenancy() {
       if (this.submitting) return;
 
       if (!this.validateForm()) return;
+
+      const selectedUnit = this.propunits.find(
+        unit => Number(unit.id) === Number(this.form.pms_unit_id)
+      );
+
+      if (!selectedUnit || !this.unitHasPricing(selectedUnit)) {
+
+        Swal.fire(
+          "Unit Pricing Not Configured",
+          "The selected unit must have a valid monthly rent and security deposit configured before a tenant can be registered.",
+          "warning"
+        );
+
+        return;
+      }
 
       this.submitting = true;
 
@@ -2526,17 +2686,77 @@ async submitNewTenancy() {
 
       try {
 
-        const response = await axios.get(
-          "/api/lists/tenants"
-        );
+        const results = await Promise.allSettled([
 
-        this.properties = response.data.pmsproperties || [];
+          // PAGINATED TENANT RECORDS
+          axios.get("/api/lists/tenants", {
+            params: {
+              page: this.pagination.current_page,
+              per_page: this.pagination.per_page,
+              search: this.searchQuery
+            }
+          }),
 
-        this.filteredProperties = [...this.properties];
+          // GLOBAL DUPLICATE DETECTION
+          // This endpoint must inspect ALL primary profiles,
+          // independently of the pagination request.
+          axios.get("/api/lists/tenant-duplicates")
 
-        this.units = response.data.units || [];
+        ]);
 
-        this.tenants = response.data.pmstenants || [];
+        // -------------------------------------
+        // TENANT LIST RESPONSE
+        // -------------------------------------
+
+        if (results[0].status === "fulfilled") {
+
+          const response = results[0].value;
+
+          this.properties = response.data.pmsproperties || [];
+
+          this.filteredProperties = [...this.properties];
+
+          this.units = response.data.units || [];
+
+          const paginator = response.data.pmstenants;
+
+          this.tenants = paginator?.data || [];
+
+          this.pagination = {
+            current_page: paginator?.current_page || 1,
+            last_page: paginator?.last_page || 1,
+            per_page: paginator?.per_page || this.pagination.per_page,
+            total: paginator?.total || 0,
+            from: paginator?.from || 0,
+            to: paginator?.to || 0
+          };
+
+        } else {
+
+          throw results[0].reason;
+
+        }
+
+
+        // -------------------------------------
+        // GLOBAL DUPLICATE RESPONSE
+        // -------------------------------------
+
+        if (results[1].status === "fulfilled") {
+
+          this.duplicateProfiles =
+            results[1].value.data.duplicateGroups || [];
+
+        } else {
+
+          console.error(
+            "Unable to retrieve global duplicate profiles:",
+            results[1].reason
+          );
+
+          this.duplicateProfiles = [];
+
+        }
 
       } catch (error) {
 
@@ -2594,6 +2814,17 @@ async submitNewTenancy() {
       console.error("Unable to read logged-in user:", error);
 
     }
+
+  },
+
+
+  // =====================================
+  // COMPONENT CLEANUP
+  // =====================================
+
+  beforeUnmount() {
+
+    clearTimeout(this.searchTimer);
 
   }
 

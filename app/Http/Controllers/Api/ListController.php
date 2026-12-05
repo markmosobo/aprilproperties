@@ -521,29 +521,118 @@ class ListController extends Controller
         ]);
     }   
 
-    public function tenants()
-    {
-        $pmsproperties = PmsProperty::latest()->with('landlord','images','units')->get();
+public function tenants(Request $request)
+{
+    $search = trim($request->input('search', ''));
 
+    $perPage = (int) $request->input('per_page', 15);
+    $perPage = min(max($perPage, 10), 100);
 
-        $units = PmsUnit::all();
+    $pmsproperties = PmsProperty::latest()
+        ->with('landlord', 'images', 'units')
+        ->get();
 
-$pmstenants = PmsTenant::primaryProfiles()
-    ->with([
-        'property',
-        'unit',
-        'activeTenancies',
-        'consolidatedProfiles'
-    ])
-    ->orderBy('first_name')
-    ->get();
+    $units = PmsUnit::all();
 
-        return response()->json([
-            'pmsproperties' => $pmsproperties,
-            'units' => $units,
-            'pmstenants' => $pmstenants,
-        ]);
-    } 
+    $pmstenants = PmsTenant::primaryProfiles()
+        ->with([
+            'property',
+            'unit',
+            'activeTenancies',
+            'consolidatedProfiles'
+        ])
+        ->when($search !== '', function ($query) use ($search) {
+
+            $like = '%' . $search . '%';
+
+            $query->where(function ($q) use ($like, $search) {
+
+                $q->where('first_name', 'LIKE', $like)
+                    ->orWhere('middle_name', 'LIKE', $like)
+                    ->orWhere('last_name', 'LIKE', $like)
+                    ->orWhere('id_number', 'LIKE', $like)
+                    ->orWhere('phone_number', 'LIKE', $like)
+                    ->orWhere('email_address', 'LIKE', $like)
+
+                    ->orWhereHas('property', function ($propertyQuery) use ($like) {
+                        $propertyQuery->where('name', 'LIKE', $like);
+                    })
+
+                    ->orWhereHas('unit', function ($unitQuery) use ($like) {
+                        $unitQuery->where('unit_number', 'LIKE', $like);
+                    });
+
+                $status = strtolower($search);
+
+                if (in_array($status, ['renting', 'active'], true)) {
+                    $q->orWhere('status', 1);
+                } elseif ($status === 'vacated') {
+                    $q->orWhere('status', 0);
+                } elseif ($status === 'closed') {
+                    $q->orWhere('status', 2);
+                }
+            });
+        })
+        ->orderBy('first_name')
+        ->orderBy('id')
+        ->paginate($perPage)
+        ->withQueryString();
+
+    return response()->json([
+        'pmsproperties' => $pmsproperties,
+        'units' => $units,
+        'pmstenants' => $pmstenants,
+    ]);
+}
+
+public function tenantDuplicates()
+{
+    $tenants = PmsTenant::primaryProfiles()
+        ->with([
+            'property',
+            'unit',
+            'activeTenancies',
+            'consolidatedProfiles'
+        ])
+        ->get();
+
+    $duplicateGroups = $tenants
+        ->groupBy(function ($tenant) {
+
+            $fullName = [
+                $tenant->first_name,
+                $tenant->middle_name,
+                $tenant->last_name
+            ];
+
+            $fullName = collect($fullName)
+                ->filter()
+                ->implode(' ');
+
+            $fullName = strtolower($fullName);
+            $fullName = preg_replace('/\s+/', ' ', trim($fullName));
+
+            $phone = preg_replace(
+                '/\D/',
+                '',
+                (string) ($tenant->phone_number ?? '')
+            );
+
+            if (!$fullName || !$phone) {
+                return 'unique_' . $tenant->id;
+            }
+
+            return $fullName . '|' . $phone;
+        })
+        ->filter(function ($group) {
+            return $group->count() > 1;
+        })
+        ->values();
+
+    return response()->json([
+        'duplicateGroups' => $duplicateGroups
+    ]);
+}
 
     public function rentingTenants()
     {
