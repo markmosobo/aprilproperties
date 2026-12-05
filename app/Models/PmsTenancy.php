@@ -8,6 +8,7 @@ use App\Models\PmsTenant;
 use App\Models\PmsProperty;
 use App\Models\PmsUnit;
 use App\Models\PmsStatement;
+use App\Models\PmsTenancyReconciliation;
 
 class PmsTenancy extends Model
 {
@@ -22,6 +23,8 @@ class PmsTenancy extends Model
         'monthly_rent',
         'deposit',
         'status',
+        'superseded_by_tenancy_id',
+        'reconciled_at',
     ];
 
     protected $casts = [
@@ -29,6 +32,7 @@ class PmsTenancy extends Model
         'end_date' => 'date',
         'monthly_rent' => 'decimal:2',
         'deposit' => 'decimal:2',
+        'reconciled_at' => 'datetime',
     ];
 
     public function tenant()
@@ -50,4 +54,53 @@ class PmsTenancy extends Model
     {
         return $this->hasMany(PmsStatement::class, 'pms_tenancy_id');
     }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Reconciliation relationships
+    |--------------------------------------------------------------------------
+    */
+
+    public function supersededBy()
+    {
+        return $this->belongsTo(
+            PmsTenancy::class,
+            'superseded_by_tenancy_id'
+        );
+    }
+
+    public function supersededTenancies()
+    {
+        return $this->hasMany(
+            PmsTenancy::class,
+            'superseded_by_tenancy_id'
+        );
+    }
+
+    public function reconciliations()
+    {
+        return $this->hasMany(
+            PmsTenancyReconciliation::class,
+            'duplicate_tenancy_id'
+        );
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Query scopes
+    |--------------------------------------------------------------------------
+    */
+
+    public function scopeCanonical($query)
+    {
+        return $query->whereNull('superseded_by_tenancy_id');
+    }
+
+    public function scopeInvoiceEligible($query)
+    {
+        return $query
+            ->whereNull('superseded_by_tenancy_id')
+            ->whereNull('end_date')
+            ->where('status', 1);
+    }    
 }

@@ -420,12 +420,27 @@ Route::post(
 
 Route::post(
     '/tenant-harmonisation/review',
-    [PmsTenantController::class, 'reviewHarmonisation']
+    [PmsTenancyController::class, 'reviewHarmonisation']
 );
 
 Route::post(
     '/tenant-harmonisation/consolidate',
-    [PmsTenantController::class, 'consolidateHarmonisation']
+    [PmsTenancyController::class, 'consolidateHarmonisation']
+);
+
+Route::post(
+    '/tenant-harmonisation/reconcile-tenancies',
+    [PmsTenancyController::class, 'reconcileTenancies']
+);
+
+Route::put(
+    '/tenant-harmonisation/tenancies/{id}',
+    [PmsTenancyController::class, 'updateHarmonisationTenancy']
+);
+
+Route::put(
+    '/tenant-harmonisation/statements/{id}/link',
+    [PmsTenancyController::class, 'updateHarmonisationStatementLink']
 );
 
 Route::post(
