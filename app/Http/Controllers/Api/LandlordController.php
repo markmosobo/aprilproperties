@@ -5,73 +5,130 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\Landlord;
-use App\Models\PmsProperty;
 
 class LandlordController extends Controller
 {
     public function store(Request $request)
     {
-        $landlord = Landlord::create([
-            'first_name' =>$request->first_name,
-            'last_name' =>$request->last_name,
-            'email' =>$request->email,
-            'phone_no' =>$request->phone_no,
-            'address' =>$request->address,
-            'id_number' =>$request->id_number,
-            'commission' =>$request->commission,
-            'fixed_commission' =>$request->fixed_commission,
+        $validated = $request->validate([
+            'landlord_type' => 'required|in:individual,company',
+            'first_name' => 'required_if:landlord_type,individual|nullable|string|max:255',
+            'last_name' => 'required_if:landlord_type,individual|nullable|string|max:255',
+            'company_name' => 'required_if:landlord_type,company|nullable|string|max:255',
+            'contact_person' => 'nullable|string|max:255',
+            'email' => 'nullable|email|max:255',
+            'phone_no' => 'nullable|string|max:30',
+            'id_number' => 'nullable|string|max:50',
+            'registration_number' => 'nullable|string|max:100',
+            'postal_address' => 'nullable|string|max:255',
+            'physical_address' => 'nullable|string|max:255',
+            'commission' => 'nullable|numeric|min:0|max:100',
+            'fixed_commission' => 'nullable|numeric|min:0',
         ]);
 
+        if (
+            !empty($validated['commission']) &&
+            !empty($validated['fixed_commission'])
+        ) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Choose either percentage commission or fixed commission.'
+            ], 422);
+        }
+
+        $landlord = Landlord::create($validated);
+
         return response()->json([
             'status' => true,
-            'message' => "Landlord Created successfully!",
+            'message' => 'Landlord created successfully!',
             'landlord' => $landlord
-        ], 200);
+        ], 201);
     }
 
-    public function update(Request $request,  $id)
+    public function update(Request $request, $id)
     {
         $landlord = Landlord::findOrFail($id);
-        $landlord->update($request->all());
+
+        $validated = $request->validate([
+            'landlord_type' => 'sometimes|in:individual,company',
+            'first_name' => 'sometimes|nullable|string|max:255',
+            'last_name' => 'sometimes|nullable|string|max:255',
+            'company_name' => 'sometimes|nullable|string|max:255',
+            'contact_person' => 'sometimes|nullable|string|max:255',
+            'email' => 'sometimes|nullable|email|max:255',
+            'phone_no' => 'sometimes|nullable|string|max:30',
+            'id_number' => 'sometimes|nullable|string|max:50',
+            'registration_number' => 'sometimes|nullable|string|max:100',
+            'postal_address' => 'sometimes|nullable|string|max:255',
+            'physical_address' => 'sometimes|nullable|string|max:255',
+            'commission' => 'sometimes|nullable|numeric|min:0|max:100',
+            'fixed_commission' => 'sometimes|nullable|numeric|min:0',
+        ]);
+
+        $commission = $validated['commission'] ?? $landlord->commission;
+        $fixedCommission = $validated['fixed_commission'] ?? $landlord->fixed_commission;
+
+        if (
+            $commission !== null &&
+            $fixedCommission !== null
+        ) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Choose either percentage commission or fixed commission.'
+            ], 422);
+        }
+
+        $landlord->update($validated);
+
         return response()->json([
             'status' => true,
-            'message' => "Landlord Updated successfully!",
+            'message' => 'Landlord updated successfully!',
             'landlord' => $landlord
-        ], 200);
+        ]);
     }
 
     public function destroy(Request $request, $id)
     {
         $landlord = Landlord::findOrFail($id);
+
+        if ($landlord->properties()->exists()) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Cannot delete a landlord associated with properties.'
+            ], 422);
+        }
+
         $landlord->delete();
 
         return response()->json([
             'status' => true,
-            'message' => "Landlord Deleted successfully!",
-        ], 200);
+            'message' => 'Landlord deleted successfully!'
+        ]);
     }
 
     public function single(Request $request, $id)
     {
-        $landlord = Landlord::where('id',$id)->first();
+        $landlord = Landlord::with('properties.units')->findOrFail($id);
 
         return response()->json([
             'status' => true,
-            'message' => "retreived",
+            'message' => 'Retrieved successfully',
             'landlord' => $landlord
-        ], 200);
+        ]);
     }
 
     public function landlordProperty(Request $request, $id)
     {
-        $landlord = Landlord::where('id',$id)->first();
-        $landlordproperty = PmsProperty::where('landlord_id', $landlord->id)->with('units')->get();
+        $landlord = Landlord::findOrFail($id);
+
+        $landlordproperty = $landlord->properties()
+            ->with('units')
+            ->get();
 
         return response()->json([
             'status' => true,
-            'message' => "retreived",
+            'message' => 'Retrieved successfully',
             'landlordproperty' => $landlordproperty
-        ], 200);
+        ]);
     }
-    
 }
