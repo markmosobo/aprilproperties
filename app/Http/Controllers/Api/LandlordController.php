@@ -106,16 +106,18 @@ class LandlordController extends Controller
         ]);
     }
 
-    public function single(Request $request, $id)
-    {
-        $landlord = Landlord::with('properties.units')->findOrFail($id);
+public function single(Request $request, $id)
+{
+    $landlord = Landlord::with([
+        'properties.units'
+    ])->findOrFail($id);
 
-        return response()->json([
-            'status' => true,
-            'message' => 'Retrieved successfully',
-            'landlord' => $landlord
-        ]);
-    }
+    return response()->json([
+        'status' => true,
+        'message' => 'Landlord retrieved successfully.',
+        'landlord' => $landlord
+    ], 200);
+}
 
     public function landlordProperty(Request $request, $id)
     {

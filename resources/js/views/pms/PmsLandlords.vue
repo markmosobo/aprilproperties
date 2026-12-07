@@ -157,20 +157,26 @@
         </div>
       </div>
 
-      <!-- View Landlord Modal -->
+      <!-- View Landlord Profile Modal -->
       <div
         class="modal fade"
         id="viewLandlordModal"
         tabindex="-1"
-        aria-labelledby="viewLandlordModalLabel"
         aria-hidden="true"
       >
-        <div class="modal-dialog modal-lg">
+        <div class="modal-dialog modal-xl modal-dialog-scrollable">
           <div class="modal-content">
+
             <div class="modal-header">
-              <h5 class="modal-title" id="viewLandlordModalLabel">
-                Landlord Details
-              </h5>
+              <div>
+                <h5 class="modal-title">
+                  {{ landlordDisplayName(viewData) }}
+                </h5>
+
+                <small class="text-muted">
+                  Landlord Profile #{{ viewData.id || '—' }}
+                </small>
+              </div>
 
               <button
                 type="button"
@@ -179,92 +185,353 @@
               ></button>
             </div>
 
-            <div class="modal-body" v-if="selectedLandlord">
-              <div class="row g-3">
-                <div class="col-md-6">
-                  <strong>Landlord Type:</strong>
-                  <div>{{ selectedLandlord.landlord_type || 'Individual' }}</div>
+            <div class="modal-body">
+
+              <div v-if="viewLoading" class="text-center py-5">
+                <div class="spinner-border text-success"></div>
+                <p class="mt-2">Loading landlord details...</p>
+              </div>
+
+              <div v-else>
+
+                <!-- Overview -->
+                <div class="row mb-4">
+
+                  <div class="col-md-4">
+                    <div class="card bg-light border-0">
+                      <div class="card-body">
+                        <small class="text-muted">
+                          LANDLORD TYPE
+                        </small>
+
+                        <h5 class="text-capitalize mb-0">
+                          {{ viewData.landlord_type || 'Individual' }}
+                        </h5>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="col-md-4">
+                    <div class="card bg-light border-0">
+                      <div class="card-body">
+                        <small class="text-muted">
+                          PROPERTIES
+                        </small>
+
+                        <h4 class="mb-0">
+                          {{ viewProperties.length }}
+                        </h4>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="col-md-4">
+                    <div class="card bg-light border-0">
+                      <div class="card-body">
+                        <small class="text-muted">
+                          TOTAL UNITS
+                        </small>
+
+                        <h4 class="mb-0">
+                          {{ viewTotalUnits }}
+                        </h4>
+                      </div>
+                    </div>
+                  </div>
+
                 </div>
 
-                <template v-if="selectedLandlord.landlord_type === 'company'">
-                  <div class="col-md-6">
-                    <strong>Company Name:</strong>
-                    <div>{{ selectedLandlord.company_name || 'N/A' }}</div>
+                <!-- Personal / Company Details -->
+                <div class="card mb-4">
+
+                  <div class="card-header bg-white">
+                    <h6 class="mb-0">Landlord Information</h6>
                   </div>
 
-                  <div class="col-md-6">
-                    <strong>Contact Person:</strong>
-                    <div>{{ selectedLandlord.contact_person || 'N/A' }}</div>
-                  </div>
+                  <div class="card-body">
+                    <div class="row">
 
-                  <div class="col-md-6">
-                    <strong>Registration Number:</strong>
-                    <div>{{ selectedLandlord.registration_number || 'N/A' }}</div>
-                  </div>
-                </template>
+                      <template v-if="viewData.landlord_type === 'company'">
 
-                <template v-else>
-                  <div class="col-md-6">
-                    <strong>First Name:</strong>
-                    <div>{{ selectedLandlord.first_name || 'N/A' }}</div>
-                  </div>
+                        <div class="col-md-6 mb-3">
+                          <label class="text-muted small">
+                            Company Name
+                          </label>
+                          <div class="fw-semibold">
+                            {{ viewData.company_name || '—' }}
+                          </div>
+                        </div>
 
-                  <div class="col-md-6">
-                    <strong>Last Name:</strong>
-                    <div>{{ selectedLandlord.last_name || 'N/A' }}</div>
-                  </div>
+                        <div class="col-md-6 mb-3">
+                          <label class="text-muted small">
+                            Registration Number
+                          </label>
+                          <div class="fw-semibold">
+                            {{ viewData.registration_number || '—' }}
+                          </div>
+                        </div>
 
-                  <div class="col-md-6">
-                    <strong>National ID Number:</strong>
-                    <div>{{ selectedLandlord.nid || 'N/A' }}</div>
-                  </div>
-                </template>
+                        <div class="col-md-6 mb-3">
+                          <label class="text-muted small">
+                            Contact Person
+                          </label>
+                          <div class="fw-semibold">
+                            {{ viewData.contact_person || '—' }}
+                          </div>
+                        </div>
 
-                <div class="col-md-6">
-                  <strong>Email Address:</strong>
-                  <div>{{ selectedLandlord.email || 'N/A' }}</div>
+                      </template>
+
+                      <template v-else>
+
+                        <div class="col-md-6 mb-3">
+                          <label class="text-muted small">
+                            First Name
+                          </label>
+                          <div class="fw-semibold">
+                            {{ viewData.first_name || '—' }}
+                          </div>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                          <label class="text-muted small">
+                            Last Name
+                          </label>
+                          <div class="fw-semibold">
+                            {{ viewData.last_name || '—' }}
+                          </div>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                          <label class="text-muted small">
+                            National ID (NID)
+                          </label>
+                          <div class="fw-semibold">
+                            {{ viewData.nid || '—' }}
+                          </div>
+                        </div>
+
+                      </template>
+
+                      <div class="col-md-6 mb-3">
+                        <label class="text-muted small">
+                          Email
+                        </label>
+                        <div class="fw-semibold">
+                          {{ viewData.email || '—' }}
+                        </div>
+                      </div>
+
+                      <div class="col-md-6 mb-3">
+                        <label class="text-muted small">
+                          Phone Number
+                        </label>
+                        <div class="fw-semibold">
+                          {{ viewData.phone_no || '—' }}
+                        </div>
+                      </div>
+
+                      <div class="col-md-6 mb-3">
+                        <label class="text-muted small">
+                          Postal Address
+                        </label>
+                        <div class="fw-semibold">
+                          {{ viewData.postal_address || '—' }}
+                        </div>
+                      </div>
+
+                      <div class="col-md-6 mb-3">
+                        <label class="text-muted small">
+                          Physical Address
+                        </label>
+                        <div class="fw-semibold">
+                          {{ viewData.physical_address || viewData.address || '—' }}
+                        </div>
+                      </div>
+
+                    </div>
+                  </div>
                 </div>
 
-                <div class="col-md-6">
-                  <strong>Phone Number:</strong>
-                  <div>{{ selectedLandlord.phone_no || 'N/A' }}</div>
-                </div>
+                <!-- Commission -->
+                <div class="card mb-4">
 
-                <div class="col-md-6">
-                  <strong>Postal Address:</strong>
-                  <div>{{ selectedLandlord.postal_address || 'N/A' }}</div>
-                </div>
+                  <div class="card-header bg-white">
+                    <h6 class="mb-0">Commission Arrangement</h6>
+                  </div>
 
-                <div class="col-md-6">
-                  <strong>Physical Address:</strong>
-                  <div>
-                    {{ selectedLandlord.physical_address || selectedLandlord.address || 'N/A' }}
+                  <div class="card-body">
+                    <div class="row">
+
+                      <div class="col-md-6">
+                        <label class="text-muted small">
+                          Percentage Commission
+                        </label>
+
+                        <h5>
+                          {{ viewData.commission !== null &&
+                             viewData.commission !== undefined &&
+                             viewData.commission !== ''
+                              ? viewData.commission + '%'
+                              : 'Not configured' }}
+                        </h5>
+                      </div>
+
+                      <div class="col-md-6">
+                        <label class="text-muted small">
+                          Fixed Commission
+                        </label>
+
+                        <h5>
+                          {{ viewData.fixed_commission !== null &&
+                             viewData.fixed_commission !== undefined &&
+                             viewData.fixed_commission !== ''
+                              ? 'KSh ' + Number(viewData.fixed_commission).toLocaleString('en-KE')
+                              : 'Not configured' }}
+                        </h5>
+                      </div>
+
+                    </div>
                   </div>
                 </div>
 
-                <div class="col-md-6">
-                  <strong>Commission Percentage:</strong>
-                  <div>
-                    {{
-                      selectedLandlord.commission !== null &&
-                      selectedLandlord.commission !== ''
-                        ? selectedLandlord.commission + '%'
-                        : 'N/A'
-                    }}
+                <!-- Properties -->
+                <div class="card mb-4">
+
+                  <div class="card-header bg-white d-flex justify-content-between">
+                    <h6 class="mb-0">Associated Properties</h6>
+
+                    <span class="badge bg-success">
+                      {{ viewProperties.length }}
+                    </span>
+                  </div>
+
+                  <div class="card-body">
+
+                    <div
+                      v-if="viewProperties.length === 0"
+                      class="text-center text-muted py-4"
+                    >
+                      No properties associated with this landlord.
+                    </div>
+
+                    <div
+                      v-for="property in viewProperties"
+                      :key="property.id"
+                      class="border rounded p-3 mb-3"
+                    >
+
+                      <div class="d-flex justify-content-between">
+                        <div>
+                          <h6 class="mb-1">
+                            {{ property.property_name ||
+                               property.name ||
+                               property.title ||
+                               'Property #' + property.id }}
+                          </h6>
+
+                          <small class="text-muted">
+                            {{ property.location ||
+                               property.address ||
+                               'Location not provided' }}
+                          </small>
+                        </div>
+
+                        <span class="badge bg-light text-dark">
+                          {{ (property.units || []).length }} Units
+                        </span>
+                      </div>
+
+                      <hr>
+
+                      <div class="row mb-3">
+
+                        <div class="col-md-4">
+                          <small class="text-muted">
+                            Total Units
+                          </small>
+
+                          <h6>
+                            {{ (property.units || []).length }}
+                          </h6>
+                        </div>
+
+                        <div class="col-md-4">
+                          <small class="text-muted">
+                            Occupied Units
+                          </small>
+
+                          <h6 class="text-success">
+                            {{ occupiedUnits(property) }}
+                          </h6>
+                        </div>
+
+                        <div class="col-md-4">
+                          <small class="text-muted">
+                            Vacant Units
+                          </small>
+
+                          <h6 class="text-warning">
+                            {{ vacantUnits(property) }}
+                          </h6>
+                        </div>
+
+                      </div>
+
+                      <div
+                        v-if="property.units && property.units.length"
+                        class="table-responsive"
+                      >
+                        <table class="table table-sm table-bordered mb-0">
+
+                          <thead class="table-light">
+                            <tr>
+                              <th>Unit</th>
+                              <th>Status</th>
+                              <th>Monthly Rent</th>
+                            </tr>
+                          </thead>
+
+                          <tbody>
+                            <tr
+                              v-for="unit in property.units"
+                              :key="unit.id"
+                            >
+                              <td>
+                                {{ unit.unit_name ||
+                                   unit.name ||
+                                   unit.unit_number ||
+                                   'Unit #' + unit.id }}
+                              </td>
+
+                              <td>
+                                {{ unit.status || 'Not specified' }}
+                              </td>
+
+                              <td>
+                                {{ unit.monthly_rent !== null &&
+                                   unit.monthly_rent !== undefined
+                                    ? 'KSh ' + Number(unit.monthly_rent).toLocaleString('en-KE')
+                                    : '—' }}
+                              </td>
+                            </tr>
+                          </tbody>
+
+                        </table>
+                      </div>
+
+                    </div>
+
                   </div>
                 </div>
 
-                <div class="col-md-6">
-                  <strong>Fixed Commission:</strong>
-                  <div>
-                    {{
-                      selectedLandlord.fixed_commission !== null &&
-                      selectedLandlord.fixed_commission !== ''
-                        ? selectedLandlord.fixed_commission
-                        : 'N/A'
-                    }}
-                  </div>
+                <!-- Audit Information -->
+                <div class="text-muted small">
+                  Created: {{ formatViewDate(viewData.created_at) }}
+                  |
+                  Last Updated: {{ formatViewDate(viewData.updated_at) }}
                 </div>
+
               </div>
             </div>
 
@@ -277,6 +544,7 @@
                 Close
               </button>
             </div>
+
           </div>
         </div>
       </div>
@@ -668,6 +936,7 @@
           </div>
         </div>
       </div>
+
     </section>
   </TheMaster>
 </template>
@@ -687,8 +956,6 @@ const toast = Swal.mixin({
   showConfirmButton: false,
   timer: 3000,
 });
-
-window.toast = toast;
 
 const emptyLandlord = () => ({
   landlord_type: "individual",
@@ -714,29 +981,56 @@ export default {
 
   data() {
     return {
+      // Landlord profile
+      viewData: {},
+      viewProperties: [],
+      viewLoading: false,
+
+      // Landlord records
       landlords: [],
+
+      // User information
       user: {},
       selectedLandlord: null,
-
-      form: emptyLandlord(),
-      data: emptyLandlord(),
-
-      addLandlordPermission: false,
-      editLandlordPermission: false,
-      deleteLandlordPermission: false,
-
-      initializing: true,
-      submitting: false,
-
       current_user: "",
       current_user_id: null,
       userId: null,
       permissions: [],
+
+      // Forms
+      form: emptyLandlord(),
+      data: emptyLandlord(),
+
+      // Permissions
+      addLandlordPermission: false,
+      editLandlordPermission: false,
+      deleteLandlordPermission: false,
+
+      // Loading states
+      initializing: true,
+      submitting: false,
     };
   },
 
+  computed: {
+    viewTotalUnits() {
+      return this.viewProperties.reduce((total, property) => {
+        const units = Array.isArray(property.units)
+          ? property.units
+          : [];
+
+        return total + units.length;
+      }, 0);
+    },
+  },
+
   methods: {
-    landlordDisplayName(landlord) {
+
+    // --------------------------------------------------
+    // LANDLORD DISPLAY
+    // --------------------------------------------------
+
+    landlordDisplayName(landlord = {}) {
       if (landlord.landlord_type === "company") {
         return landlord.company_name || "Unnamed Company";
       }
@@ -761,11 +1055,51 @@ export default {
         landlord.fixed_commission !== undefined &&
         landlord.fixed_commission !== ""
       ) {
-        return landlord.fixed_commission;
+        return `KSh ${Number(
+          landlord.fixed_commission
+        ).toLocaleString("en-KE")}`;
       }
 
       return "N/A";
     },
+
+    occupiedUnits(property) {
+      const units = Array.isArray(property.units)
+        ? property.units
+        : [];
+
+      return units.filter(unit =>
+        String(unit.status || "")
+          .toLowerCase()
+          .includes("occupied")
+      ).length;
+    },
+
+    vacantUnits(property) {
+      const units = Array.isArray(property.units)
+        ? property.units
+        : [];
+
+      return units.filter(unit =>
+        String(unit.status || "")
+          .toLowerCase()
+          .includes("vacant")
+      ).length;
+    },
+
+    formatViewDate(date) {
+      if (!date) return "—";
+
+      const parsed = new Date(date);
+
+      return Number.isNaN(parsed.getTime())
+        ? "—"
+        : parsed.toLocaleDateString("en-KE");
+    },
+
+    // --------------------------------------------------
+    // ACTIVITY LOGGING
+    // --------------------------------------------------
 
     logActivity(description) {
       if (!this.current_user_id) return;
@@ -778,11 +1112,17 @@ export default {
       });
     },
 
+    // --------------------------------------------------
+    // BOOTSTRAP MODALS
+    // --------------------------------------------------
+
     showModal(id) {
       const element = document.getElementById(id);
 
       if (element) {
-        bootstrap.Modal.getOrCreateInstance(element).show();
+        bootstrap.Modal
+          .getOrCreateInstance(element)
+          .show();
       }
     },
 
@@ -790,154 +1130,335 @@ export default {
       const element = document.getElementById(id);
 
       if (element) {
-        bootstrap.Modal.getInstance(element)?.hide();
+        bootstrap.Modal
+          .getOrCreateInstance(element)
+          .hide();
       }
     },
 
-    viewLandlord(landlord) {
-      this.selectedLandlord = { ...landlord };
+    // --------------------------------------------------
+    // VIEW LANDLORD PROFILE
+    // --------------------------------------------------
+
+    async viewLandlord(landlord) {
+      this.viewData = { ...landlord };
+      this.viewProperties = [];
+      this.viewLoading = true;
+
+      // Display the existing profile modal.
       this.showModal("viewLandlordModal");
+
+      try {
+        // First retrieve the landlord's profile.
+        const profileResponse = await axios.get(
+          `/api/landlord/${landlord.id}`
+        );
+
+        if (
+          profileResponse.data.status &&
+          profileResponse.data.landlord
+        ) {
+          this.viewData = profileResponse.data.landlord;
+        }
+
+        // Then retrieve the landlord's properties and units.
+        const propertyResponse = await axios.get(
+          `/api/landlordproperty/${landlord.id}`
+        );
+
+        if (propertyResponse.data.status) {
+          this.viewProperties = Array.isArray(
+            propertyResponse.data.landlordproperty
+          )
+            ? propertyResponse.data.landlordproperty
+            : [];
+        }
+
+      } catch (error) {
+        console.error(
+          "Unable to retrieve landlord profile:",
+          error
+        );
+
+        Swal.fire(
+          "Error",
+          error.response?.data?.message ||
+            "Unable to retrieve landlord details.",
+          "error"
+        );
+
+      } finally {
+        this.viewLoading = false;
+      }
     },
+
+    // --------------------------------------------------
+    // ADD LANDLORD
+    // --------------------------------------------------
 
     addLandlord() {
       this.data = emptyLandlord();
       this.showModal("AddLandlordModal");
     },
 
+    // --------------------------------------------------
+    // EDIT LANDLORD
+    // --------------------------------------------------
+
     editLandlord(landlord) {
       this.form = {
         ...emptyLandlord(),
         ...landlord,
-        landlord_type: landlord.landlord_type || "individual",
-        physical_address: landlord.physical_address || landlord.address || "",
+
+        landlord_type:
+          landlord.landlord_type || "individual",
+
+        nid: landlord.nid || "",
+
+        physical_address:
+          landlord.physical_address ||
+          landlord.address ||
+          "",
       };
 
       this.showModal("EditLandlordModal");
     },
 
+    // --------------------------------------------------
+    // COMMISSION HANDLING
+    // --------------------------------------------------
+
     clearCommission() {
-      if (this.form.fixed_commission !== "" && this.form.fixed_commission !== null) {
+      if (
+        this.form.fixed_commission !== "" &&
+        this.form.fixed_commission !== null
+      ) {
         this.form.commission = "";
       }
     },
 
     clearFixedCommission() {
-      if (this.form.commission !== "" && this.form.commission !== null) {
+      if (
+        this.form.commission !== "" &&
+        this.form.commission !== null
+      ) {
         this.form.fixed_commission = "";
       }
     },
 
     clearModalCommission() {
-      if (this.data.fixed_commission !== "" && this.data.fixed_commission !== null) {
+      if (
+        this.data.fixed_commission !== "" &&
+        this.data.fixed_commission !== null
+      ) {
         this.data.commission = "";
       }
     },
 
     clearFixedModalCommission() {
-      if (this.data.commission !== "" && this.data.commission !== null) {
+      if (
+        this.data.commission !== "" &&
+        this.data.commission !== null
+      ) {
         this.data.fixed_commission = "";
       }
     },
 
+    // --------------------------------------------------
+    // VALIDATION
+    // --------------------------------------------------
+
     validateLandlord(landlord) {
-      if (!landlord.landlord_type) {
-        toast.fire("Validation", "Please select a landlord type.", "warning");
+      if (
+        !["individual", "company"].includes(
+          landlord.landlord_type
+        )
+      ) {
+        toast.fire({
+          icon: "warning",
+          title: "Please select a valid landlord type.",
+        });
+
         return false;
       }
 
       if (landlord.landlord_type === "individual") {
-        if (!landlord.first_name || !landlord.last_name) {
-          toast.fire(
-            "Validation",
-            "First name and last name are required for an individual landlord.",
-            "warning"
-          );
+        if (
+          !landlord.first_name?.trim() ||
+          !landlord.last_name?.trim()
+        ) {
+          toast.fire({
+            icon: "warning",
+            title:
+              "First name and last name are required for an individual landlord.",
+          });
+
           return false;
         }
       }
 
       if (landlord.landlord_type === "company") {
-        if (!landlord.company_name || !landlord.contact_person) {
-          toast.fire(
-            "Validation",
-            "Company name and contact person are required for a company landlord.",
-            "warning"
-          );
+        if (
+          !landlord.company_name?.trim() ||
+          !landlord.contact_person?.trim()
+        ) {
+          toast.fire({
+            icon: "warning",
+            title:
+              "Company name and contact person are required for a company landlord.",
+          });
+
           return false;
         }
       }
 
       if (
         landlord.email &&
-        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(landlord.email)
+        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(
+          landlord.email
+        )
       ) {
-        toast.fire("Validation", "Please enter a valid email address.", "warning");
+        toast.fire({
+          icon: "warning",
+          title: "Please enter a valid email address.",
+        });
+
         return false;
       }
 
-      if (
+      const hasPercentage =
         landlord.commission !== "" &&
-        landlord.fixed_commission !== ""
-      ) {
-        toast.fire(
-          "Validation",
-          "Use either percentage commission or fixed commission, not both.",
-          "warning"
-        );
-        return false;
-      }
+        landlord.commission !== null &&
+        landlord.commission !== undefined;
 
-      if (
-        landlord.commission !== "" &&
-        (Number(landlord.commission) < 0 || Number(landlord.commission) > 100)
-      ) {
-        toast.fire(
-          "Validation",
-          "Commission percentage must be between 0 and 100.",
-          "warning"
-        );
-        return false;
-      }
-
-      if (
+      const hasFixed =
         landlord.fixed_commission !== "" &&
-        Number(landlord.fixed_commission) < 0
-      ) {
-        toast.fire(
-          "Validation",
-          "Fixed commission cannot be negative.",
-          "warning"
-        );
+        landlord.fixed_commission !== null &&
+        landlord.fixed_commission !== undefined;
+
+      if (hasPercentage && hasFixed) {
+        toast.fire({
+          icon: "warning",
+          title:
+            "Use either percentage commission or fixed commission, not both.",
+        });
+
         return false;
+      }
+
+      if (hasPercentage) {
+        const percentage = Number(landlord.commission);
+
+        if (
+          !Number.isFinite(percentage) ||
+          percentage < 0 ||
+          percentage > 100
+        ) {
+          toast.fire({
+            icon: "warning",
+            title:
+              "Commission percentage must be between 0 and 100.",
+          });
+
+          return false;
+        }
+      }
+
+      if (hasFixed) {
+        const fixed = Number(landlord.fixed_commission);
+
+        if (
+          !Number.isFinite(fixed) ||
+          fixed < 0
+        ) {
+          toast.fire({
+            icon: "warning",
+            title: "Fixed commission cannot be negative.",
+          });
+
+          return false;
+        }
       }
 
       return true;
     },
 
+    // --------------------------------------------------
+    // PREPARE API PAYLOAD
+    // --------------------------------------------------
+
     preparePayload(landlord) {
+      const isCompany =
+        landlord.landlord_type === "company";
+
+      const physicalAddress =
+        landlord.physical_address ||
+        landlord.address ||
+        null;
+
       return {
-        ...landlord,
+        landlord_type: landlord.landlord_type,
 
-        // Maintain compatibility with existing code using address.
-        address: landlord.physical_address || landlord.address || null,
+        // Individual details
+        first_name: isCompany
+          ? null
+          : landlord.first_name || null,
 
-        first_name: landlord.first_name || null,
-        last_name: landlord.last_name || null,
-        company_name: landlord.company_name || null,
-        contact_person: landlord.contact_person || null,
+        last_name: isCompany
+          ? null
+          : landlord.last_name || null,
+
+        nid: isCompany
+          ? null
+          : landlord.nid || null,
+
+        // Company details
+        company_name: isCompany
+          ? landlord.company_name || null
+          : null,
+
+        contact_person: isCompany
+          ? landlord.contact_person || null
+          : null,
+
+        registration_number: isCompany
+          ? landlord.registration_number || null
+          : null,
+
+        // Shared contact details
         email: landlord.email || null,
         phone_no: landlord.phone_no || null,
-        nid: landlord.nid || null,
-        registration_number: landlord.registration_number || null,
         postal_address: landlord.postal_address || null,
-        physical_address: landlord.physical_address || null,
 
-        commission: landlord.commission === "" ? null : landlord.commission,
-        fixed_commission: landlord.fixed_commission === "" ? null : landlord.fixed_commission,
+        physical_address: physicalAddress,
+
+        // Retain compatibility with the existing address field.
+        address: physicalAddress,
+
+        // Commission
+        commission:
+          landlord.commission === "" ||
+          landlord.commission === null ||
+          landlord.commission === undefined
+            ? null
+            : Number(landlord.commission),
+
+        fixed_commission:
+          landlord.fixed_commission === "" ||
+          landlord.fixed_commission === null ||
+          landlord.fixed_commission === undefined
+            ? null
+            : Number(landlord.fixed_commission),
       };
     },
 
+    // --------------------------------------------------
+    // CREATE LANDLORD
+    // --------------------------------------------------
+
     async submit() {
+      if (this.submitting) return;
+
       if (!this.validateLandlord(this.data)) return;
 
       this.submitting = true;
@@ -945,35 +1466,71 @@ export default {
       try {
         const payload = this.preparePayload(this.data);
 
-        const response = await axios.post("/api/landlords", payload);
+        const response = await axios.post(
+          "/api/landlords",
+          payload
+        );
 
-        const createdLandlordId = response.data.landlord?.id;
+        if (response.data.status === false) {
+          throw new Error(
+            response.data.message ||
+              "Landlord creation failed."
+          );
+        }
 
-        toast.fire("Success!", "Landlord added successfully.", "success");
+        const createdLandlordId =
+          response.data.landlord?.id;
+
+        toast.fire({
+          icon: "success",
+          title: "Landlord added successfully.",
+        });
 
         this.logActivity(
           `${this.current_user} added landlord ID ${createdLandlordId}`
         );
 
         this.hideModal("AddLandlordModal");
+
         this.data = emptyLandlord();
 
         await this.loadLists();
-      } catch (error) {
-        console.error("Landlord creation failed:", error);
 
-        toast.fire(
-          "Error!",
-          error.response?.data?.message ||
-            "An error occurred while adding the landlord.",
-          "error"
+      } catch (error) {
+        console.error(
+          "Landlord creation failed:",
+          error
         );
+
+        toast.fire({
+          icon: "error",
+          title:
+            error.response?.data?.message ||
+            error.message ||
+            "An error occurred while adding the landlord.",
+        });
+
       } finally {
         this.submitting = false;
       }
     },
 
+    // --------------------------------------------------
+    // UPDATE LANDLORD
+    // --------------------------------------------------
+
     async submitChanges() {
+      if (this.submitting) return;
+
+      if (!this.form.id) {
+        toast.fire({
+          icon: "error",
+          title: "No landlord has been selected.",
+        });
+
+        return;
+      }
+
       if (!this.validateLandlord(this.form)) return;
 
       this.submitting = true;
@@ -981,35 +1538,63 @@ export default {
       try {
         const payload = this.preparePayload(this.form);
 
-        await axios.put(`/api/landlord/${this.form.id}`, payload);
+        const response = await axios.put(
+          `/api/landlord/${this.form.id}`,
+          payload
+        );
 
-        toast.fire("Success!", "Landlord details updated.", "success");
+        if (response.data.status === false) {
+          throw new Error(
+            response.data.message ||
+              "Landlord update failed."
+          );
+        }
+
+        toast.fire({
+          icon: "success",
+          title: "Landlord details updated.",
+        });
 
         this.logActivity(
           `${this.current_user} updated landlord ID ${this.form.id}`
         );
 
         this.hideModal("EditLandlordModal");
+
         this.form = emptyLandlord();
 
         await this.loadLists();
-      } catch (error) {
-        console.error("Landlord update failed:", error);
 
-        toast.fire(
-          "Error!",
-          error.response?.data?.message ||
-            "An error occurred while updating the landlord.",
-          "error"
+      } catch (error) {
+        console.error(
+          "Landlord update failed:",
+          error
         );
+
+        toast.fire({
+          icon: "error",
+          title:
+            error.response?.data?.message ||
+            error.message ||
+            "An error occurred while updating the landlord.",
+        });
+
       } finally {
         this.submitting = false;
       }
     },
 
+    // --------------------------------------------------
+    // NAVIGATION
+    // --------------------------------------------------
+
     navigateTo(location) {
       this.$router.push(location);
     },
+
+    // --------------------------------------------------
+    // DELETE LANDLORD
+    // --------------------------------------------------
 
     async deleteLandlord(id) {
       const result = await Swal.fire({
@@ -1025,42 +1610,77 @@ export default {
       if (!result.isConfirmed) return;
 
       try {
-        await axios.delete(`/api/landlord/${id}`);
+        const response = await axios.delete(
+          `/api/landlord/${id}`
+        );
 
-        toast.fire("Deleted!", "Landlord has been deleted.", "success");
+        if (response.data.status === false) {
+          throw new Error(
+            response.data.message ||
+              "Landlord deletion failed."
+          );
+        }
 
-        this.logActivity(`${this.current_user} deleted landlord ID ${id}`);
+        toast.fire({
+          icon: "success",
+          title: "Landlord has been deleted.",
+        });
+
+        this.logActivity(
+          `${this.current_user} deleted landlord ID ${id}`
+        );
 
         await this.loadLists();
+
       } catch (error) {
-        console.error("Landlord deletion failed:", error);
+        console.error(
+          "Landlord deletion failed:",
+          error
+        );
 
         Swal.fire(
           "Unable to delete",
           error.response?.data?.message ||
+            error.message ||
             "The landlord could not be deleted. They may still have associated properties.",
           "warning"
         );
       }
     },
 
+    // --------------------------------------------------
+    // USER PERMISSIONS
+    // --------------------------------------------------
+
     async getUserPermissions(id) {
       try {
-        const response = await axios.get(`/api/userpermissions/${id}`);
+        const response = await axios.get(
+          `/api/userpermissions/${id}`
+        );
 
-        this.permissions = response.data.permissions || [];
+        this.permissions =
+          response.data.permissions || [];
 
-        const hasPermission = (permissionId) =>
+        const hasPermission = permissionId =>
           this.permissions.some(permission =>
             Number(permission.permission_id) === permissionId &&
             Number(permission.status) === 1
           );
 
-        this.addLandlordPermission = hasPermission(10);
-        this.editLandlordPermission = hasPermission(11);
-        this.deleteLandlordPermission = hasPermission(12);
+        this.addLandlordPermission =
+          hasPermission(10);
+
+        this.editLandlordPermission =
+          hasPermission(11);
+
+        this.deleteLandlordPermission =
+          hasPermission(12);
+
       } catch (error) {
-        console.error("Error fetching permissions:", error);
+        console.error(
+          "Error fetching permissions:",
+          error
+        );
 
         this.addLandlordPermission = false;
         this.editLandlordPermission = false;
@@ -1068,47 +1688,89 @@ export default {
       }
     },
 
+    // --------------------------------------------------
+    // DATATABLE MANAGEMENT
+    // --------------------------------------------------
+
+    destroyLandlordsTable() {
+      if (
+        $.fn.DataTable &&
+        $.fn.DataTable.isDataTable("#AlllandlordsTable")
+      ) {
+        $("#AlllandlordsTable")
+          .DataTable()
+          .destroy();
+      }
+    },
+
+    initializeLandlordsTable() {
+      if (!this.landlords.length) return;
+
+      this.destroyLandlordsTable();
+
+      $("#AlllandlordsTable").DataTable({
+        pageLength: 10,
+        order: [],
+        responsive: true,
+        autoWidth: false,
+      });
+    },
+
+    // --------------------------------------------------
+    // LOAD LANDLORD RECORDS
+    // --------------------------------------------------
+
     async loadLists() {
       this.initializing = true;
 
+      this.destroyLandlordsTable();
+
       try {
-        const response = await axios.get("/api/landlords");
+        const response = await axios.get(
+          "/api/landlords"
+        );
 
-        this.landlords = response.data.landlords || [];
+        this.landlords =
+          response.data.landlords || [];
 
-        this.logActivity(`${this.current_user} visited landlords page`);
+        this.logActivity(
+          `${this.current_user} visited landlords page`
+        );
+
+      } catch (error) {
+        console.error(
+          "Error fetching landlords:",
+          error
+        );
+
+        toast.fire({
+          icon: "error",
+          title: "Unable to load landlord records.",
+        });
+
+      } finally {
+        // Show the table before initializing DataTables.
+        this.initializing = false;
 
         await this.$nextTick();
 
-        if ($.fn.DataTable.isDataTable("#AlllandlordsTable")) {
-          $("#AlllandlordsTable").DataTable().destroy();
-        }
-
-        $("#AlllandlordsTable").DataTable({
-          destroy: true,
-          pageLength: 10,
-          order: [],
-        });
-      } catch (error) {
-        console.error("Error fetching landlords:", error);
-
-        toast.fire(
-          "Error!",
-          "Unable to load landlord records.",
-          "error"
-        );
-      } finally {
-        this.initializing = false;
+        this.initializeLandlordsTable();
       }
     },
   },
 
+  // --------------------------------------------------
+  // COMPONENT INITIALIZATION
+  // --------------------------------------------------
+
   async mounted() {
     try {
-      this.user = JSON.parse(localStorage.getItem("user") || "{}");
+      this.user = JSON.parse(
+        localStorage.getItem("user") || "{}"
+      );
 
-      this.userId = this.user.id;
-      this.current_user_id = this.user.id;
+      this.userId = this.user.id || null;
+      this.current_user_id = this.user.id || null;
 
       this.current_user = [
         this.user.first_name,
@@ -1120,10 +1782,23 @@ export default {
       }
 
       await this.loadLists();
+
     } catch (error) {
-      console.error("Page initialization failed:", error);
+      console.error(
+        "Page initialization failed:",
+        error
+      );
+
       this.initializing = false;
     }
+  },
+
+  // --------------------------------------------------
+  // COMPONENT CLEANUP
+  // --------------------------------------------------
+
+  beforeUnmount() {
+    this.destroyLandlordsTable();
   },
 };
 </script>
