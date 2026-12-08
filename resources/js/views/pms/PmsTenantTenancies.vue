@@ -15,13 +15,24 @@
                   </h5>
                 </div>
 
-                <router-link
-                  to="/pmstenants"
-                  class="btn btn-sm btn-outline-secondary rounded-pill"
-                >
-                  <i class="ri-arrow-left-line"></i>
-                  Back to Tenants
-                </router-link>
+                <div class="d-flex gap-2 flex-wrap">
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-success rounded-pill"
+                    @click="downloadTenancyPdf()"
+                  >
+                    <i class="ri-file-pdf-line"></i>
+                    Download Full History
+                  </button>
+
+                  <router-link
+                    to="/pmstenants"
+                    class="btn btn-sm btn-outline-secondary rounded-pill"
+                  >
+                    <i class="ri-arrow-left-line"></i>
+                    Back to Tenants
+                  </router-link>
+                </div>
               </div>
 
               <!-- LOADING -->
@@ -202,6 +213,14 @@
                               <i class="ri-logout-box-line"></i>
                               Vacate
                             </button>
+                          <button
+                            type="button"
+                            class="btn btn-sm btn-outline-secondary rounded-pill"
+                            @click="downloadTenancyPdf(tenancy)"
+                            title="Download tenancy PDF"
+                          >
+                            <i class="ri-file-pdf-line"></i>
+                          </button>
 
                             <button
                               type="button"
@@ -584,6 +603,62 @@ export default {
   },
 
   methods: {
+async downloadTenancyPdf(tenancy = null) {
+  try {
+    Swal.fire({
+      title: "Generating PDF...",
+      text: "Please wait while the report is prepared.",
+      allowOutsideClick: false,
+      didOpen: () => Swal.showLoading()
+    });
+
+    const tenantId = this.tenant.id;
+
+    const response = await axios.get(
+      `/api/tenants/${tenantId}/tenancy-history/pdf`,
+      {
+        params: tenancy
+          ? { tenancy_id: tenancy.id }
+          : {},
+
+        responseType: "blob"
+      }
+    );
+
+    const blob = new Blob(
+      [response.data],
+      { type: "application/pdf" }
+    );
+
+    const url = window.URL.createObjectURL(blob);
+
+    const link = document.createElement("a");
+    link.href = url;
+
+    link.download = tenancy
+      ? `Tenancy-${tenancy.id}-Tenant-${tenantId}.pdf`
+      : `Tenant-History-${tenantId}.pdf`;
+
+    document.body.appendChild(link);
+    link.click();
+
+    link.remove();
+    window.URL.revokeObjectURL(url);
+
+    Swal.close();
+
+  } catch (error) {
+    console.error("PDF generation failed:", error);
+
+    Swal.close();
+
+    Swal.fire(
+      "PDF Generation Failed",
+      "Unable to generate the tenancy report. Please try again.",
+      "error"
+    );
+  }
+},    
     async loadTenancies() {
       this.loading = true;
 

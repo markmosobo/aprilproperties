@@ -448,6 +448,11 @@ Route::post(
     [PmsTenancyController::class, 'transfer']
 );
 
+Route::get(
+    '/tenants/{tenantId}/tenancy-history/pdf',
+    [PmsTenantController::class, 'downloadTenancyHistoryPdf']
+);
+
 Route::post(
   '/pmsinvoices/bulk-create',
   [PmsStatementController::class, 'bulkCreateInvoices']

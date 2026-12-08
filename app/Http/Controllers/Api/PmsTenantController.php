@@ -10,6 +10,7 @@ use Illuminate\Validation\ValidationException;
 use App\Models\PmsTenant;
 use App\Models\PmsUnit;
 use App\Models\PmsTenancy;
+use Barryvdh\DomPDF\Facade\Pdf;
 use App\Models\PmsStatement;
 use Carbon\Carbon;
 
@@ -442,6 +443,72 @@ public function store(Request $request)
         ]);
     }
 
+public function downloadTenancyHistoryPdf(Request $request, $tenantId)
+{
+    $request->validate([
+        'tenancy_id' => ['nullable', 'integer', 'exists:pms_tenancies,id'],
+    ]);
 
+    $tenant = PmsTenant::with([
+        'tenancies.property',
+        'tenancies.unit',
+    ])->findOrFail($tenantId);
+
+    $tenancies = $tenant->tenancies;
+
+    // If an individual tenancy was requested, ensure it belongs
+    // to the selected tenant.
+    if ($request->filled('tenancy_id')) {
+        $tenancies = $tenancies->filter(function ($tenancy) use ($request) {
+            return (int) $tenancy->id === (int) $request->tenancy_id;
+        });
+
+        if ($tenancies->isEmpty()) {
+            return response()->json([
+                'status' => false,
+                'message' => 'The selected tenancy does not belong to this tenant.',
+            ], 404);
+        }
+    }
+
+    $tenancies = $tenancies
+        ->sortBy('start_date')
+        ->values();
+
+    $fullName = collect([
+        $tenant->first_name,
+        $tenant->middle_name,
+        $tenant->last_name,
+    ])->filter()->implode(' ');
+
+    $activeCount = $tenancies->filter(
+        fn ($tenancy) => (int) $tenancy->status === 1
+    )->count();
+
+    $previousCount = $tenancies->count() - $activeCount;
+
+    $reportType = $request->filled('tenancy_id')
+        ? 'Individual Tenancy Summary'
+        : 'Historical Tenancy Summary';
+
+    $pdf = Pdf::loadView('pdf.tenants.tenancy-history', [
+        'tenant' => $tenant,
+        'fullName' => $fullName,
+        'tenancies' => $tenancies,
+        'activeCount' => $activeCount,
+        'previousCount' => $previousCount,
+        'reportType' => $reportType,
+        'isIndividual' => $request->filled('tenancy_id'),
+        'generatedAt' => now(),
+    ]);
+
+    $pdf->setPaper('a4', 'landscape');
+
+    $filename = $request->filled('tenancy_id')
+        ? "Tenancy-{$request->tenancy_id}-Tenant-{$tenant->id}.pdf"
+        : "Tenant-History-{$tenant->id}.pdf";
+
+    return $pdf->download($filename);
+}
  
 }
