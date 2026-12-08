@@ -1530,4 +1530,155 @@ public function updateHarmonisationStatementLink(Request $request, $id)
 
     }, 3);
 }
+
+public function transfer(Request $request, $id)
+{
+    $validated = $request->validate([
+        'pms_property_id' => 'required|exists:pms_properties,id',
+        'pms_unit_id' => 'required|exists:pms_units,id',
+        'start_date' => 'required|date',
+    ]);
+
+    $result = DB::transaction(function () use ($id, $validated) {
+
+        $tenancy = PmsTenancy::whereKey($id)
+            ->lockForUpdate()
+            ->firstOrFail();
+
+        if ((int) $tenancy->status !== 1) {
+            throw ValidationException::withMessages([
+                'tenancy' => [
+                    'Only an active tenancy can be transferred.'
+                ],
+            ]);
+        }
+
+        $tenant = PmsTenant::whereKey($tenancy->pms_tenant_id)
+            ->lockForUpdate()
+            ->firstOrFail();
+
+        $oldUnit = PmsUnit::whereKey($tenancy->pms_unit_id)
+            ->lockForUpdate()
+            ->firstOrFail();
+
+        $newUnit = PmsUnit::whereKey($validated['pms_unit_id'])
+            ->lockForUpdate()
+            ->firstOrFail();
+
+        // Do not allow transferring to the same unit.
+        if ((int) $oldUnit->id === (int) $newUnit->id) {
+            throw ValidationException::withMessages([
+                'pms_unit_id' => [
+                    'The destination unit must be different from the current unit.'
+                ],
+            ]);
+        }
+
+        // Verify property ownership.
+        if (
+            (int) $newUnit->pms_property_id !==
+            (int) $validated['pms_property_id']
+        ) {
+            throw ValidationException::withMessages([
+                'pms_unit_id' => [
+                    'The selected unit does not belong to the selected property.'
+                ],
+            ]);
+        }
+
+        // Validate destination pricing.
+        if (
+            $newUnit->monthly_rent === null ||
+            $newUnit->deposit === null ||
+            !is_numeric($newUnit->monthly_rent) ||
+            !is_numeric($newUnit->deposit) ||
+            (float) $newUnit->monthly_rent <= 0 ||
+            (float) $newUnit->deposit <= 0
+        ) {
+            throw ValidationException::withMessages([
+                'pms_unit_id' => [
+                    'The destination unit must have valid monthly rent and security deposit configured.'
+                ],
+            ]);
+        }
+
+        // Confirm the destination is vacant.
+        if ((int) $newUnit->status !== 0) {
+            throw ValidationException::withMessages([
+                'pms_unit_id' => [
+                    'The destination unit is no longer vacant.'
+                ],
+            ]);
+        }
+
+        $transferDate = Carbon::parse($validated['start_date'])->startOfDay();
+
+        $oldStartDate = Carbon::parse($tenancy->start_date)->startOfDay();
+
+        if ($transferDate->lt($oldStartDate)) {
+            throw ValidationException::withMessages([
+                'start_date' => [
+                    'The transfer date cannot be earlier than the existing tenancy start date.'
+                ],
+            ]);
+        }
+
+        // Close the existing tenancy, preserving its history.
+        $tenancy->update([
+            'status' => 0,
+            'end_date' => $transferDate->toDateString(),
+        ]);
+
+        // Release the old unit only if no other active tenancy occupies it.
+        $otherOldUnitTenancies = PmsTenancy::where(
+            'pms_unit_id',
+            $oldUnit->id
+        )
+            ->where('status', 1)
+            ->exists();
+
+        if (!$otherOldUnitTenancies) {
+            $oldUnit->update(['status' => 0]);
+        }
+
+        // Create the new tenancy using destination-unit pricing.
+        $newTenancy = PmsTenancy::create([
+            'pms_tenant_id' => $tenant->id,
+            'pms_property_id' => $newUnit->pms_property_id,
+            'pms_unit_id' => $newUnit->id,
+            'start_date' => $transferDate->toDateString(),
+            'monthly_rent' => $newUnit->monthly_rent,
+            'deposit' => $newUnit->deposit,
+            'status' => 1,
+        ]);
+
+        // Mark the destination occupied.
+        $newUnit->update(['status' => 1]);
+
+        // Update legacy tenant location fields.
+        $tenant->update([
+            'pms_property_id' => $newUnit->pms_property_id,
+            'pms_unit_id' => $newUnit->id,
+            'status' => 1,
+            'vacated_at' => null,
+        ]);
+
+        return [
+            'old_tenancy_id' => $tenancy->id,
+            'new_tenancy' => $newTenancy->fresh([
+                'property',
+                'unit',
+                'tenant',
+            ]),
+        ];
+
+    }, 3);
+
+    return response()->json([
+        'status' => true,
+        'message' => 'Tenancy transferred successfully.',
+        'old_tenancy_id' => $result['old_tenancy_id'],
+        'new_tenancy' => $result['new_tenancy'],
+    ], 200);
+}
 }

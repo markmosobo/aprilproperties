@@ -58,7 +58,11 @@ class PmsPropertyController extends Controller
 
     public function single(Request $request, $id)
     {
-        $property = PmsProperty::with('images','landlord')->where('id', $id)->first();
+        $property = PmsProperty::with([
+            'images',
+            'landlord',
+            'units'
+        ])->findOrFail($id);
 
         return response()->json([
             'status' => true,
@@ -71,14 +75,13 @@ class PmsPropertyController extends Controller
     {
         $property=PmsProperty::findOrFail($id);
         if($property){
-        $property->delete();
 
         //delete units asssociated with property
         $units = PmsUnit::where('pms_property_id', $id)->get();
         if($units->isNotEmpty()) {
             PmsUnit::where('pms_property_id', $id)->delete();
         }
-
+        $property->delete();
 
         return response()->json([
             'status' => true,

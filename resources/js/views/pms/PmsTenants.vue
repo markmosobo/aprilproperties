@@ -310,6 +310,16 @@
                               Add Tenancy
                             </a>
 
+                            <a
+                              v-if="Number(tenant.status) === 1 && addTenantPermission"
+                              class="dropdown-item text-primary"
+                              href="#"
+                              @click.prevent="openTransferTenancy(tenant)"
+                            >
+                              <i class="ri-arrow-left-right-line me-2"></i>
+                              Transfer Tenancy
+                            </a>
+
                             <!-- <a
                               class="dropdown-item"
                               href="#"
@@ -1210,6 +1220,257 @@
         </div>
 
 
+<!-- ===================================== -->
+<!-- TRANSFER TENANCY MODAL -->
+<!-- ===================================== -->
+
+<div
+  class="modal fade"
+  id="TransferTenancyModal"
+  tabindex="-1"
+  aria-labelledby="TransferTenancyModalLabel"
+  aria-hidden="true"
+>
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+
+      <div class="modal-header">
+        <div>
+          <h5 class="modal-title" id="TransferTenancyModalLabel">
+            Transfer Tenancy
+          </h5>
+          <small class="text-muted">
+            Move an existing tenant from their current unit to another vacant unit.
+          </small>
+        </div>
+
+        <button
+          type="button"
+          class="btn-close"
+          data-bs-dismiss="modal"
+        ></button>
+      </div>
+
+      <div class="modal-body">
+
+        <div v-if="transferLoading" class="text-center py-4">
+          <div class="spinner-border text-success"></div>
+          <p class="small text-muted mt-2">Loading active tenancies...</p>
+        </div>
+
+        <form v-else class="row g-3" @submit.prevent="submitTransfer">
+
+          <div class="col-12">
+            <h6 class="text-muted border-bottom pb-2">
+              Tenant Information
+            </h6>
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label">Tenant</label>
+            <input
+              type="text"
+              class="form-control"
+              :value="transferForm.tenant_name"
+              readonly
+            />
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label">ID Number</label>
+            <input
+              type="text"
+              class="form-control"
+              :value="transferForm.id_number"
+              readonly
+            />
+          </div>
+
+          <div class="col-12 mt-4">
+            <h6 class="text-muted border-bottom pb-2">
+              Existing Tenancy
+            </h6>
+          </div>
+
+          <div class="col-12">
+            <label class="form-label">Active Tenancy *</label>
+
+            <select
+              class="form-select"
+              v-model="transferForm.tenancy_id"
+              @change="handleTransferTenancySelection"
+            >
+              <option value="">Select active tenancy</option>
+
+              <option
+                v-for="tenancy in transferActiveTenancies"
+                :key="tenancy.id"
+                :value="tenancy.id"
+              >
+                {{ tenancy.property?.name || 'Property' }}
+                -
+                {{ tenancy.unit?.unit_number || 'Unit' }}
+                (Rent: {{ tenancy.monthly_rent }})
+              </option>
+            </select>
+
+            <small class="text-muted">
+              Select the specific occupancy you want to transfer.
+            </small>
+          </div>
+
+          <div
+            v-if="transferCurrentTenancy"
+            class="col-12"
+          >
+            <div class="alert alert-secondary mb-0">
+              <strong>Current location:</strong>
+
+              {{ transferCurrentTenancy.property?.name || 'N/A' }}
+              -
+              {{ transferCurrentTenancy.unit?.unit_number || 'N/A' }}
+
+              <div class="small mt-1">
+                Current rent: KSh {{ transferCurrentTenancy.monthly_rent }}
+                |
+                Deposit: KSh {{ transferCurrentTenancy.deposit }}
+              </div>
+            </div>
+          </div>
+
+          <div class="col-12 mt-4">
+            <h6 class="text-muted border-bottom pb-2">
+              Destination Tenancy
+            </h6>
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label">Destination Property *</label>
+
+            <select
+              class="form-select"
+              v-model="transferForm.pms_property_id"
+              @change="handleTransferPropertyChange"
+            >
+              <option value="">Select property</option>
+
+              <option
+                v-for="property in properties"
+                :key="property.id"
+                :value="property.id"
+              >
+                {{ property.name }}
+              </option>
+            </select>
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label">Destination Vacant Unit *</label>
+
+            <select
+              class="form-select"
+              v-model="transferForm.pms_unit_id"
+              @change="getTransferUnitInfo"
+              :disabled="!transferForm.pms_property_id"
+            >
+              <option value="">Select vacant unit</option>
+
+              <option
+                v-for="unit in transferUnits"
+                :key="unit.id"
+                :value="unit.id"
+                :disabled="!unitHasPricing(unit)"
+              >
+                {{ unit.unit_number }}
+                (Rent: {{ unit.monthly_rent ?? 'Not configured' }},
+                Deposit: {{ unit.deposit ?? 'Not configured' }})
+                {{ !unitHasPricing(unit) ? '- PRICING REQUIRED' : '' }}
+              </option>
+            </select>
+
+            <small
+              v-if="transferForm.pms_property_id && transferUnits.length === 0"
+              class="text-danger"
+            >
+              No vacant units available for this property.
+            </small>
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label">Transfer Date *</label>
+
+            <input
+              type="date"
+              class="form-control"
+              v-model="transferForm.start_date"
+            />
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label">New Monthly Rent</label>
+
+            <input
+              type="number"
+              class="form-control"
+              :value="transferForm.monthly_rent"
+              readonly
+            />
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label">New Security Deposit</label>
+
+            <input
+              type="number"
+              class="form-control"
+              :value="transferForm.deposit"
+              readonly
+            />
+          </div>
+
+          <div class="col-12">
+            <div class="alert alert-warning mb-0">
+              <strong>Important:</strong>
+              The existing tenancy will be closed and a new tenancy created.
+              Previous tenancy records and statements will remain unchanged.
+              The new rent and deposit will come from the destination unit's configuration.
+            </div>
+          </div>
+
+        </form>
+
+      </div>
+
+      <div class="modal-footer">
+
+        <button
+          type="button"
+          class="btn btn-secondary"
+          data-bs-dismiss="modal"
+        >
+          Cancel
+        </button>
+
+        <button
+          type="button"
+          class="btn btn-success"
+          :disabled="submitting || transferLoading"
+          @click="submitTransfer"
+        >
+          <span
+            v-if="submitting"
+            class="spinner-border spinner-border-sm me-1"
+          ></span>
+
+          {{ submitting ? 'Transferring...' : 'Confirm Transfer' }}
+        </button>
+
+      </div>
+
+    </div>
+  </div>
+</div>
+
         <!-- ===================================== -->
         <!-- TENANT HARMONISATION REVIEW MODAL -->
         <!-- ===================================== -->
@@ -1437,6 +1698,21 @@ export default {
 
   data() {
     return {
+      transferForm: {
+        tenant_id: null,
+        tenant_name: "",
+        id_number: "",
+        tenancy_id: "",
+        pms_property_id: "",
+        pms_unit_id: "",
+        start_date: new Date().toISOString().slice(0, 10),
+        monthly_rent: "",
+        deposit: ""
+      },
+
+      transferActiveTenancies: [],
+      transferUnits: [],
+      transferLoading: false,      
       tenancyForm: {
         tenant_id: null,
         first_name: "",
@@ -1535,7 +1811,13 @@ export default {
 
 
   computed: {
+    transferCurrentTenancy() {
 
+      return this.transferActiveTenancies.find(
+        tenancy => Number(tenancy.id) === Number(this.transferForm.tenancy_id)
+      ) || null;
+
+    },
     // CURRENT PAGE TENANTS
     filteredTenants() {
       return this.tenants;
@@ -1598,7 +1880,305 @@ export default {
 
 
   methods: {
+    // =====================================
+    // TRANSFER TENANCY
+    // =====================================
 
+
+    async openTransferTenancy(tenant) {
+
+      this.transferLoading = true;
+
+      this.transferActiveTenancies = [];
+      this.transferUnits = [];
+
+      this.transferForm = {
+        tenant_id: tenant.id,
+        tenant_name: [
+          tenant.first_name,
+          tenant.middle_name,
+          tenant.last_name
+        ].filter(Boolean).join(" "),
+        id_number: tenant.id_number || "",
+        tenancy_id: "",
+        pms_property_id: "",
+        pms_unit_id: "",
+        start_date: new Date().toISOString().slice(0, 10),
+        monthly_rent: "",
+        deposit: ""
+      };
+
+      const modal = new bootstrap.Modal(
+        document.getElementById("TransferTenancyModal")
+      );
+
+      modal.show();
+
+      try {
+
+        const response = await axios.get(
+          "/api/pmstenant/" + tenant.id
+        );
+
+        const profiles = response.data.tenant?.tenancies || [];
+
+        this.transferActiveTenancies = profiles.filter(
+          tenancy => Number(tenancy.status) === 1
+        );
+
+        if (this.transferActiveTenancies.length === 1) {
+
+          this.transferForm.tenancy_id =
+            this.transferActiveTenancies[0].id;
+
+        }
+
+        if (this.transferActiveTenancies.length === 0) {
+
+          Swal.fire(
+            "No Active Tenancy",
+            "This tenant does not have an active tenancy to transfer.",
+            "info"
+          );
+
+        }
+
+      } catch (error) {
+
+        console.error("Unable to load tenant tenancies:", error);
+
+        Swal.fire(
+          "Error",
+          "Unable to retrieve the tenant's active tenancies.",
+          "error"
+        );
+
+      } finally {
+
+        this.transferLoading = false;
+
+      }
+
+    },
+
+
+    handleTransferTenancySelection() {
+
+      this.transferForm.pms_property_id = "";
+      this.transferForm.pms_unit_id = "";
+      this.transferForm.monthly_rent = "";
+      this.transferForm.deposit = "";
+
+      this.transferUnits = [];
+
+    },
+
+
+    async handleTransferPropertyChange() {
+
+      this.transferForm.pms_unit_id = "";
+      this.transferForm.monthly_rent = "";
+      this.transferForm.deposit = "";
+
+      this.transferUnits = [];
+
+      if (!this.transferForm.pms_property_id) return;
+
+      try {
+
+        const response = await axios.get(
+          "/api/pmsvacantunits/" + this.transferForm.pms_property_id
+        );
+
+        this.transferUnits = response.data.units || [];
+
+      } catch (error) {
+
+        console.error("Unable to load destination units:", error);
+
+        Swal.fire(
+          "Error",
+          "Unable to load vacant units for the selected property.",
+          "error"
+        );
+
+      }
+
+    },
+
+
+    async getTransferUnitInfo() {
+
+      this.transferForm.monthly_rent = "";
+      this.transferForm.deposit = "";
+
+      if (!this.transferForm.pms_unit_id) return;
+
+      try {
+
+        const response = await axios.get(
+          "/api/pmsunit/" + this.transferForm.pms_unit_id
+        );
+
+        const unit = response.data.unit;
+
+        if (!unit || !this.unitHasPricing(unit)) {
+
+          Swal.fire(
+            "Pricing Required",
+            "The selected unit does not have valid rent and deposit configured.",
+            "warning"
+          );
+
+          this.transferForm.pms_unit_id = "";
+
+          return;
+
+        }
+
+        this.transferForm.monthly_rent = unit.monthly_rent;
+        this.transferForm.deposit = unit.deposit;
+
+      } catch (error) {
+
+        console.error("Unable to retrieve destination unit:", error);
+
+        Swal.fire(
+          "Error",
+          "Unable to retrieve the selected unit's details.",
+          "error"
+        );
+
+      }
+
+    },
+
+
+    async submitTransfer() {
+
+      if (this.submitting) return;
+
+      if (
+        !this.transferForm.tenant_id ||
+        !this.transferForm.tenancy_id ||
+        !this.transferForm.pms_property_id ||
+        !this.transferForm.pms_unit_id ||
+        !this.transferForm.start_date
+      ) {
+
+        Swal.fire(
+          "Missing Information",
+          "Select the active tenancy, destination property, vacant unit and transfer date.",
+          "warning"
+        );
+
+        return;
+
+      }
+
+      const selectedUnit = this.transferUnits.find(
+        unit => Number(unit.id) === Number(this.transferForm.pms_unit_id)
+      );
+
+      if (!selectedUnit || !this.unitHasPricing(selectedUnit)) {
+
+        Swal.fire(
+          "Pricing Required",
+          "The destination unit must have valid rent and deposit configured.",
+          "warning"
+        );
+
+        return;
+
+      }
+
+      if (
+        Number(this.transferForm.pms_unit_id) ===
+        Number(this.transferCurrentTenancy?.pms_unit_id)
+      ) {
+
+        Swal.fire(
+          "Invalid Destination",
+          "The destination unit cannot be the tenant's current unit.",
+          "warning"
+        );
+
+        return;
+
+      }
+
+      const confirmation = await Swal.fire({
+
+        title: "Confirm Tenancy Transfer?",
+        html: `
+          <p>This will close the selected active tenancy and create a new one.</p>
+          <p><strong>Previous tenancy and statements will be retained.</strong></p>
+        `,
+        icon: "warning",
+        showCancelButton: true,
+        confirmButtonColor: "#006400",
+        cancelButtonColor: "#6c757d",
+        confirmButtonText: "Yes, transfer tenancy"
+
+      });
+
+      if (!confirmation.isConfirmed) return;
+
+      this.submitting = true;
+
+      try {
+
+        await axios.post(
+          "/api/pmstenancies/" +
+          this.transferForm.tenancy_id +
+          "/transfer",
+          {
+            pms_property_id: this.transferForm.pms_property_id,
+            pms_unit_id: this.transferForm.pms_unit_id,
+            start_date: this.transferForm.start_date
+          }
+        );
+
+        toast.fire(
+          "Successful",
+          "Tenancy transferred successfully.",
+          "success"
+        );
+
+        const modal = bootstrap.Modal.getInstance(
+          document.getElementById("TransferTenancyModal")
+        );
+
+        modal?.hide();
+
+        this.transferActiveTenancies = [];
+        this.transferUnits = [];
+
+        await this.loadLists();
+
+      } catch (error) {
+
+        console.error("Tenancy transfer failed:", error);
+
+        const message =
+          error.response?.data?.errors?.pms_unit_id?.[0] ||
+          error.response?.data?.errors?.tenancy?.[0] ||
+          error.response?.data?.message ||
+          "Unable to transfer tenancy.";
+
+        Swal.fire(
+          "Transfer Failed",
+          message,
+          "error"
+        );
+
+      } finally {
+
+        this.submitting = false;
+
+      }
+
+    },
     // =====================================
     // PAGINATION AND SEARCH
     // =====================================

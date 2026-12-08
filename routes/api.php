@@ -443,6 +443,10 @@ Route::put(
     [PmsTenancyController::class, 'updateHarmonisationStatementLink']
 );
 
+Route::post(
+    '/pmstenancies/{tenancy}/transfer',
+    [PmsTenancyController::class, 'transfer']
+);
 
 Route::post(
   '/pmsinvoices/bulk-create',
