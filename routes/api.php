@@ -467,3 +467,8 @@ Route::get(
     '/pmsstatement/{id}/audit',
     [PmsStatementController::class, 'statementAudit']
 );
+
+Route::post(
+    '/pmsstatement/{id}/replace',
+    [PmsStatementController::class, 'replaceVoidedStatement']
+);

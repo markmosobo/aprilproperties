@@ -987,5 +987,119 @@ public function statementAudit(Request $request, $id)
         'statement' => $statement,
         'audits' => $audits,
     ]);
-}    
+}   
+
+
+
+public function replaceVoidedStatement(Request $request, $id)
+{
+
+    return DB::transaction(function () use ($id) {
+
+        // Lock the original statement
+        $original = PmsStatement::where('id', $id)
+            ->lockForUpdate()
+            ->firstOrFail();
+
+        // Only voided statements can be replaced
+        if (!$original->is_void) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Only voided statements can be replaced.'
+            ], 422);
+        }
+
+        // Prevent multiple replacements
+        if ($original->replacement_statement_id) {
+            return response()->json([
+                'status' => false,
+                'message' => 'This statement already has a replacement.'
+            ], 422);
+        }
+
+        // Check for an existing active invoice
+        $existingInvoice = PmsStatement::where(
+                'pms_tenancy_id',
+                $original->pms_tenancy_id
+            )
+            ->where('rent_month', $original->rent_month)
+            ->where('is_void', false)
+            ->where('id', '!=', $original->id)
+            ->lockForUpdate()
+            ->first();
+
+        // Generate a fresh invoice reference
+        $newReference = 'INV'
+            . now()->format('YmdHis')
+            . $original->pms_tenant_id;
+
+        // Copy original billing details
+        $replacement = $original->replicate();
+
+        $replacement->ref_no = $newReference;
+
+        // Reset payment and settlement details
+        $replacement->status = 0;
+        $replacement->paid = 0;
+        $replacement->balance = $original->total;
+
+        // Reset void information
+        $replacement->is_void = false;
+        $replacement->voided_at = null;
+        $replacement->voided_by = null;
+        $replacement->void_reason = null;
+
+        // Link replacement to original
+        $replacement->replaces_statement_id = $original->id;
+        $replacement->replacement_statement_id = null;
+
+        $replacement->save();
+
+        // Link original to replacement
+        $original->replacement_statement_id = $replacement->id;
+        $original->save();
+
+        // Audit the original statement
+        InvoiceAudit::create([
+            'invoice_id' => $original->id,
+            'user_id' => auth()->id(),
+            'action' => 'replacement_issued',
+            'description' => 'Replacement invoice issued: ' . $replacement->ref_no,
+            'old_values' => [
+                'replacement_statement_id' => null,
+            ],
+            'new_values' => [
+                'replacement_statement_id' => $replacement->id,
+                'replacement_ref_no' => $replacement->ref_no,
+            ],
+            'created_at' => now(),
+        ]);
+
+        // Audit the new statement
+        InvoiceAudit::create([
+            'invoice_id' => $replacement->id,
+            'user_id' => auth()->id(),
+            'action' => 'replacement_created',
+            'description' => 'Replacement for invoice ' . $original->ref_no,
+            'old_values' => null,
+            'new_values' => [
+                'replaces_statement_id' => $original->id,
+                'replaces_ref_no' => $original->ref_no,
+                'total' => $replacement->total,
+                'paid' => 0,
+                'balance' => $replacement->balance,
+            ],
+            'created_at' => now(),
+        ]);
+
+        return response()->json([
+            'status' => true,
+            'message' => 'Replacement invoice created successfully.',
+            'original' => $original->fresh(),
+            'replacement' => $replacement->fresh(),
+        ], 201);
+    });
+}
+
+
 }

@@ -229,8 +229,27 @@
 
                                     <span class="dropdown-item-text text-danger">
                                       <i class="ri-forbid-2-line mr-2"></i>
-                                      Voided Statement
+                                      Voided Invoice
                                     </span>
+<a
+  v-if="!statement.replacement_statement_id && replaceInvoicePermission"
+  @click.prevent="replaceVoidedStatement(statement)"
+  class="dropdown-item text-success"
+  href="#"
+>
+  <i class="ri-file-copy-line mr-2"></i>
+  Create Replacement
+</a>
+
+<a
+  v-if="statement.replacement_statement_id"
+  @click.prevent="navigateTo('/viewstatement/' + statement.replacement_statement_id)"
+  class="dropdown-item"
+  href="#"
+>
+  <i class="ri-external-link-line mr-2"></i>
+  View Replacement Invoice
+</a>                                   
 
                                     <a @click="print(statement)" class="dropdown-item" href="#">
                                       <i class="ri-printer-line mr-2"></i>Print Void Copy
@@ -628,9 +647,45 @@ export default {
       editInvoicePermission: '',
       deleteInvoicePermission: '',
       voidInvoicePermission: true,
+      replaceInvoicePermission: true,
     }
   },
   methods: {
+async replaceVoidedStatement(statement) {
+    const result = await Swal.fire({
+        title: 'Create Replacement Invoice?',
+        text: `A new invoice will be created to replace ${statement.ref_no}. The original voided invoice will remain in the system.`,
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonText: 'Create Replacement',
+        cancelButtonText: 'Cancel',
+        confirmButtonColor: 'darkgreen'
+    });
+
+    if (!result.isConfirmed) return;
+
+    try {
+        const response = await axios.post(
+            `/api/pmsstatement/${statement.id}/replace`
+        );
+
+        await Swal.fire({
+            icon: 'success',
+            title: 'Replacement Created',
+            text: response.data.message
+        });
+
+        this.loadLists();
+
+    } catch (error) {
+        Swal.fire({
+            icon: 'error',
+            title: 'Replacement Failed',
+            text: error.response?.data?.message
+                || 'Unable to create replacement invoice.'
+        });
+    }
+},    
 async voidStatement(statement) {
     const { value: reason } = await Swal.fire({
         title: 'Void Statement?',
