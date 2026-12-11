@@ -97,7 +97,7 @@
     
                     <div class="card-body pb-0">
                       <h5 class="card-title">
-                        Awaiting Invoicing
+                        Draft Invoices
                         <span v-if="statements.length">
                           | {{ statements.length }} awaiting invoicing
                         </span>
@@ -584,9 +584,9 @@
             </div>
         </section>
     </TheMaster>
-    </template>
+</template>
     
-    <script>
+<script>
      import TheMaster from "@/components/dashboard/TheMaster.vue";
      import axios from "axios";
     import Swal from 'sweetalert2';
@@ -757,7 +757,7 @@
           this.invoiceDate = this.selectedStatement.created_at;
           this.propertyName = this.selectedStatement.property.name;
           this.unitName = this.selectedStatement.unit.unit_number;
-          this.tenantName = this.selectedStatement.tenant.first_name +' '+ this.selectedStatement.tenant.first_name;
+          this.tenantName = this.selectedStatement.tenant.first_name +' '+ this.selectedStatement.tenant.last_name;
           this.phoneNumber = this.selectedStatement.tenant.phone_number;
           this.details = this.selectedStatement.details;
           this.emailCount = this.selectedStatement.email_count;
@@ -2127,36 +2127,36 @@
 
       }
     }
-    </script>
+</script>
     
     
-    <style>
-      .btn-brand {
-        background-color: #0b5e2b;
-        border-color: #0b5e2b;
-        color: #fff;
-      }
+<style>
+  .btn-brand {
+    background-color: #0b5e2b;
+    border-color: #0b5e2b;
+    color: #fff;
+  }
 
-      .btn-brand:hover {
-        background-color: #094d24;
-        border-color: #094d24;
-      }
+  .btn-brand:hover {
+    background-color: #094d24;
+    border-color: #094d24;
+  }
 
-      .btn-brand-outline {
-        border: 1px solid #0b5e2b;
-        color: #0b5e2b;
-        background: transparent;
-      }
+  .btn-brand-outline {
+    border: 1px solid #0b5e2b;
+    color: #0b5e2b;
+    background: transparent;
+  }
 
-      .btn-brand-outline:hover {
-        background-color: #0b5e2b;
-        color: #fff;
-      }
+  .btn-brand-outline:hover {
+    background-color: #0b5e2b;
+    color: #fff;
+  }
 
-      .badge-brand {
-        background-color: #e6f4ec;
-        color: #0b5e2b;
-      }
+  .badge-brand {
+    background-color: #e6f4ec;
+    color: #0b5e2b;
+  }
 
 
-    </style>
+</style>

@@ -8,6 +8,7 @@ use App\Models\PmsProperty;
 use App\Models\PmsTenant;
 use App\Models\PmsTenancy;
 use App\Models\PmsUnit;
+use App\Models\InvoiceAudit;
 
 class PmsStatement extends Model
 {
@@ -35,8 +36,26 @@ class PmsStatement extends Model
         'paid_at',
         'deposit',
         'prev_arrears',
-        'overpayment'
+        'overpayment',
+        'is_void',
+        'voided_at',
+        'voided_by',
+        'void_reason'
     ];
+
+    protected $casts = [
+        'is_void' => 'boolean',
+        'voided_at' => 'datetime',
+    ];
+
+    public function audits()
+    {
+        return $this->hasMany(
+            InvoiceAudit::class,
+            'invoice_id', // Foreign key on invoice_audits
+            'id'           // Local key on pms_statements
+        )->orderBy('created_at', 'desc');
+    }
 
     public function tenant()
     {

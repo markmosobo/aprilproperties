@@ -17,6 +17,9 @@ use App\Models\EmailReminder;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Artisan;
 use App\Models\PmsTenancy;
+use App\Models\InvoiceAudit;
+use Illuminate\Support\Facades\DB;
+
 class PmsStatementController extends Controller
 {
     public function store(Request $request)
@@ -895,5 +898,94 @@ class PmsStatementController extends Controller
         ]);
     }
 
+    public function voidStatement(Request $request, $id)
+    {
+        $validated = $request->validate([
+            'reason' => 'required|string|max:1000',
+        ]);
 
+        return DB::transaction(function () use ($validated, $id) {
+
+            $statement = PmsStatement::where('id', $id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            // Prevent voiding an already voided statement
+            if ($statement->is_void) {
+                return response()->json([
+                    'message' => 'This statement has already been voided.'
+                ], 422);
+            }
+
+            // Only Not Settled statements can be voided
+            if ((int) $statement->status !== 0) {
+                return response()->json([
+                    'message' => 'Only unsettled statements can be voided. Settled and vacant statements are protected.'
+                ], 422);
+            }
+
+            if ($statement->paid > 0) {
+                return response()->json([
+                    'message' => 'Statements with recorded payments cannot be voided. Please process a payment reversal first.'
+                ], 422);
+            }
+
+            $oldValues = [
+                'status' => $statement->status,
+                'total' => $statement->total,
+                'paid' => $statement->paid,
+                'balance' => $statement->balance,
+                'is_void' => $statement->is_void,
+            ];
+
+            $statement->update([
+                'is_void' => true,
+                'voided_at' => now(),
+                'voided_by' => auth()->id(),
+                'void_reason' => $validated['reason'],
+            ]);
+
+            $newValues = [
+                'status' => $statement->status,
+                'total' => $statement->total,
+                'paid' => $statement->paid,
+                'balance' => $statement->balance,
+                'is_void' => true,
+            ];
+
+            InvoiceAudit::create([
+                'invoice_id' => $statement->id,
+                'user_id' => auth()->id(),
+                'action' => 'voided',
+                'description' => $validated['reason'],
+                'old_values' => $oldValues,
+                'new_values' => $newValues,
+                'created_at' => now(),
+            ]);
+
+            return response()->json([
+                'message' => 'Statement voided successfully.',
+                'statement' => $statement->fresh(),
+            ]);
+        });
+    }
+
+public function statementAudit(Request $request, $id)
+{
+    $statement = PmsStatement::with([
+        'tenant',
+        'property',
+        'unit',
+    ])->findOrFail($id);
+
+    $audits = $statement->audits()
+        ->with('user:id,first_name,last_name,email')
+        ->orderBy('created_at', 'desc')
+        ->paginate(15);
+
+    return response()->json([
+        'statement' => $statement,
+        'audits' => $audits,
+    ]);
+}    
 }

@@ -196,7 +196,7 @@
                 class="nav-link"
                 @click="navigate"
               >          
-              <i class="bi bi-circle"></i><span>Awaiting Invoicing</span>
+              <i class="bi bi-circle"></i><span>Draft Invoices</span>
             </a>
             </router-link>
           </li>
@@ -208,7 +208,7 @@
                 class="nav-link"
                 @click="navigate"
               >          
-              <i class="bi bi-circle"></i><span>Invoices to Settle</span>
+              <i class="bi bi-circle"></i><span>Issued Invoices</span>
             </a>
             </router-link>
           </li> 

@@ -156,6 +156,7 @@ import SmsLandlord from '../views/sms/SmsLandlord.vue'
 
 import Payments from '../views/pms/Payments.vue'
 import ContactUs from '../views/pms/ContactUs.vue'
+import StatementAudit from '../views/pms/StatementAudit.vue'
 
 import TodayActivities from '../views/activities/TodayActivities.vue'
 import YesterdayActivities from '../views/activities/YesterdayActivities.vue'
@@ -1121,6 +1122,12 @@ const routes = [
         path:'/contactus',
         name: 'contactus',
         component: ContactUs,
+        beforeEnter : guardMyroute,
+    },
+    {
+        path: '/viewstatementaudit/:id',
+        name: 'StatementAudit',
+        component: StatementAudit,
         beforeEnter : guardMyroute,
     },
     {

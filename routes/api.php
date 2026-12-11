@@ -457,3 +457,13 @@ Route::post(
   '/pmsinvoices/bulk-create',
   [PmsStatementController::class, 'bulkCreateInvoices']
 );
+
+Route::put(
+    'pmsstatement/{id}/void',
+    [PmsStatementController::class, 'voidStatement']
+);
+
+Route::get(
+    '/pmsstatement/{id}/audit',
+    [PmsStatementController::class, 'statementAudit']
+);
