@@ -231,25 +231,25 @@
                                       <i class="ri-forbid-2-line mr-2"></i>
                                       Voided Invoice
                                     </span>
-<a
-  v-if="!statement.replacement_statement_id && replaceInvoicePermission"
-  @click.prevent="replaceVoidedStatement(statement)"
-  class="dropdown-item text-success"
-  href="#"
->
-  <i class="ri-file-copy-line mr-2"></i>
-  Create Replacement
-</a>
+                                    <a
+                                      v-if="!statement.replacement_statement_id && replaceInvoicePermission"
+                                      @click.prevent="replaceVoidedStatement(statement)"
+                                      class="dropdown-item text-success"
+                                      href="#"
+                                    >
+                                      <i class="ri-file-copy-line mr-2"></i>
+                                      Create Replacement
+                                    </a>
 
-<a
-  v-if="statement.replacement_statement_id"
-  @click.prevent="navigateTo('/viewstatement/' + statement.replacement_statement_id)"
-  class="dropdown-item"
-  href="#"
->
-  <i class="ri-external-link-line mr-2"></i>
-  View Replacement Invoice
-</a>                                   
+                                    <a
+                                      v-if="statement.replacement_statement_id"
+                                      @click.prevent="navigateTo('/viewstatement/' + statement.replacement_statement_id)"
+                                      class="dropdown-item"
+                                      href="#"
+                                    >
+                                      <i class="ri-external-link-line mr-2"></i>
+                                      View Replacement Invoice
+                                    </a>                                   
 
                                     <a @click="print(statement)" class="dropdown-item" href="#">
                                       <i class="ri-printer-line mr-2"></i>Print Void Copy

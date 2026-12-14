@@ -218,62 +218,136 @@
 
 
 
-                    <!-- Modal -->
-                    <div class="modal fade" id="invoiceTenantModal" tabindex="-1" aria-labelledby="invoiceTenantModalLabel" aria-hidden="true">
-                      <div class="modal-dialog">
-                        <div class="modal-content">
-                          <div class="modal-header">
-                            <h5 class="modal-title" id="invoiceTenantModalLabel">Invoice Tenant</h5>
-                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                          </div>
-                          <div class="modal-body">
-                            <p>#{{selectedStatement.ref_no}}</p>
-                            <p v-if="selectedStatement && selectedStatement.tenant">
-                              <strong>Tenant Name:</strong> {{ selectedStatement.tenant.first_name }} {{ selectedStatement.tenant.last_name }}
-                            </p>
-                            <p v-else>
-                              <strong>Tenant Name:</strong> N/A
-                            </p>
-                            <p v-if="selectedStatement">
-                              <strong>Rent Month:</strong> {{ selectedStatement.rent_month }}
-                            </p>
-                            <p v-else>
-                              <strong>Rent Month:</strong> N/A
-                            </p>
-                            <p v-if="selectedStatement">
-                              <strong>Amount Due:</strong> {{ formatNumber(selectedStatement.total) }}
-                            </p>
-                            <p v-else>
-                              <strong>Amount Due:</strong> N/A
-                            </p>
-                            <p>
-                              <strong>Water Bill:</strong>
-                              <input type="number" name="water_bill" v-model="form.water_bill" class="form-control">
-                              <div v-if="errors.water_bill" class="text-danger">{{ errors.water_bill }}</div>
-                            </p>
-                            <p v-if="selectedStatement.pms_property_id == 11">
-                              <strong>Electricity Bill:</strong>
-                              <input type="number" name="electricity_bill" v-model="form.electricity_bill" class="form-control">
-                              <div v-if="errors.electricity_bill" class="text-danger">{{ errors.electricity_bill }}</div>
-                            </p>
-                          </div>
-                          <div class="modal-footer">
-                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-                              <button type="button" style="background-color: darkgreen; border-color: darkgreen;" class="btn btn-primary" @click="confirmInvoiceTenant">
-                              <span v-if="invoicing">
-                                <i class="fa fa-spinner fa-spin"></i> Invoicing...
-                              </span>
-                     <!--          <span v-else-if="mailing">
-                                <i class="fa fa-spinner fa-spin"></i> Mailing...
-                              </span> -->
-                              <span v-else>
-                                Invoice
-                              </span>
-                            </button>
-                          </div>
-                        </div>
-                      </div>
+
+<!-- Invoice Tenant Modal -->
+<div class="modal fade" id="invoiceTenantModal" tabindex="-1"
+     aria-labelledby="invoiceTenantModalLabel" aria-hidden="true">
+
+    <div class="modal-dialog">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h5 class="modal-title" id="invoiceTenantModalLabel">
+                    Update Tenant Invoice
+                </h5>
+                <button type="button" class="btn-close"
+                        data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <div class="modal-body">
+
+                <div class="mb-3">
+                    <div class="text-muted small">Invoice reference</div>
+                    <strong>#{{ selectedStatement.ref_no }}</strong>
+                </div>
+
+                <div class="mb-3">
+                    <div class="text-muted small">Tenant</div>
+                    <strong v-if="selectedStatement && selectedStatement.tenant">
+                        {{ selectedStatement.tenant.first_name }}
+                        {{ selectedStatement.tenant.last_name }}
+                    </strong>
+                    <span v-else>N/A</span>
+                </div>
+
+                <div class="mb-3">
+                    <div class="text-muted small">Billing month</div>
+                    <strong>{{ selectedStatement.rent_month }}</strong>
+                </div>
+
+                <div class="mb-3">
+                    <div class="text-muted small">Current amount due</div>
+                    <strong>
+                        KSh {{ formatNumber(selectedStatement.total) }}
+                    </strong>
+                </div>
+
+                <hr>
+
+                <div class="mb-3">
+                    <label class="form-label">Water bill (KSh)</label>
+                    <input type="number" min="0" name="water_bill"
+                           v-model="form.water_bill" class="form-control">
+                    <div v-if="errors.water_bill" class="text-danger">
+                        {{ errors.water_bill }}
                     </div>
+                </div>
+
+                <div v-if="selectedStatement.pms_property_id == 11"
+                     class="mb-3">
+                    <label class="form-label">Electricity bill (KSh)</label>
+                    <input type="number" min="0" name="electricity_bill"
+                           v-model="form.electricity_bill" class="form-control">
+                    <div v-if="errors.electricity_bill" class="text-danger">
+                        {{ errors.electricity_bill }}
+                    </div>
+                </div>
+
+                <hr>
+
+                <!-- SMS notification -->
+                <div class="border rounded p-3">
+
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox"
+                               id="sendInvoiceSms"
+                               v-model="sendInvoiceSms">
+
+                        <label class="form-check-label fw-bold"
+                               for="sendInvoiceSms">
+                            <i class="ri-message-2-line me-1"></i>
+                            Notify tenant via SMS
+                        </label>
+                    </div>
+
+                    <small class="text-muted d-block mt-1">
+                        Send the updated invoice details to the tenant.
+                    </small>
+
+                    <div v-if="sendInvoiceSms" class="mt-3">
+
+                        <div class="small text-muted mb-2">
+                            Message preview
+                        </div>
+
+                        <div class="bg-light rounded p-3 small"
+                             style="white-space: pre-line;">
+                            {{ buildInvoiceSmsPreview() }}
+                        </div>
+
+                        <small class="text-muted d-block mt-2">
+                            The SMS will be sent after the invoice update succeeds.
+                        </small>
+
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary"
+                        data-bs-dismiss="modal">
+                    Close
+                </button>
+
+                <button type="button"
+                        style="background-color: darkgreen; border-color: darkgreen;"
+                        class="btn btn-primary"
+                        @click="confirmInvoiceTenant"
+                        :disabled="invoicing">
+
+                    <span v-if="invoicing">
+                        <i class="fa fa-spinner fa-spin"></i> Processing...
+                    </span>
+
+                    <span v-else>Update Invoice</span>
+                </button>
+            </div>
+
+        </div>
+    </div>
+</div>
+
 
                     <!-- Modal -->
                     <div class="modal fade" id="viewInvoiceModal" tabindex="-1" aria-labelledby="viewInvoiceModalLabel" aria-hidden="true">
@@ -614,6 +688,7 @@
     export default {
       data(){
         return {
+          sendInvoiceSms: false,  
           statements: [],
           tenants: [],
           properties: [],
@@ -676,6 +751,35 @@
           }
       },
       methods: {
+buildInvoiceSmsPreview() {
+    const statement = this.selectedStatement;
+
+    if (!statement || !statement.tenant) {
+        return '';
+    }
+
+    const waterBill = Number(this.form.water_bill || 0);
+    const electricityBill = Number(this.form.electricity_bill || 0);
+
+    const total = Number(statement.total || 0)
+        + waterBill
+        + electricityBill;
+
+    const message =
+        `Dear ${statement.tenant.first_name} ${statement.tenant.last_name}, ` +
+        `your ${statement.rent_month} invoice is ready.\n\n` +
+        `Amount due: KSh ${this.formatNumber(total)}.\n` +
+        `This includes a water bill of KSh ${this.formatNumber(waterBill)}.` +
+        (statement.pms_property_id == 11
+            ? ` Electricity: KSh ${this.formatNumber(electricityBill)}.`
+            : '') +
+        `\n\nPay via M-Pesa Paybill: ${this.paybillNo}\n` +
+        `Account: ${this.accountNo}\n` +
+        `Due date: ${this.dueDate}\n\n` +
+        `April Properties`;
+
+    return message;
+},        
         async fetchTenantTenancies(tenantId) {
 
             this.tenantTenancies = [];
@@ -1143,11 +1247,26 @@
         },
 
         invoiceTenant(statement) {
-          this.selectedStatement = statement;
-          this.form.water_bill = ''; // Reset the form field
-          this.errors.water_bill = ''; // Reset the error message
-          const modal = new bootstrap.Modal(document.getElementById('invoiceTenantModal'));
-          modal.show();
+            this.selectedStatement = statement;
+
+            this.form.water_bill = '';
+            this.sendInvoiceSms = false;
+
+            this.dueDate = this.calculateDueDate(statement.rent_month);
+
+            if (statement.pms_property_id == 5) {
+                this.accountNo = statement.unit.account_number;
+                this.paybillNo = statement.unit.paybill_number;
+            } else {
+                this.accountNo = statement.property.account_number;
+                this.paybillNo = statement.property.paybill_number;
+            }
+
+            const modal = new bootstrap.Modal(
+                document.getElementById('invoiceTenantModal')
+            );
+
+            modal.show();
         },
         confirmInvoiceTenant() {
           if (this.selectedStatement && this.selectedStatement.id) {
@@ -1165,7 +1284,7 @@
                 this.invoiceStatement = response.data.statement;
 
                 // Optionally send SMS with invoice
-                // this.sendSms(this.invoiceStatement);
+                this.sendSms(this.invoiceStatement);
 
                 // Share invoice via email
                 // this.sendMail(this.invoiceStatement);
@@ -2054,9 +2173,6 @@
                 this.initializing = false;
               });
           },
-
-
-
 
 
       calculateDueDate(rentMonth) {
