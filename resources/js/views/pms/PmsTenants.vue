@@ -320,14 +320,14 @@
                               Transfer Tenancy
                             </a>
 
-                            <!-- <a
+                            <a
                               class="dropdown-item"
                               href="#"
                               @click.prevent="navigateTo('/pmstenantinvoices/' + tenant.id)"
                             >
                               <i class="ri-file-list-3-line mr-2"></i>
                               View Invoices
-                            </a> -->
+                            </a>
 
                             <a
                               v-if="editTenantPermission"

@@ -14,6 +14,12 @@ return [
     |
     */
 
+    'uwazii' => [
+        'base_url' => env('UWAZII_BASE_URL', 'https://restapi.uwaziimobile.com/v1'),
+        'username' => env('UWAZII_USERNAME'),
+        'password' => env('UWAZII_PASSWORD'),
+    ],
+
     'mailgun' => [
         'domain' => env('MAILGUN_DOMAIN'),
         'secret' => env('MAILGUN_SECRET'),

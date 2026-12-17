@@ -330,6 +330,15 @@ Route::post('/posts/media/upload', [PropertyController::class, 'storePropertyPic
 Route::post('sendsms', [SearchController::class, 'sendSms'])->name('sendsms');
 Route::post('sendtenantsms', [SearchController::class, 'sendTenantSms'])->name('sendTenantsms');
 Route::post('sendlandlordsms', [SearchController::class, 'sendLandlordSms'])->name('sendLandlordsms');
+Route::post(
+    'invoice-sms/preview',
+    [SearchController::class, 'previewInvoiceSms']
+);
+
+Route::post(
+    'invoice-sms/send',
+    [SearchController::class, 'sendInvoiceSms']
+);
 
 //send mail
 Route::post('/send-landlordinvoice', [PmsInvoiceController::class, 'sendLandlordInvoice']);

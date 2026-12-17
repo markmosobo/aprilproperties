@@ -106,15 +106,6 @@
                       <div class="row mb-3 align-items-center">
                         <div class="col d-flex align-items-center gap-2">
 
-                          <!-- Export (utility) -->
-                          <button
-                            v-if="statements.length"
-                            class="btn btn-sm btn-light"
-                            @click="exportToExcel"
-                          >
-                            Export
-                          </button>
-
                           <!-- Primary action -->
                           <button
                             class="btn btn-sm btn-brand rounded-pill"
@@ -128,7 +119,7 @@
                             class="btn btn-sm btn-brand-outline rounded-pill"
                             @click="openBulkInvoiceModal"
                           >
-                            Auto Create (Property)
+                            Auto Create Invoices (Per Property)
                           </button>
 
                           <!-- Info badge -->
@@ -776,7 +767,7 @@ buildInvoiceSmsPreview() {
         `\n\nPay via M-Pesa Paybill: ${this.paybillNo}\n` +
         `Account: ${this.accountNo}\n` +
         `Due date: ${this.dueDate}\n\n` +
-        `April Properties`;
+        `April Properties Ltd.`;
 
     return message;
 },        
@@ -1389,30 +1380,6 @@ buildInvoiceSmsPreview() {
         capitalizeFirstLetter(str) {
           return str.charAt(0).toUpperCase() + str.slice(1);
         },
-        exportToExcel() {
-          const invoicesData = this.statements.map(statement => ({
-            "PROPERTY": statement.property ? statement.property.name : 'N/A',
-            "H/S NO": statement.unit ? statement.unit.unit_number : 'N/A',
-            "TENANT": statement.tenant ? statement.tenant.first_name + ' ' + statement.tenant.last_name : 'N/A',
-            "DUE": this.formatNumber(statement.total),
-            "RENT": statement.unit ? this.formatNumber(statement.unit.monthly_rent) : 'N/A',
-            "GARBAGE": statement.unit ? this.formatNumber(statement.unit.garbage_fee) : 'N/A',
-            "WATER": this.formatNumber(statement.water_bill ?? "N/A"),
-            "PAID": this.formatNumber(statement.paid),
-            "BALANCE": this.formatNumber(statement.balance),
-            "GENERATED ON": this.format_date(statement.created_at ?? "N/A"),
-          }));
-
-          const worksheet = XLSX.utils.json_to_sheet(invoicesData);
-          const workbook = XLSX.utils.book_new();
-          XLSX.utils.book_append_sheet(workbook, worksheet, "AWAITING INVOICING");
-
-          // Customize the filename with a timestamp
-          const timestamp = new Date().toISOString().slice(0, 19).replace(/-/g, "").replace(/:/g, "").replace(/T/g, "_");
-          const filename = `AWAITING_INVOICING_${timestamp}.xlsx`;
-          
-          XLSX.writeFile(workbook, filename);
-        },
         generatePDF() {
             let pdfName = 'Full Statement';
             var doc = new jsPDF('landscape');
@@ -1995,34 +1962,51 @@ buildInvoiceSmsPreview() {
             }
         },
 
-        async sendSms(statement) {
-              await this.loginUwazii();
-              await this.getAccessToken();
-              console.log("uhunye", statement);
-              const dueAmount = statement.total;
-              const dueWater = statement.water_bill;
-              const tenantId = statement.pms_tenant_id;
 
-              // Fetch tenant data and wait for it to complete
-              await this.getTenant(tenantId);
+  async sendSms(statement) {
+      try {
+          await this.getTenant(statement.pms_tenant_id);
 
-              // Ensure tenant details are available before creating the payload
-              const payload = {
-                  'token': this.accessToken,
-                  'tenantName': this.invoicedTenantName,
-                  'dueWater': dueWater,  // Use the dueWater from statement
-                  'dueAmount': dueAmount,  // Use the dueAmount from statement
-                  'number': this.formatPhoneNumber(this.invoicedTenantPhone.toString()) // Format the phone number
-              };
+          const message = this.buildInvoiceSmsPreview();
 
-              axios.post('/api/sendsms', payload)
-                  .then((response) => {
-                      console.log("sms status", payload);
-                  })
-                  .catch((error) => {
-                      console.error("Error sending sms:", error);
-                  });
-          },
+          const number = this.formatPhoneNumber(
+              String(this.invoicedTenantPhone)
+          );
+
+          const response = await axios.post(
+              '/api/sendtenantsms',
+              {
+                  message: message,
+                  number: number
+              }
+          );
+
+          if (response.data.status === 'success') {
+              toast.fire(
+                  'SMS Sent!',
+                  'Invoice notification sent successfully.',
+                  'success'
+              );
+          } else {
+              throw new Error(
+                  response.data.message || 'SMS delivery failed.'
+              );
+          }
+
+      } catch (error) {
+          console.error(
+              'Invoice SMS error:',
+              error.response?.data || error
+          );
+
+          toast.fire(
+              'SMS Error!',
+              'Invoice was saved, but SMS could not be sent.',
+              'warning'
+          );
+      }
+  },
+
 
         async getTenant(id) {
               try {

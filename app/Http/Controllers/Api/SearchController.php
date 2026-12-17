@@ -4,8 +4,11 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
-use App\Models\Property;
 use Illuminate\Support\Facades\DB;
+use App\Models\Property;
+use App\Services\InvoiceSmsMessageService;
+use App\Services\UwaziiSmsService;
+use Illuminate\Support\Facades\Log;
 
 class SearchController extends Controller
 {
@@ -81,42 +84,41 @@ class SearchController extends Controller
         print_r($result);
     }
 
-    public function sendTenantSms(Request $request)
-    {
-        $token = $request->token;
-        $message = $request->message;        
-        $number = $request->number;
-       
-        $data = json_encode(array (
-            array (
-                'number' => array($number),
-                'senderID' => 'Uwazii',
-                'text' => $message,
-                'type' => 'sms'
-            ),
-        ));
-        var_dump($data);
-        
-        $url = "https://restapi.uwaziimobile.com/v1/send";
-        $curl = curl_init($url); 
-        curl_setopt($curl, CURLOPT_RETURNTRANSFER, 1);
-        curl_setopt($curl, CURLOPT_POST, true);
-        curl_setopt($curl, CURLOPT_FOLLOWLOCATION, 1); 
-        curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, 1); 
-        curl_setopt($curl, CURLOPT_SSL_VERIFYHOST, 2); 
-        curl_setopt($curl, CURLOPT_POSTFIELDS, $data);
 
-        $headers = array();
-        $headers[] = "Content-Type: application/json";
-        $headers[] = "X-Access-Token: ".$token;  
-        curl_setopt($curl, CURLOPT_HTTPHEADER, $headers);
+    public function sendTenantSms(
+        Request $request,
+        UwaziiSmsService $uwaziiSms
+    ) {
+        $validated = $request->validate([
+            'message' => 'required|string',
+            'number' => 'required|string',
+        ]);
 
-        $response = curl_exec($curl);
-        curl_close($curl);
-       
-        $result = json_decode($response,true);
-        print_r($result);
+        try {
+            $result = $uwaziiSms->sendSms(
+                $validated['number'],
+                $validated['message']
+            );
+
+            return response()->json([
+                'status' => 'success',
+                'message' => 'SMS request processed.',
+                'data' => $result,
+            ]);
+
+        } catch (\Throwable $e) {
+
+            Log::error('Uwazii SMS failed', [
+                'error' => $e->getMessage(),
+            ]);
+
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Unable to send SMS.',
+            ], 500);
+        }
     }
+
 
     public function sendLandlordSms(Request $request)
     {
@@ -195,5 +197,71 @@ class SearchController extends Controller
 
         return response()->json($results);
     }
+
+
+    public function previewInvoiceSms(
+        Request $request,
+        InvoiceSmsMessageService $messageService
+    ) {
+        $data = $request->validate([
+            'tenant_name' => 'required|string',
+            'month' => 'required|string',
+            'amount_due' => 'required|numeric|min:0',
+            'water_bill' => 'nullable|numeric|min:0',
+            'paybill' => 'required|string',
+            'account_number' => 'required|string',
+            'due_date' => 'required|string',
+        ]);
+
+        return response()->json([
+            'status' => 'success',
+            'message' => $messageService->build($data),
+        ]);
+    }
+
+    public function sendInvoiceSms(
+        Request $request,
+        InvoiceSmsMessageService $messageService,
+        UwaziiSmsService $smsService
+    ) {
+        $data = $request->validate([
+            'tenant_name' => 'required|string',
+            'month' => 'required|string',
+            'amount_due' => 'required|numeric|min:0',
+            'water_bill' => 'nullable|numeric|min:0',
+            'paybill' => 'required|string',
+            'account_number' => 'required|string',
+            'due_date' => 'required|string',
+            'number' => 'required|string',
+        ]);
+
+        try {
+            $message = $messageService->build($data);
+
+            $result = $smsService->sendSms(
+                $data['number'],
+                $message
+            );
+
+            return response()->json([
+                'status' => 'success',
+                'message' => 'Invoice SMS sent successfully.',
+                'sms_message' => $message,
+                'gateway_response' => $result,
+            ]);
+
+        } catch (\Throwable $e) {
+            \Log::error('Invoice SMS failed', [
+                'error' => $e->getMessage(),
+                'number' => $data['number'],
+            ]);
+
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Unable to send invoice SMS.',
+            ], 500);
+        }
+    }
+
 
 }
