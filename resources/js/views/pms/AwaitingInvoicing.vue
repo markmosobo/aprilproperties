@@ -231,15 +231,15 @@
                       </tbody>
                     </table>
 
-<div
-    v-if="!initializing && statements.length && filteredStatements.length === 0"
-    class="text-center text-muted my-4"
->
-    <i class="bi bi-search fs-3"></i>
-    <p class="mb-0">
-        No invoices match "{{ statementSearch }}".
-    </p>
-</div>
+                      <div
+                          v-if="!initializing && statements.length && filteredStatements.length === 0"
+                          class="text-center text-muted my-4"
+                      >
+                          <i class="bi bi-search fs-3"></i>
+                          <p class="mb-0">
+                              No invoices match "{{ statementSearch }}".
+                          </p>
+                      </div>
                       <div v-if="statements.length" class="mt-2">
                         <strong>
                           Total: Due: {{ formatNumber(calculateTotal('total')) }},
@@ -305,6 +305,9 @@
                         {{ errors.water_bill }}
                     </div>
                 </div>
+                <small v-if="!isWaterBillValid" class="text-danger">
+                    Enter the water bill amount before updating the invoice.
+                </small>
 
                 <div v-if="selectedStatement.pms_property_id == 11"
                      class="mb-3">
@@ -318,42 +321,48 @@
 
                 <hr>
 
-                <!-- SMS notification -->
-                <div class="border rounded p-3">
+<!-- SMS notification -->
+<div class="border rounded p-3">
 
-                    <div class="form-check">
-                        <input class="form-check-input" type="checkbox"
-                               id="sendInvoiceSms"
-                               v-model="sendInvoiceSms">
+    <div class="form-check">
+        <input class="form-check-input"
+               type="checkbox"
+               id="sendInvoiceSms"
+               v-model="sendInvoiceSms">
 
-                        <label class="form-check-label fw-bold"
-                               for="sendInvoiceSms">
-                            <i class="ri-message-2-line me-1"></i>
-                            Notify tenant via SMS
-                        </label>
-                    </div>
+        <label class="form-check-label fw-bold"
+               for="sendInvoiceSms">
+            <i class="ri-message-2-line me-1"></i>
+            Send invoice notification to tenant
+        </label>
+    </div>
 
-                    <small class="text-muted d-block mt-1">
-                        Send the updated invoice details to the tenant.
-                    </small>
+    <small class="text-muted d-block mt-2">
+        Check this box to automatically send the tenant an SMS
+        containing their updated invoice details after the invoice
+        update succeeds.
+    </small>
 
-                    <div v-if="sendInvoiceSms" class="mt-3">
+    <div v-if="sendInvoiceSms" class="mt-3">
 
-                        <div class="small text-muted mb-2">
-                            Message preview
-                        </div>
+        <div class="alert alert-info py-2 mb-2">
+            <i class="bi bi-info-circle me-1"></i>
+            <strong>SMS notification enabled.</strong>
+            The tenant will receive this message after a successful update.
+        </div>
 
-                        <div class="bg-light rounded p-3 small"
-                             style="white-space: pre-line;">
-                            {{ buildInvoiceSmsPreview() }}
-                        </div>
+        <div class="small text-muted mb-2">
+            Message preview
+        </div>
 
-                        <small class="text-muted d-block mt-2">
-                            The SMS will be sent after the invoice update succeeds.
-                        </small>
+        <div class="bg-light rounded p-3 small"
+             style="white-space: pre-line;">
+            {{ buildInvoiceSmsPreview() }}
+        </div>
 
-                    </div>
-                </div>
+    </div>
+
+</div>
 
             </div>
 
@@ -367,7 +376,7 @@
                         style="background-color: darkgreen; border-color: darkgreen;"
                         class="btn btn-primary"
                         @click="confirmInvoiceTenant"
-                        :disabled="invoicing">
+                        :disabled="invoicing || !isWaterBillValid">
 
                     <span v-if="invoicing">
                         <i class="fa fa-spinner fa-spin"></i> Processing...
@@ -2352,6 +2361,13 @@ async loadLists() {
       },
       computed:
       {
+        isWaterBillValid() {
+            return this.form.water_bill !== null &&
+                  this.form.water_bill !== undefined &&
+                  String(this.form.water_bill).trim() !== '' &&
+                  Number.isFinite(Number(this.form.water_bill)) &&
+                  Number(this.form.water_bill) >= 0;
+        },      
         filteredStatements() {
                 const query = (this.statementSearch || '').toLowerCase().trim();
 
