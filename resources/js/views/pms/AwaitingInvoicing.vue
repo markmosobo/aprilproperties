@@ -156,6 +156,38 @@
                         </div>
                       </div>
 
+<!-- Invoice table search -->
+<div class="row mb-3 align-items-center">
+    <div class="col-md-5">
+        <div class="input-group">
+            <span class="input-group-text bg-light">
+                <i class="bi bi-search"></i>
+            </span>
+
+            <input
+                type="text"
+                class="form-control"
+                v-model="statementSearch"
+                placeholder="Search tenant, property, invoice details..."
+            >
+
+            <button
+                v-if="statementSearch"
+                type="button"
+                class="btn btn-outline-secondary"
+                @click="statementSearch = ''"
+            >
+                Clear
+            </button>
+        </div>
+    </div>
+
+    <div class="col-md-7 text-md-end mt-2 mt-md-0">
+        <small class="text-muted">
+            Showing {{ filteredStatements.length }} of {{ statements.length }} invoices
+        </small>
+    </div>
+</div>
 
                     <div v-if="initializing" class="text-center my-4">
                       <div class="spinner-border text-primary" role="status">
@@ -163,7 +195,10 @@
                       </div>
                     </div>
 
-                    <table v-show="!initializing && statements.length" id="AllStatementsTable" class="table table-borderless">
+                    <table
+                        v-show="!initializing && filteredStatements.length"
+                        class="table table-borderless"
+                    >
                       <thead>
                         <tr>
                           <th>Tenant</th>
@@ -178,8 +213,7 @@
                         </tr>
                       </thead>
                       <tbody>
-                        <tr v-for="statement in statements" :key="statement.id">
-                          <td>{{ statement.tenant ? statement.tenant.first_name + ' ' + statement.tenant.last_name : 'N/A' }}</td>
+                        <tr v-for="statement in filteredStatements" :key="statement.id">                          <td>{{ statement.tenant ? statement.tenant.first_name + ' ' + statement.tenant.last_name : 'N/A' }}</td>
                           <td>{{ statement.property ? statement.property.name : 'N/A' }}</td>
                           <td>{{ statement.details }}</td>
                           <td>{{ formatNumber(statement.total) }}</td>
@@ -197,7 +231,15 @@
                       </tbody>
                     </table>
 
-
+<div
+    v-if="!initializing && statements.length && filteredStatements.length === 0"
+    class="text-center text-muted my-4"
+>
+    <i class="bi bi-search fs-3"></i>
+    <p class="mb-0">
+        No invoices match "{{ statementSearch }}".
+    </p>
+</div>
                       <div v-if="statements.length" class="mt-2">
                         <strong>
                           Total: Due: {{ formatNumber(calculateTotal('total')) }},
@@ -652,13 +694,10 @@
 </template>
     
 <script>
-     import TheMaster from "@/components/dashboard/TheMaster.vue";
-     import axios from "axios";
+    import TheMaster from "@/components/dashboard/TheMaster.vue";
+    import axios from "axios";
     import Swal from 'sweetalert2';
-    import "jquery/dist/jquery.min.js";
-    import "datatables.net-dt/js/dataTables.dataTables";
-    import "datatables.net-dt/css/jquery.dataTables.min.css";
-    import $ from "jquery";
+
     import moment from 'moment';
     import jsPDF from 'jspdf';
     import * as XLSX from 'xlsx';
@@ -679,6 +718,7 @@
     export default {
       data(){
         return {
+          statementSearch: '',
           sendInvoiceSms: false,  
           statements: [],
           tenants: [],
@@ -694,10 +734,11 @@
           logoBase64: '',
 
           form: {
-            water_bill : '',
-            rentMonth: '',
-            pms_tenant_id: '',
-            pms_tenancy_id: ''
+              water_bill: '',
+              electricity_bill: '',
+              rentMonth: '',
+              pms_tenant_id: '',
+              pms_tenancy_id: ''
           },
           errors: {
             water_bill: '',
@@ -742,35 +783,52 @@
           }
       },
       methods: {
-buildInvoiceSmsPreview() {
-    const statement = this.selectedStatement;
-
+buildInvoiceSmsPreview(
+    statement = this.selectedStatement,
+    form = this.form
+) {
     if (!statement || !statement.tenant) {
         return '';
     }
 
-    const waterBill = Number(this.form.water_bill || 0);
-    const electricityBill = Number(this.form.electricity_bill || 0);
+    const waterBill = Number(form.water_bill || 0);
 
-    const total = Number(statement.total || 0)
-        + waterBill
-        + electricityBill;
+    // Electricity applies only to property ID 11.
+    const electricityBill = statement.pms_property_id == 11
+        ? Number(form.electricity_bill || 0)
+        : 0;
 
-    const message =
-        `Dear ${statement.tenant.first_name} ${statement.tenant.last_name}, ` +
+    const total =
+        Number(statement.total || 0) +
+        waterBill +
+        electricityBill;
+
+    const tenantName = [
+        statement.tenant.first_name,
+        statement.tenant.last_name
+    ].filter(Boolean).join(' ');
+
+    let message =
+        `Dear ${tenantName}, ` +
         `your ${statement.rent_month} invoice is ready.\n\n` +
+
         `Amount due: KSh ${this.formatNumber(total)}.\n` +
-        `This includes a water bill of KSh ${this.formatNumber(waterBill)}.` +
-        (statement.pms_property_id == 11
-            ? ` Electricity: KSh ${this.formatNumber(electricityBill)}.`
-            : '') +
+
+        `This includes a water bill of KSh ${this.formatNumber(waterBill)}.`;
+
+    if (statement.pms_property_id == 11) {
+        message +=
+            ` Electricity: KSh ${this.formatNumber(electricityBill)}.`;
+    }
+
+    message +=
         `\n\nPay via M-Pesa Paybill: ${this.paybillNo}\n` +
         `Account: ${this.accountNo}\n` +
         `Due date: ${this.dueDate}\n\n` +
         `April Properties Ltd.`;
 
     return message;
-},        
+},      
         async fetchTenantTenancies(tenantId) {
 
             this.tenantTenancies = [];
@@ -1237,100 +1295,166 @@ buildInvoiceSmsPreview() {
           }
         },
 
-        invoiceTenant(statement) {
-            this.selectedStatement = statement;
+invoiceTenant(statement) {
 
-            this.form.water_bill = '';
-            this.sendInvoiceSms = false;
+    this.selectedStatement = statement;
 
-            this.dueDate = this.calculateDueDate(statement.rent_month);
+    // Reset additional charges.
+    this.form.water_bill = '';
+    this.form.electricity_bill = '';
 
-            if (statement.pms_property_id == 5) {
-                this.accountNo = statement.unit.account_number;
-                this.paybillNo = statement.unit.paybill_number;
-            } else {
-                this.accountNo = statement.property.account_number;
-                this.paybillNo = statement.property.paybill_number;
-            }
+    // Reset SMS checkbox.
+    this.sendInvoiceSms = false;
 
-            const modal = new bootstrap.Modal(
-                document.getElementById('invoiceTenantModal')
+    // Calculate invoice due date.
+    this.dueDate = this.calculateDueDate(statement.rent_month);
+
+    // Get payment details.
+    if (statement.pms_property_id == 5) {
+
+        this.accountNo = statement.unit.account_number;
+        this.paybillNo = statement.unit.paybill_number;
+
+    } else {
+
+        this.accountNo = statement.property.account_number;
+        this.paybillNo = statement.property.paybill_number;
+    }
+
+    const modal = new bootstrap.Modal(
+        document.getElementById('invoiceTenantModal')
+    );
+
+    modal.show();
+},
+async confirmInvoiceTenant() {
+
+    if (!this.selectedStatement || !this.selectedStatement.id) {
+
+        console.log('No statement selected for invoicing.');
+
+        return;
+    }
+
+    this.invoicing = true;
+    this.successMessage = '';
+
+    // Capture selected statement.
+    const statement = {
+        ...this.selectedStatement
+    };
+
+    // Capture form values.
+    const invoiceForm = {
+        ...this.form
+    };
+
+    // Ensure electricity is zero for other properties.
+    if (statement.pms_property_id != 11) {
+        invoiceForm.electricity_bill = 0;
+    }
+
+    // Generate the SMS once, using the same data shown in preview.
+    const smsMessage = this.sendInvoiceSms
+        ? this.buildInvoiceSmsPreview(statement, invoiceForm)
+        : null;
+
+    try {
+
+        console.log(
+            'Invoicing tenant with statement ID:',
+            statement.id
+        );
+
+        console.log('Invoice form:', invoiceForm);
+
+        // STEP 1: Update invoice.
+        const response = await axios.put(
+            `/api/pmsinvoicestatement/${statement.id}`,
+            invoiceForm
+        );
+
+        // Save returned invoice statement.
+        this.invoiceStatement = response.data.statement;
+
+        console.log(
+            'Invoiced statement:',
+            this.invoiceStatement
+        );
+
+        // STEP 2: Send SMS only if checkbox is selected.
+        if (this.sendInvoiceSms && smsMessage) {
+
+            await this.sendSms(
+                statement,
+                smsMessage
             );
+        }
 
-            modal.show();
-        },
-        confirmInvoiceTenant() {
-          if (this.selectedStatement && this.selectedStatement.id) {
-            // Show loading spinner
-            this.invoicing = true;
-            this.successMessage = '';
+        // STEP 3: Display invoice success.
+        this.successMessage = 'Tenant invoiced!';
 
-            // Logging the invoicing process
-            console.log("Invoicing tenant with statement ID:", this.selectedStatement.id);
+        toast.fire(
+            'Success!',
+            'Tenant invoiced!',
+            'success'
+        );
 
-            // Axios PUT request to invoice the tenant
-            axios.put(`/api/pmsinvoicestatement/${this.selectedStatement.id}`, this.form)
-              .then(response => {
-                // Store the invoiced statement in the component's data
-                this.invoiceStatement = response.data.statement;
+        // STEP 4: Register activity.
+        const payload = {
+            description: `${this.current_user} added water bill to invoice ID ${statement.id}`,
+            user_id: this.current_user_id,
+        };
 
-                // Optionally send SMS with invoice
-                this.sendSms(this.invoiceStatement);
-
-                // Share invoice via email
-                // this.sendMail(this.invoiceStatement);
-
-                console.log("Invoiced statement:", this.invoiceStatement);
-
-                // Display success message and toast notification
-                this.successMessage = 'Tenant invoiced!';
-                toast.fire(
-                  'Success!',
-                  'Tenant invoiced!',
-                  'success'
+        axios.post('/api/activity', payload)
+            .then(response => {
+                console.log('Activity registered:', response);
+            })
+            .catch(error => {
+                console.error(
+                    'Activity registration failed:',
+                    error
                 );
+            });
 
-                // Register activity after property deletion
-                  const payload = {
-                    description: `${this.current_user} added water bill to invoice ID ${this.selectedStatement.id}`,
-                    user_id: this.current_user_id,
-                  };
+        // STEP 5: Close modal.
+        const modal = bootstrap.Modal.getInstance(
+            document.getElementById('invoiceTenantModal')
+        );
 
-                  axios.post('api/activity', payload).then((response) => {
-                    console.log(response)
-                  })
+        if (modal) {
+            modal.hide();
+        }
 
-              })
-              .catch(error => {
-                console.error(error);
+        // STEP 6: Reset form.
+        this.form.water_bill = '';
+        this.form.electricity_bill = '';
+        this.form.cash = '';
 
-                // Display error toast notification
-                toast.fire(
-                  'Error!',
-                  'An error occurred while invoicing the tenant.',
-                  'error'
-                );
-              })
-              .finally(() => {
-                // Hide loading spinner
-                this.invoicing = false;
+        this.sendInvoiceSms = false;
 
-                // // Close the modal after invoicing
-                const modal = bootstrap.Modal.getInstance(document.getElementById('invoiceTenantModal'));
-                modal.hide();
+        // STEP 7: Refresh invoice lists.
+        await this.loadLists();
 
-                // Reset form fields
-                this.form.water_bill = '';
-                this.form.cash = '';
+    } catch (error) {
 
-                // Reload the lists (loadLists ensures updated data is fetched)
-                this.loadLists();
-              });
-          } else {
-            // Handle case where selectedStatement is not set
-            console.log("No statement selected for invoicing.");
-          }
-        },
+        console.error(
+            'Invoice update error:',
+            error.response?.data || error
+        );
+
+        toast.fire(
+            'Error!',
+            error.response?.data?.message ||
+                'An error occurred while invoicing the tenant.',
+            'error'
+        );
+
+    } finally {
+
+        this.invoicing = false;
+    }
+},
                 
         settleTenant(id, tenantId){
             // this.$router.push('/settlestatement/'+id)
@@ -1963,49 +2087,68 @@ buildInvoiceSmsPreview() {
         },
 
 
-  async sendSms(statement) {
-      try {
-          await this.getTenant(statement.pms_tenant_id);
+async sendSms(statement, message) {
 
-          const message = this.buildInvoiceSmsPreview();
+    try {
 
-          const number = this.formatPhoneNumber(
-              String(this.invoicedTenantPhone)
-          );
+        // Retrieve tenant details for the recipient's phone number.
+        const tenantResponse = await axios.get(
+            '/api/pmstenant/' + statement.pms_tenant_id
+        );
 
-          const response = await axios.post(
-              '/api/sendtenantsms',
-              {
-                  message: message,
-                  number: number
-              }
-          );
+        const tenant = tenantResponse.data.tenant;
 
-          if (response.data.status === 'success') {
-              toast.fire(
-                  'SMS Sent!',
-                  'Invoice notification sent successfully.',
-                  'success'
-              );
-          } else {
-              throw new Error(
-                  response.data.message || 'SMS delivery failed.'
-              );
-          }
+        if (!tenant || !tenant.phone_number) {
 
-      } catch (error) {
-          console.error(
-              'Invoice SMS error:',
-              error.response?.data || error
-          );
+            throw new Error(
+                'Tenant phone number is missing.'
+            );
+        }
 
-          toast.fire(
-              'SMS Error!',
-              'Invoice was saved, but SMS could not be sent.',
-              'warning'
-          );
-      }
-  },
+        // Format phone number.
+        const number = this.formatPhoneNumber(
+            String(tenant.phone_number)
+        );
+
+        // Send the exact previewed message.
+        const response = await axios.post(
+            '/api/sendtenantsms',
+            {
+                message: message,
+                number: number
+            }
+        );
+
+        if (response.data.status === 'success') {
+
+            toast.fire(
+                'SMS Sent!',
+                'Invoice notification sent successfully.',
+                'success'
+            );
+
+        } else {
+
+            throw new Error(
+                response.data.message ||
+                'SMS delivery failed.'
+            );
+        }
+
+    } catch (error) {
+
+        console.error(
+            'Invoice SMS error:',
+            error.response?.data || error
+        );
+
+        toast.fire(
+            'SMS Error!',
+            'Invoice was saved, but SMS could not be sent.',
+            'warning'
+        );
+    }
+},
 
 
         async getTenant(id) {
@@ -2132,31 +2275,45 @@ buildInvoiceSmsPreview() {
                 console.error('Error fetching permissions:', error);
               });
         },
-        loadLists() {
-            this.initializing = true;
+async loadLists() {
+    this.initializing = true;
 
-            axios.get('api/lists/invoices/awaiting')
-              .then((response) => {
-                this.statements = response.data.awaitinginvoicing;
-                this.tenants = response.data.pmstenants;
-                this.properties = response.data.pmsproperties;
-                this.filteredTenants = this.tenants;
-                this.expenses = response.data.pmsexpenses;
+    try {
 
-                this.totalAmountPaid = this.calculateTotalAmountPaid();
+        const response = await axios.get(
+            'api/lists/invoices/awaiting'
+        );
 
-                // Initialize DataTable after a short delay
-                setTimeout(() => {
-                  $("#AllStatementsTable").DataTable();
-                }, 10);
-              })
-              .catch((error) => {
-                console.error('Error fetching awaiting invoices:', error);
-              })
-              .finally(() => {
-                this.initializing = false;
-              });
-          },
+        this.statements = response.data.awaitinginvoicing || [];
+        this.tenants = response.data.pmstenants || [];
+        this.properties = response.data.pmsproperties || [];
+        this.filteredTenants = this.tenants;
+        this.expenses = response.data.pmsexpenses || [];
+
+        this.totalAmountPaid = this.calculateTotalAmountPaid();
+
+        // Wait for Vue to finish updating the DOM.
+        await this.$nextTick();
+
+    } catch (error) {
+
+        console.error(
+            'Error fetching awaiting invoices:',
+            error
+        );
+
+        toast.fire(
+            'Error!',
+            'Unable to refresh awaiting invoices.',
+            'error'
+        );
+
+    } finally {
+
+        this.initializing = false;
+
+    }
+},
 
 
       calculateDueDate(rentMonth) {
@@ -2195,6 +2352,38 @@ buildInvoiceSmsPreview() {
       },
       computed:
       {
+        filteredStatements() {
+                const query = (this.statementSearch || '').toLowerCase().trim();
+
+                if (!query) {
+                    return this.statements;
+                }
+
+                return this.statements.filter(statement => {
+                    const tenant = statement.tenant || {};
+                    const property = statement.property || {};
+
+                    const searchable = [
+                        tenant.first_name,
+                        tenant.middle_name,
+                        tenant.last_name,
+                        property.name,
+                        statement.details,
+                        statement.ref_no,
+                        statement.rent_month,
+                        statement.total,
+                        statement.paid,
+                        statement.balance,
+                        statement.status == 1
+                            ? 'settled'
+                            : statement.water_bill
+                                ? 'not settled'
+                                : 'not invoiced'
+                    ].join(' ').toLowerCase();
+
+                    return searchable.includes(query);
+                });
+            },        
         // Computed property to calculate total due
         totalDue() {
           return this.calculateTotal('total');
