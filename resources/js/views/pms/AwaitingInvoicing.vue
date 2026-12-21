@@ -1260,21 +1260,26 @@ buildInvoiceSmsPreview(
           })
         },
         generateMonthsArray() {
-          const date = new Date();
-          const currentYear = date.getFullYear();
-          // const currentYear = date.getFullYear() + 1;
-          const monthsArray = [];
+            const date = new Date();
+            let currentYear = date.getFullYear();
 
-          const monthNames = [
-            "January", "February", "March", "April", "May", "June",
-            "July", "August", "September", "October", "November", "December"
-          ];
+            // From December 20 onwards, prepare the next year's months.
+            if (date.getMonth() === 11 && date.getDate() >= 20) {
+                currentYear += 1;
+            }
 
-          for (let i = 0; i < 12; i++) {
-            monthsArray.push(`${monthNames[i]} ${currentYear}`); //revert back to current year on new year
-          }
+            const monthsArray = [];
 
-          return monthsArray;
+            const monthNames = [
+                "January", "February", "March", "April", "May", "June",
+                "July", "August", "September", "October", "November", "December"
+            ];
+
+            for (let i = 0; i < 12; i++) {
+                monthsArray.push(`${monthNames[i]} ${currentYear}`);
+            }
+
+            return monthsArray;
         },
          openModal() {
           // $('#addInvoiceModal').modal('show'); // Show the modal using jQuery

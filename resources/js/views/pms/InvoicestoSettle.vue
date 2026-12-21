@@ -187,10 +187,10 @@
                                   <!-- Normal statement actions -->
                                   <template v-if="!statement.is_void">
 
-                                    <a v-if="statement.status == 0 && statement.water_bill !== null && settleInvoicePermission && statement.paid == 0"
+                                    <a v-if="statement.status == 0 && statement.water_bill !== null && settleInvoicePermission && statement.balance > 0"
                                       @click="settleTenant(statement)"
                                       class="dropdown-item" href="#">
-                                      <i class="ri-check-fill mr-2"></i>Settle Invoice
+                                        <i class="ri-check-fill mr-2"></i>Settle Invoice
                                     </a>
 
                                     <a v-if="statement.status == 0 && statement.paid == 0 && voidInvoicePermission"

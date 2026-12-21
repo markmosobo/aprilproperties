@@ -7,7 +7,7 @@
           <img src="@/assets/img/apex-logo.png" alt="">
         </a>
         <i class="bi bi-list toggle-sidebar-btn" @click="handleSidebar"></i>
-        <span class="d-none d-lg-block" style="color: darkgreen;">APRIL PROPERTIES</span>
+        <span class="d-none d-lg-block" style="color: darkgreen;">APRIL PROPERTIES LTD.</span>
 
       </div><!-- End Logo -->
   

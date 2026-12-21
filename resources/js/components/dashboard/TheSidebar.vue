@@ -47,7 +47,49 @@
       <!-- End Dashboard Nav -->
 
       <li v-show="user.role_id == 1 || user.role_id == 2" class="nav-heading">Property Management</li>
-
+      <li v-show="user.role_id == 1" class="nav-item">
+        <a class="nav-link collapsed" data-bs-target="#users-nav" data-bs-toggle="collapse" href="#">
+          <i class="bi bi-people"></i><span>Manage Users</span><i class="bi bi-chevron-down ms-auto"></i>
+        </a>
+        <ul id="users-nav" class="nav-content collapse " data-bs-parent="#sidebar-nav">
+          <li>
+            <router-link to="/all-users" custom v-slot="{ href, navigate, isActive }">
+                <a
+                  :href="href"
+                  :class="{ active: isActive }"
+                  class="nav-link"
+                  @click="navigate"
+                >
+              <i class="bi bi-circle"></i><span>All Users</span>
+              </a>
+            </router-link>
+          </li>  
+          <li>
+            <router-link to="/roles" custom v-slot="{ href, navigate, isActive }">
+                <a
+                  :href="href"
+                  :class="{ active: isActive }"
+                  class="nav-link"
+                  @click="navigate"
+                >
+              <i class="bi bi-circle"></i><span>Roles</span>
+              </a>
+            </router-link>
+          </li>
+          <li>
+            <router-link to="/permissions" custom v-slot="{ href, navigate, isActive }">
+                <a
+                  :href="href"
+                  :class="{ active: isActive }"
+                  class="nav-link"
+                  @click="navigate"
+                >
+              <i class="bi bi-circle"></i><span>Permissions</span>
+              </a>
+            </router-link>
+          </li>                          
+        </ul>
+      </li>
       <li v-show="user.role_id == 1 || user.role_id == 2" class="nav-item">
         <a class="nav-link collapsed" data-bs-target="#land-nav" data-bs-toggle="collapse" href="#">
           <i class="bi bi-people"></i><span>Manage Landlords</span><i class="bi bi-chevron-down ms-auto"></i>

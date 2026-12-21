@@ -171,41 +171,84 @@ class PmsStatementController extends Controller
         }
     } 
 
-    public function invoice(Request $request, $id)
-    {
-        $pmsstatement = PmsStatement::findOrFail($id);
+public function invoice(Request $request, $id)
+{
+    $validated = $request->validate([
+        'water_bill' => 'nullable|numeric|min:0',
+        'electricity_bill' => 'nullable|numeric|min:0',
+    ]);
 
-        if ($pmsstatement) {
+    return DB::transaction(function () use ($validated, $id) {
 
-            //create invoice
-            Invoice::create([
-                'statement_id' => $pmsstatement->id,
+        $pmsstatement = PmsStatement::where('id', $id)
+            ->lockForUpdate()
+            ->firstOrFail();
+
+        // Prevent invoicing a voided statement.
+        if ($pmsstatement->is_void) {
+            return response()->json([
+                'status' => false,
+                'message' => 'A voided statement cannot be invoiced.',
+            ], 422);
+        }
+
+        // Read the additional charges.
+        $waterBill = (float) ($validated['water_bill'] ?? 0);
+
+        // Electricity is applicable only to property ID 11.
+        $electricityBill = (int) $pmsstatement->pms_property_id === 11
+            ? (float) ($validated['electricity_bill'] ?? 0)
+            : 0;
+
+        // Remove previously added utility charges to avoid double-counting.
+        $baseTotal = (float) $pmsstatement->total
+            - (float) ($pmsstatement->water_bill ?? 0)
+            - (float) ($pmsstatement->electricity_bill ?? 0);
+
+        // Recalculate the invoice total.
+        $newTotal = $baseTotal + $waterBill + $electricityBill;
+
+        // Recalculate the outstanding balance using our agreed accounting structure.
+        $paid = (float) $pmsstatement->paid;
+        $arrears = (float) ($pmsstatement->prev_arrears ?? 0);
+        $overpayment = (float) ($pmsstatement->overpayment ?? 0);
+
+        $newBalance = $newTotal + $arrears - $overpayment - $paid;
+
+        $newStatus = $newBalance <= 0 ? 1 : 0;
+
+        // Update the statement.
+        $pmsstatement->update([
+            'water_bill' => $waterBill,
+            'electricity_bill' => $electricityBill,
+            'total' => $newTotal,
+            'balance' => $newBalance,
+            'status' => $newStatus,
+        ]);
+
+        // Create or update the corresponding invoice.
+        Invoice::updateOrCreate(
+            ['statement_id' => $pmsstatement->id],
+            [
                 'ref_no' => $pmsstatement->ref_no,
                 'pms_property_id' => $pmsstatement->pms_property_id,
                 'pms_tenant_id' => $pmsstatement->pms_tenant_id,
                 'pms_unit_id' => $pmsstatement->pms_unit_id,
-                'details' => "Rent+Deposit - ".$pmsstatement->details,
-                'total' => $pmsstatement->total,
-                'status' => 0, //status 0 for not settled 1 for settled
-                'water_bill' => $request->water_bill,                  
-                'electricity_bill' => $request->electricity_bill                  
-            ]);
+                'details' => "Rent+Deposit - " . $pmsstatement->details,
+                'total' => $newTotal,
+                'status' => $newStatus,
+                'water_bill' => $waterBill,
+                'electricity_bill' => $electricityBill,
+            ]
+        );
 
-            $pmsstatement->update([
-                'water_bill' => $request->water_bill,
-                'electricity_bill' => $request->electricity_bill,
-                'total' => $request->water_bill + $pmsstatement->total,
-                'status' => 0,
-            ]);
-                
-
-            return response()->json([
-                'status' => true,
-                'message' => "Statement Invoiced successfully!",
-                'statement' => $pmsstatement
-            ], 200);
-        }
-    } 
+        return response()->json([
+            'status' => true,
+            'message' => 'Statement invoiced successfully.',
+            'statement' => $pmsstatement->fresh(),
+        ], 200);
+    });
+}
 
 
     public function single(Request $request, $id)
