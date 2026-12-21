@@ -227,6 +227,31 @@
         </ul>
       </li>
 
+      <!-- Property Reports -->
+      <li v-show="user.role_id == 1 || user.role_id == 2"
+          class="nav-heading">
+        Property Reports
+      </li>
+
+      <li v-show="user.role_id == 1 || user.role_id == 2"
+          class="nav-item">
+
+        <router-link to="/monthlyrentstatement"
+                    custom
+                    v-slot="{ href, navigate, isActive }">
+          <a
+            :href="href"
+            :class="{ active: isActive }"
+            class="nav-link"
+            @click="navigate"
+          >
+            <i class="bi bi-file-earmark-spreadsheet"></i>
+            <span>Monthly Rent Statement</span>
+          </a>
+        </router-link>
+
+      </li>
+
       <!-- <li v-show="user.role_id == 1 || user.role_id == 2" class="nav-heading">Website Management</li>
       <li v-show="user.role_id == 3" class="nav-heading">Profile Management</li>
 

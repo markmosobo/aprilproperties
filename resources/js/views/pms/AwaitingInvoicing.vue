@@ -321,48 +321,48 @@
 
                 <hr>
 
-<!-- SMS notification -->
-<div class="border rounded p-3">
+                <!-- SMS notification -->
+                <div class="border rounded p-3">
 
-    <div class="form-check">
-        <input class="form-check-input"
-               type="checkbox"
-               id="sendInvoiceSms"
-               v-model="sendInvoiceSms">
+                    <div class="form-check">
+                        <input class="form-check-input"
+                              type="checkbox"
+                              id="sendInvoiceSms"
+                              v-model="sendInvoiceSms">
 
-        <label class="form-check-label fw-bold"
-               for="sendInvoiceSms">
-            <i class="ri-message-2-line me-1"></i>
-            Send invoice notification to tenant
-        </label>
-    </div>
+                        <label class="form-check-label fw-bold"
+                              for="sendInvoiceSms">
+                            <i class="ri-message-2-line me-1"></i>
+                            Send invoice notification to tenant
+                        </label>
+                    </div>
 
-    <small class="text-muted d-block mt-2">
-        Check this box to automatically send the tenant an SMS
-        containing their updated invoice details after the invoice
-        update succeeds.
-    </small>
+                    <small class="text-muted d-block mt-2">
+                        Check this box to automatically send the tenant an SMS
+                        containing their updated invoice details after the invoice
+                        update succeeds.
+                    </small>
 
-    <div v-if="sendInvoiceSms" class="mt-3">
+                    <div v-if="sendInvoiceSms" class="mt-3">
 
-        <div class="alert alert-info py-2 mb-2">
-            <i class="bi bi-info-circle me-1"></i>
-            <strong>SMS notification enabled.</strong>
-            The tenant will receive this message after a successful update.
-        </div>
+                        <div class="alert alert-info py-2 mb-2">
+                            <i class="bi bi-info-circle me-1"></i>
+                            <strong>SMS notification enabled.</strong>
+                            The tenant will receive this message after a successful update.
+                        </div>
 
-        <div class="small text-muted mb-2">
-            Message preview
-        </div>
+                        <div class="small text-muted mb-2">
+                            Message preview
+                        </div>
 
-        <div class="bg-light rounded p-3 small"
-             style="white-space: pre-line;">
-            {{ buildInvoiceSmsPreview() }}
-        </div>
+                        <div class="bg-light rounded p-3 small"
+                            style="white-space: pre-line;">
+                            {{ buildInvoiceSmsPreview() }}
+                        </div>
 
-    </div>
+                    </div>
 
-</div>
+                </div>
 
             </div>
 
@@ -878,39 +878,39 @@ buildInvoiceSmsPreview(
             document.getElementById('bulkInvoiceModal')
           ).show();
         },
-          async bulkCreateInvoices() {
-            if (!this.bulkForm.pms_property_id || !this.bulkForm.rentMonth) {
-              toast.fire('Error', 'Property and rent month required', 'error');
-              return;
-            }
+        async bulkCreateInvoices() {
+          if (!this.bulkForm.pms_property_id || !this.bulkForm.rentMonth) {
+            toast.fire('Error', 'Property and rent month required', 'error');
+            return;
+          }
 
-            try {
-              const res = await axios.post(
-                '/api/pmsinvoices/bulk-create',
-                this.bulkForm
-              );
+          try {
+            const res = await axios.post(
+              '/api/pmsinvoices/bulk-create',
+              this.bulkForm
+            );
 
-              toast.fire(
-                'Success',
-                `${res.data.created} invoices created`,
-                'success'
-              );
+            toast.fire(
+              'Success',
+              `${res.data.created} invoices created`,
+              'success'
+            );
 
-              // reload awaiting invoices
-              this.loadLists();
+            // reload awaiting invoices
+            this.loadLists();
 
-              bootstrap.Modal
-                .getInstance(document.getElementById('bulkInvoiceModal'))
-                .hide();
+            bootstrap.Modal
+              .getInstance(document.getElementById('bulkInvoiceModal'))
+              .hide();
 
-            } catch (e) {
-              Swal.fire(
-                'Error',
-                e.response?.data?.message || 'Something went wrong',
-                'error'
-              );
-            }
-          },
+          } catch (e) {
+            Swal.fire(
+              'Error',
+              e.response?.data?.message || 'Something went wrong',
+              'error'
+            );
+          }
+        },
         viewInvoice(invoice)
         {
           this.selectedStatement = invoice;
@@ -1304,166 +1304,166 @@ buildInvoiceSmsPreview(
           }
         },
 
-invoiceTenant(statement) {
+        invoiceTenant(statement) {
 
-    this.selectedStatement = statement;
+            this.selectedStatement = statement;
 
-    // Reset additional charges.
-    this.form.water_bill = '';
-    this.form.electricity_bill = '';
+            // Reset additional charges.
+            this.form.water_bill = '';
+            this.form.electricity_bill = '';
 
-    // Reset SMS checkbox.
-    this.sendInvoiceSms = false;
+            // Reset SMS checkbox.
+            this.sendInvoiceSms = false;
 
-    // Calculate invoice due date.
-    this.dueDate = this.calculateDueDate(statement.rent_month);
+            // Calculate invoice due date.
+            this.dueDate = this.calculateDueDate(statement.rent_month);
 
-    // Get payment details.
-    if (statement.pms_property_id == 5) {
+            // Get payment details.
+            if (statement.pms_property_id == 5) {
 
-        this.accountNo = statement.unit.account_number;
-        this.paybillNo = statement.unit.paybill_number;
+                this.accountNo = statement.unit.account_number;
+                this.paybillNo = statement.unit.paybill_number;
 
-    } else {
+            } else {
 
-        this.accountNo = statement.property.account_number;
-        this.paybillNo = statement.property.paybill_number;
-    }
+                this.accountNo = statement.property.account_number;
+                this.paybillNo = statement.property.paybill_number;
+            }
 
-    const modal = new bootstrap.Modal(
-        document.getElementById('invoiceTenantModal')
-    );
-
-    modal.show();
-},
-async confirmInvoiceTenant() {
-
-    if (!this.selectedStatement || !this.selectedStatement.id) {
-
-        console.log('No statement selected for invoicing.');
-
-        return;
-    }
-
-    this.invoicing = true;
-    this.successMessage = '';
-
-    // Capture selected statement.
-    const statement = {
-        ...this.selectedStatement
-    };
-
-    // Capture form values.
-    const invoiceForm = {
-        ...this.form
-    };
-
-    // Ensure electricity is zero for other properties.
-    if (statement.pms_property_id != 11) {
-        invoiceForm.electricity_bill = 0;
-    }
-
-    // Generate the SMS once, using the same data shown in preview.
-    const smsMessage = this.sendInvoiceSms
-        ? this.buildInvoiceSmsPreview(statement, invoiceForm)
-        : null;
-
-    try {
-
-        console.log(
-            'Invoicing tenant with statement ID:',
-            statement.id
-        );
-
-        console.log('Invoice form:', invoiceForm);
-
-        // STEP 1: Update invoice.
-        const response = await axios.put(
-            `/api/pmsinvoicestatement/${statement.id}`,
-            invoiceForm
-        );
-
-        // Save returned invoice statement.
-        this.invoiceStatement = response.data.statement;
-
-        console.log(
-            'Invoiced statement:',
-            this.invoiceStatement
-        );
-
-        // STEP 2: Send SMS only if checkbox is selected.
-        if (this.sendInvoiceSms && smsMessage) {
-
-            await this.sendSms(
-                statement,
-                smsMessage
+            const modal = new bootstrap.Modal(
+                document.getElementById('invoiceTenantModal')
             );
-        }
 
-        // STEP 3: Display invoice success.
-        this.successMessage = 'Tenant invoiced!';
+            modal.show();
+        },
+        async confirmInvoiceTenant() {
 
-        toast.fire(
-            'Success!',
-            'Tenant invoiced!',
-            'success'
-        );
+            if (!this.selectedStatement || !this.selectedStatement.id) {
 
-        // STEP 4: Register activity.
-        const payload = {
-            description: `${this.current_user} added water bill to invoice ID ${statement.id}`,
-            user_id: this.current_user_id,
-        };
+                console.log('No statement selected for invoicing.');
 
-        axios.post('/api/activity', payload)
-            .then(response => {
-                console.log('Activity registered:', response);
-            })
-            .catch(error => {
-                console.error(
-                    'Activity registration failed:',
-                    error
+                return;
+            }
+
+            this.invoicing = true;
+            this.successMessage = '';
+
+            // Capture selected statement.
+            const statement = {
+                ...this.selectedStatement
+            };
+
+            // Capture form values.
+            const invoiceForm = {
+                ...this.form
+            };
+
+            // Ensure electricity is zero for other properties.
+            if (statement.pms_property_id != 11) {
+                invoiceForm.electricity_bill = 0;
+            }
+
+            // Generate the SMS once, using the same data shown in preview.
+            const smsMessage = this.sendInvoiceSms
+                ? this.buildInvoiceSmsPreview(statement, invoiceForm)
+                : null;
+
+            try {
+
+                console.log(
+                    'Invoicing tenant with statement ID:',
+                    statement.id
                 );
-            });
 
-        // STEP 5: Close modal.
-        const modal = bootstrap.Modal.getInstance(
-            document.getElementById('invoiceTenantModal')
-        );
+                console.log('Invoice form:', invoiceForm);
 
-        if (modal) {
-            modal.hide();
-        }
+                // STEP 1: Update invoice.
+                const response = await axios.put(
+                    `/api/pmsinvoicestatement/${statement.id}`,
+                    invoiceForm
+                );
 
-        // STEP 6: Reset form.
-        this.form.water_bill = '';
-        this.form.electricity_bill = '';
-        this.form.cash = '';
+                // Save returned invoice statement.
+                this.invoiceStatement = response.data.statement;
 
-        this.sendInvoiceSms = false;
+                console.log(
+                    'Invoiced statement:',
+                    this.invoiceStatement
+                );
 
-        // STEP 7: Refresh invoice lists.
-        await this.loadLists();
+                // STEP 2: Send SMS only if checkbox is selected.
+                if (this.sendInvoiceSms && smsMessage) {
 
-    } catch (error) {
+                    await this.sendSms(
+                        statement,
+                        smsMessage
+                    );
+                }
 
-        console.error(
-            'Invoice update error:',
-            error.response?.data || error
-        );
+                // STEP 3: Display invoice success.
+                this.successMessage = 'Tenant invoiced!';
 
-        toast.fire(
-            'Error!',
-            error.response?.data?.message ||
-                'An error occurred while invoicing the tenant.',
-            'error'
-        );
+                toast.fire(
+                    'Success!',
+                    'Tenant invoiced!',
+                    'success'
+                );
 
-    } finally {
+                // STEP 4: Register activity.
+                const payload = {
+                    description: `${this.current_user} added water bill to invoice ID ${statement.id}`,
+                    user_id: this.current_user_id,
+                };
 
-        this.invoicing = false;
-    }
-},
+                axios.post('/api/activity', payload)
+                    .then(response => {
+                        console.log('Activity registered:', response);
+                    })
+                    .catch(error => {
+                        console.error(
+                            'Activity registration failed:',
+                            error
+                        );
+                    });
+
+                // STEP 5: Close modal.
+                const modal = bootstrap.Modal.getInstance(
+                    document.getElementById('invoiceTenantModal')
+                );
+
+                if (modal) {
+                    modal.hide();
+                }
+
+                // STEP 6: Reset form.
+                this.form.water_bill = '';
+                this.form.electricity_bill = '';
+                this.form.cash = '';
+
+                this.sendInvoiceSms = false;
+
+                // STEP 7: Refresh invoice lists.
+                await this.loadLists();
+
+            } catch (error) {
+
+                console.error(
+                    'Invoice update error:',
+                    error.response?.data || error
+                );
+
+                toast.fire(
+                    'Error!',
+                    error.response?.data?.message ||
+                        'An error occurred while invoicing the tenant.',
+                    'error'
+                );
+
+            } finally {
+
+                this.invoicing = false;
+            }
+        },
                 
         settleTenant(id, tenantId){
             // this.$router.push('/settlestatement/'+id)

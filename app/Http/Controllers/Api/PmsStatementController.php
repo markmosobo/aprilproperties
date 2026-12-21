@@ -577,12 +577,13 @@ class PmsStatementController extends Controller
         $prevArrears = $request->prev_arrears ?? 0;
         $overPayment = $request->overpayment ?? 0;
 
-        $monthlyTotal =
-            $unit->monthly_rent +
-            $unit->garbage_fee +
-            $unit->security_fee +
-            $overPayment +
-            $prevArrears;
+        $monthlyTotal = (float) $unit->monthly_rent
+            + (float) $unit->garbage_fee
+            + (float) $unit->security_fee;
+
+        $balance = $monthlyTotal
+                + $prevArrears
+                - $overPayment;
 
         $refno = "INV" . $newDate . $tenant->id;
 
@@ -690,6 +691,71 @@ class PmsStatementController extends Controller
 
         return $tenancies->first();
     }
+
+
+    private function getPreviousStatementCarryForward($tenancy, $rentMonth)
+    {
+        $monthStart = Carbon::createFromFormat('!F Y', $rentMonth)
+            ->startOfMonth();
+
+        // Find statements belonging to this tenancy, including legacy
+        // statements that were created before tenancy linking.
+        $statements = PmsStatement::query()
+            ->where('pms_tenant_id', $tenancy->pms_tenant_id)
+            ->where('pms_unit_id', $tenancy->pms_unit_id)
+            ->where(function ($query) use ($tenancy) {
+                $query->where('pms_tenancy_id', $tenancy->id)
+                    ->orWhereNull('pms_tenancy_id');
+            })
+            ->where(function ($query) {
+                $query->whereNull('is_void')
+                    ->orWhere('is_void', false);
+            })
+            ->whereNotNull('rent_month')
+            ->get()
+            ->filter(function ($statement) use ($monthStart) {
+                try {
+                    $statementMonth = Carbon::createFromFormat(
+                        '!F Y',
+                        $statement->rent_month
+                    )->startOfMonth();
+
+                    return $statementMonth->lt($monthStart);
+
+                } catch (\Exception $e) {
+                    // Ignore historical records with invalid month formats.
+                    return false;
+                }
+            });
+
+        // Most recent billing month first.
+        $previousStatement = $statements
+            ->sortByDesc(function ($statement) {
+                try {
+                    $month = Carbon::createFromFormat(
+                        '!F Y',
+                        $statement->rent_month
+                    );
+
+                    return $month->format('Ym')
+                        . str_pad($statement->id, 12, '0', STR_PAD_LEFT);
+
+                } catch (\Exception $e) {
+                    return '000000000000000000';
+                }
+            })
+            ->first();
+
+        $previousBalance = (float) ($previousStatement->balance ?? 0);
+
+        return [
+            'prev_arrears' => max($previousBalance, 0),
+            'overpayment' => max(-$previousBalance, 0),
+            'previous_statement_id' => $previousStatement?->id,
+            'previous_balance' => $previousBalance,
+        ];
+    }
+
 
     public function updateEmailCount(Request $request)
     {
@@ -800,17 +866,17 @@ class PmsStatementController extends Controller
         ]);
     }
 
+
     public function bulkCreateInvoices(Request $request)
     {
         $request->validate([
             'pms_property_id' => 'required|exists:pms_properties,id',
-            'rentMonth' => 'required|string'
+            'rentMonth' => 'required|string',
         ]);
 
         $rentMonth = $request->rentMonth;
         $propertyId = $request->pms_property_id;
 
-        // Resolve the billing month
         try {
             $monthStart = Carbon::createFromFormat('!F Y', $rentMonth)
                 ->startOfMonth();
@@ -819,13 +885,10 @@ class PmsStatementController extends Controller
 
         } catch (\Exception $e) {
             throw ValidationException::withMessages([
-                'rentMonth' => 'Invalid rent month. Expected format: December 2026.'
+                'rentMonth' => 'Invalid rent month. Expected format: December 2026.',
             ]);
         }
 
-        // Get active tenancies for this property.
-        // Only tenancies with no end_date qualify.
-        // Exclude profiles that have already been consolidated.
         $tenancies = PmsTenancy::with(['tenant', 'unit'])
             ->where('pms_property_id', $propertyId)
             ->whereNull('end_date')
@@ -844,9 +907,6 @@ class PmsStatementController extends Controller
             $tenant = $tenancy->tenant;
             $unit = $tenancy->unit;
 
-            // Skip if an invoice already exists for this tenancy and month.
-            // Also check legacy statements that were created before
-            // pms_tenancy_id was introduced.
             $exists = PmsStatement::where('rent_month', $rentMonth)
                 ->where(function ($query) use ($tenancy, $tenant, $unit) {
                     $query->where('pms_tenancy_id', $tenancy->id)
@@ -862,16 +922,29 @@ class PmsStatementController extends Controller
                 continue;
             }
 
-            $now = now()->format('YmdHis');
-            $refNo = "INV{$now}{$tenancy->id}";
+            // Current month's charges only.
+            $total = (float) $unit->monthly_rent
+                + (float) $unit->garbage_fee
+                + (float) $unit->security_fee;
 
-            $monthlyTotal =
-                $unit->monthly_rent +
-                $unit->garbage_fee +
-                $unit->security_fee;
+            // Use the same carry-forward calculation as individual creation.
+            $carryForward = $this->getPreviousStatementCarryForward(
+                $tenancy,
+                $rentMonth
+            );
+
+            $prevArrears = $carryForward['prev_arrears'];
+            $overpayment = $carryForward['overpayment'];
+
+            $paid = 0;
+
+            $balance = $total
+                + $prevArrears
+                - $overpayment
+                - $paid;
 
             PmsStatement::create([
-                'ref_no' => $refNo,
+                'ref_no' => 'INV' . now()->format('YmdHis') . $tenancy->id,
                 'pms_property_id' => $tenancy->pms_property_id,
                 'pms_tenant_id' => $tenancy->pms_tenant_id,
                 'pms_unit_id' => $tenancy->pms_unit_id,
@@ -879,12 +952,12 @@ class PmsStatementController extends Controller
                 'unit_number' => $unit->unit_number,
                 'details' => "Rent-{$unit->unit_number}-{$rentMonth}",
                 'rent_month' => $rentMonth,
-                'status' => 0,
-                'total' => $monthlyTotal,
-                'paid' => 0,
-                'balance' => $monthlyTotal,
-                'prev_arrears' => 0,
-                'overpayment' => 0,
+                'status' => $balance <= 0 ? 1 : 0,
+                'total' => $total,
+                'paid' => $paid,
+                'balance' => $balance,
+                'prev_arrears' => $prevArrears,
+                'overpayment' => $overpayment,
             ]);
 
             $created++;
@@ -894,9 +967,10 @@ class PmsStatementController extends Controller
             'status' => true,
             'created' => $created,
             'skipped' => $skipped,
-            'message' => "Bulk invoicing completed"
+            'message' => 'Bulk statement generation completed.',
         ]);
     }
+
 
     public function voidStatement(Request $request, $id)
     {
