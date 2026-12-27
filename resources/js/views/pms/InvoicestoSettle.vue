@@ -3674,7 +3674,7 @@ bulkSmsPreviews() {
 
         const name = `${tenant.first_name || ''} ${tenant.last_name || ''}`.trim();
 
-        const dueDate = this.calculateDueDate(statement) || 'the due date';
+        const dueDate = this.calculateDueDate(statement.rent_month) || 'the due date';
 
         const message = this.bulkSmsTemplate
             .replace(/\{name\}/g, name)
