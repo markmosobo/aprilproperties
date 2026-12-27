@@ -353,6 +353,10 @@ Route::post('/update-sms-count', [PmsStatementController::class, 'updateSmsCount
 Route::post('/update-email-receipt-count', [PmsStatementController::class, 'updateEmailReceiptCount']);
 Route::post('/update-whatsapp-receipt-count', [PmsStatementController::class, 'updateWhatsappReceiptCount']);
 
+Route::post(
+    '/pmsstatement/{id}/send-sms',
+    [PmsStatementController::class, 'sendSmsActivity']
+);
 
 //generate invoices
 Route::post('/generate-monthly-statements', [PmsStatementController::class, 'generateMonthlyStatements']);

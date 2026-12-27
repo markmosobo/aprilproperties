@@ -19,6 +19,10 @@ use Illuminate\Support\Facades\Artisan;
 use App\Models\PmsTenancy;
 use App\Models\InvoiceAudit;
 use Illuminate\Support\Facades\DB;
+use App\Models\SmsReminder;
+use App\Models\SmsReceipt;
+use App\Services\UwaziiSmsService;
+use Illuminate\Support\Facades\Log;
 
 class PmsStatementController extends Controller
 {
@@ -1216,6 +1220,90 @@ public function replaceVoidedStatement(Request $request, $id)
             'replacement' => $replacement->fresh(),
         ], 201);
     });
+}
+
+public function sendSmsActivity(
+    Request $request,
+    $id,
+    UwaziiSmsService $uwaziiSms
+) {
+    $validated = $request->validate([
+        'type' => 'required|in:reminder,receipt',
+        'subject' => 'nullable|string|max:255',
+        'message' => 'required|string|max:5000',
+    ]);
+
+    $statement = PmsStatement::with('tenant')->findOrFail($id);
+
+    if (!$statement->tenant) {
+        return response()->json([
+            'status' => false,
+            'message' => 'No tenant is associated with this invoice.',
+        ], 422);
+    }
+
+    $phone = $statement->tenant->phone_number;
+
+    if (!$phone) {
+        return response()->json([
+            'status' => false,
+            'message' => 'The tenant does not have a registered phone number.',
+        ], 422);
+    }
+
+    // A receipt should only be issued when a payment has been recorded.
+    if ($validated['type'] === 'receipt' && (float) $statement->paid <= 0) {
+        return response()->json([
+            'status' => false,
+            'message' => 'There is no recorded payment for this invoice.',
+        ], 422);
+    }
+
+    try {
+        // Send using the server-side Uwazii service.
+        $result = $uwaziiSms->sendSms(
+            $phone,
+            $validated['message']
+        );
+
+        // Record only after the provider reports successful processing.
+        if ($validated['type'] === 'reminder') {
+            $record = SmsReminder::create([
+                'statement_id' => $statement->id,
+                'pms_tenant_id' => $statement->pms_tenant_id,
+                'subject' => $validated['subject'] ?? 'Invoice Reminder',
+                'message' => $validated['message'],
+            ]);
+        } else {
+            $record = SmsReceipt::create([
+                'statement_id' => $statement->id,
+                'pms_tenant_id' => $statement->pms_tenant_id,
+                'subject' => $validated['subject'] ?? 'Payment Receipt',
+                'message' => $validated['message'],
+            ]);
+        }
+
+        return response()->json([
+            'status' => true,
+            'message' => $validated['type'] === 'reminder'
+                ? 'SMS reminder processed successfully.'
+                : 'SMS receipt processed successfully.',
+            'data' => $record,
+            'provider_response' => $result,
+        ]);
+
+    } catch (\Throwable $e) {
+        Log::error('SMS activity failed', [
+            'statement_id' => $statement->id,
+            'type' => $validated['type'],
+            'error' => $e->getMessage(),
+        ]);
+
+        return response()->json([
+            'status' => false,
+            'message' => 'SMS could not be processed. Please try again.',
+        ], 500);
+    }
 }
 
 

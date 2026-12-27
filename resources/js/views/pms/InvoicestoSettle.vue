@@ -6,50 +6,7 @@
                 <!-- Top Selling -->
                 <div class="col-12">
                   <div class="card top-selling overflow-auto">
-    
-                    <div class="filter">
-                        <!--                       <a class="icon" href="#" data-bs-toggle="dropdown"><i class="bi bi-three-dots"></i></a>
-                      <ul class="dropdown-menu dropdown-menu-end dropdown-menu-arrow">
-                        <li class="dropdown-header text-start">
-                          <h6>Filter</h6>
-                        </li>
-    
-                        <li>
-                            <router-link to="/statements/" custom v-slot="{ href, navigate, isActive }">
-                            <a
-                                :href="href"
-                                :class="{ active: isActive }"
-                                class="dropdown-item"
-                                @click="navigate"
-                            >
-                            This Month</a>
-                            </router-link>
-                        </li>
-                        <li>
-                            <router-link to="/pmsyearstatements" custom v-slot="{ href, navigate, isActive }">
-                            <a
-                                :href="href"
-                                :class="{ active: isActive }"
-                                class="dropdown-item"
-                                @click="navigate"
-                            >
-                            This Year</a>
-                            </router-link>
-                        </li>
-                        <li>
-                            <router-link to="/pmsallstatements" custom v-slot="{ href, navigate, isActive }">
-                            <a
-                                :href="href"
-                                :class="{ active: isActive }"
-                                class="dropdown-item"
-                                @click="navigate"
-                            >
-                            All Time</a>
-                            </router-link>
-                        </li>
 
-                      </ul> -->
-                    </div>
                     <div class="card-body pb-0">
                       <h5 class="card-title">
                         Issued Invoices 
@@ -86,9 +43,54 @@
                               </div>
                           </div>
                       </div>
-                      <table id="AllStatementsTable" class="table table-borderless">
+                      <div class="row mb-3 align-items-center">
+                          <div class="col-md-6">
+                              <div class="d-flex align-items-center flex-wrap gap-2">
+                                  <span class="text-muted">
+                                      {{ selectedSmsReminderIds.length }} selected
+                                  </span>
+
+                                  <button
+                                      type="button"
+                                      class="btn btn-success btn-sm"
+                                      @click="openBulkSmsReminderModal"
+                                      :disabled="selectedSmsReminderIds.length === 0 || sendingBulkSms"
+                                  >
+                                      <i class="fas fa-sms me-1"></i>
+                                      Bulk SMS Reminder
+                                  </button>
+
+                                  <button
+                                      type="button"
+                                      class="btn btn-outline-secondary btn-sm"
+                                      @click="selectedSmsReminderIds = []"
+                                      :disabled="selectedSmsReminderIds.length === 0 || sendingBulkSms"
+                                  >
+                                      Clear Selection
+                                  </button>
+                              </div>
+                          </div>
+
+                          <div class="col-md-6 text-md-end mt-2 mt-md-0">
+                              <small class="text-muted">
+                                  Select invoices with outstanding balances to send reminders.
+                              </small>
+                          </div>
+                      </div>                      
+                      <table class="table table-borderless">
                         <thead>
                           <tr>
+                            <th style="width: 40px;">
+                                <input
+                                    type="checkbox"
+                                    class="form-check-input"
+                                    :checked="allEligibleSmsSelected"
+                                    :indeterminate="someEligibleSmsSelected && !allEligibleSmsSelected"
+                                    @change="toggleAllSmsReminders($event.target.checked)"
+                                    :disabled="eligibleSmsStatements.length === 0"
+                                    title="Select all eligible invoices on this page"
+                                >
+                            </th>                            
                             <th>Tenant</th>
                             <th>Property</th>
                             <th>Detail</th>
@@ -104,7 +106,7 @@
                         </thead>
                         <tbody>
                           <!-- Skeleton rows while loading -->
-                          <tr v-if="initializing" v-for="n in 5" :key="'skeleton-'+n">
+                          <tr v-if="initializing" v-for="n in 5" :key="'skeleton-'+n">                        
                             <td><div class="skeleton-cell"></div></td>
                             <td><div class="skeleton-cell"></div></td>
                             <td><div class="skeleton-cell"></div></td>
@@ -120,8 +122,29 @@
 
                           <!-- Actual data rows -->
                           <tr v-else v-for="statement in statements" :key="statement.id">
-                            <td>{{ statement.tenant ? statement.tenant.first_name + ' ' + statement.tenant.last_name : 'N/A' }}</td>
-                            <td>{{ statement.property.name }}</td>
+                            <td>
+                                <input
+                                    v-if="statement && statement.id != null"
+                                    type="checkbox"
+                                    class="form-check-input"
+                                    :value="statement.id"
+                                    :checked="selectedSmsReminderIds.includes(statement.id)"
+                                    @change="toggleSmsReminderSelection(statement.id, $event.target.checked)"
+                                    :disabled="!isEligibleForSmsReminder(statement)"
+                                    :title="isEligibleForSmsReminder(statement)
+                                        ? 'Select invoice'
+                                        : 'Invoice has no outstanding balance, is voided, or has no tenant phone number'"
+                                >
+
+                                <span v-else class="text-muted">-</span>
+                            </td> 
+                            <td>
+                                {{ statement.tenant
+                                    ? `${statement.tenant.first_name} ${statement.tenant.last_name}`
+                                    : 'N/A'
+                                }}
+                            </td>
+                            <td>{{ statement.property?.name || 'N/A' }}</td>
                             <td>{{ statement.details }}</td>
                             <td>{{ formatNumber(statement.total) }}</td>
                             <td>{{ formatNumber(statement.paid) }}</td>
@@ -131,9 +154,16 @@
                               <div class="d-flex align-items-center">
                                 <i class="fab fa-whatsapp me-1" style="color: darkgreen;"></i>
                                 <span>{{ statement.whatsapp_count || 0 }}</span>
+
                                 <span class="mx-1"></span>
+
                                 <i class="fas fa-envelope me-1"></i>
                                 <span>{{ statement.email_count || 0 }}</span>
+
+                                <span class="mx-1"></span>
+
+                                <i class="fas fa-sms me-1" style="color: darkgreen;"></i>
+                                <span>{{ statement.sms_reminders_count || 0 }}</span>
                               </div>
                             </td>
                             <td>
@@ -143,6 +173,14 @@
                                 </a>
                                 <a href="#" @click.prevent="generateMailLink(statement)" class="dropdown-item">
                                   <i class="fas fa-envelope"></i>
+                                </a>
+                                <a
+                                  href="#"
+                                  @click.prevent="sendSmsReminder(statement)"
+                                  class="dropdown-item"
+                                  title="Send SMS Reminder"
+                                >
+                                  <i class="fas fa-sms" style="color: darkgreen;"></i>
                                 </a>
                                 <!-- Row-level spinner -->
                                 <div v-if="statement.loading" class="loading-spinner ms-2">
@@ -179,9 +217,13 @@
                                     <i class="ri-eye-fill mr-2"></i>View Invoice
                                   </a>
 
-                                  <a @click="navigateTo('/pmstenant/'+statement.tenant.id)"
-                                    class="dropdown-item" href="#">
-                                    <i class="ri-user-line mr-2"></i>View Tenant
+                                  <a
+                                      v-if="statement.tenant && statement.tenant.id"
+                                      @click="navigateTo('/pmstenant/' + statement.tenant.id)"
+                                      class="dropdown-item"
+                                      href="#"
+                                  >
+                                      <i class="ri-user-line mr-2"></i>View Tenant
                                   </a>
 
                                   <!-- Normal statement actions -->
@@ -206,6 +248,19 @@
                                     <a @click="openMailModal(statement)"
                                       class="dropdown-item" href="#">
                                       <i class="ri-mail-send-line mr-2"></i>Custom Mail
+                                    </a>
+
+                                    <a
+                                        href="#"
+                                        v-if="statement.paid > 0"
+                                        @click.prevent="sendSmsReceipt(statement)"
+                                        class="dropdown-item"
+                                    >
+                                        <i class="fas fa-sms mr-2" style="color: darkgreen;"></i>
+                                        SMS Receipt
+                                        <span class="badge bg-secondary ms-2">
+                                            {{ statement.sms_receipts_count || 0 }}
+                                        </span>
                                     </a>
 
                                     <a href="#" v-if="statement.paid > 0"
@@ -543,9 +598,336 @@
                         </div>
                     </div>
 
+                    <div
+                        class="modal fade"
+                        id="smsReminderModal"
+                        tabindex="-1"
+                        aria-labelledby="smsReminderModalLabel"
+                        aria-hidden="true"
+                    >
+                        <div class="modal-dialog modal-dialog-centered">
+                            <div class="modal-content">
 
+                                <div class="modal-header">
+                                    <h5 class="modal-title" id="smsReminderModalLabel">
+                                        <i class="fas fa-sms me-2 text-success"></i>
+                                        SMS Invoice Reminder
+                                    </h5>
+                                    <button
+                                        type="button"
+                                        class="btn-close"
+                                        data-bs-dismiss="modal"
+                                        aria-label="Close"
+                                    ></button>
+                                </div>
 
-    
+                                <div class="modal-body">
+                                    <div class="mb-3">
+                                        <label class="form-label">Tenant</label>
+                                        <input
+                                            type="text"
+                                            class="form-control"
+                                            :value="smsStatement?.tenant
+                                                ? `${smsStatement.tenant.first_name} ${smsStatement.tenant.last_name}`
+                                                : ''"
+                                            readonly
+                                        >
+                                    </div>
+
+                                    <div class="mb-3">
+                                        <label class="form-label">Phone Number</label>
+                                        <input
+                                            type="text"
+                                            class="form-control"
+                                            :value="smsStatement?.tenant?.phone_number || ''"
+                                            readonly
+                                        >
+                                    </div>
+
+                                    <div class="mb-3">
+                                        <label class="form-label">Subject</label>
+                                        <input
+                                            type="text"
+                                            class="form-control"
+                                            v-model="smsSubject"
+                                        >
+                                    </div>
+
+                                    <div class="mb-3">
+                                        <label class="form-label">SMS Message</label>
+                                        <textarea
+                                            class="form-control"
+                                            rows="6"
+                                            v-model="smsMessage"
+                                            maxlength="5000"
+                                        ></textarea>
+
+                                        <small class="text-muted">
+                                            {{ smsMessage.length }} characters
+                                        </small>
+                                    </div>
+                                </div>
+
+                                <div class="modal-footer">
+                                    <button
+                                        type="button"
+                                        class="btn btn-secondary"
+                                        data-bs-dismiss="modal"
+                                    >
+                                        Cancel
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        class="btn btn-success"
+                                        @click="confirmSendSmsReminder"
+                                        :disabled="sendingSms || !smsMessage.trim()"
+                                    >
+                                        <span v-if="sendingSms">
+                                            <i class="fas fa-spinner fa-spin me-1"></i>
+                                            Sending...
+                                        </span>
+                                        <span v-else>
+                                            <i class="fas fa-paper-plane me-1"></i>
+                                            Send SMS
+                                        </span>
+                                    </button>
+                                </div>
+
+                            </div>
+                        </div>
+                    </div>
+
+                    <div
+                        class="modal fade"
+                        id="smsReceiptModal"
+                        tabindex="-1"
+                        aria-labelledby="smsReceiptModalLabel"
+                        aria-hidden="true"
+                    >
+                        <div class="modal-dialog modal-dialog-centered">
+                            <div class="modal-content">
+
+                                <div class="modal-header">
+                                    <h5 class="modal-title" id="smsReceiptModalLabel">
+                                        <i class="fas fa-receipt me-2 text-success"></i>
+                                        SMS Payment Receipt
+                                    </h5>
+
+                                    <button
+                                        type="button"
+                                        class="btn-close"
+                                        data-bs-dismiss="modal"
+                                        aria-label="Close"
+                                    ></button>
+                                </div>
+
+                                <div class="modal-body">
+
+                                    <div class="mb-3">
+                                        <label class="form-label">Tenant</label>
+                                        <input
+                                            type="text"
+                                            class="form-control"
+                                            :value="smsReceiptStatement?.tenant
+                                                ? `${smsReceiptStatement.tenant.first_name} ${smsReceiptStatement.tenant.last_name}`
+                                                : ''"
+                                            readonly
+                                        >
+                                    </div>
+
+                                    <div class="mb-3">
+                                        <label class="form-label">Phone Number</label>
+                                        <input
+                                            type="text"
+                                            class="form-control"
+                                            :value="smsReceiptStatement?.tenant?.phone_number || ''"
+                                            readonly
+                                        >
+                                    </div>
+
+                                    <div class="mb-3">
+                                        <label class="form-label">Subject</label>
+                                        <input
+                                            type="text"
+                                            class="form-control"
+                                            v-model="smsReceiptSubject"
+                                        >
+                                    </div>
+
+                                    <div class="mb-3">
+                                        <label class="form-label">SMS Message</label>
+                                        <textarea
+                                            class="form-control"
+                                            rows="7"
+                                            maxlength="5000"
+                                            v-model="smsReceiptMessage"
+                                        ></textarea>
+
+                                        <small class="text-muted">
+                                            {{ smsReceiptMessage.length }} characters
+                                        </small>
+                                    </div>
+
+                                </div>
+
+                                <div class="modal-footer">
+                                    <button
+                                        type="button"
+                                        class="btn btn-secondary"
+                                        data-bs-dismiss="modal"
+                                    >
+                                        Cancel
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        class="btn btn-success"
+                                        @click="confirmSendSmsReceipt"
+                                        :disabled="sendingSmsReceipt || !smsReceiptMessage.trim()"
+                                    >
+                                        <span v-if="sendingSmsReceipt">
+                                            <i class="fas fa-spinner fa-spin me-1"></i>
+                                            Sending...
+                                        </span>
+
+                                        <span v-else>
+                                            <i class="fas fa-paper-plane me-1"></i>
+                                            Send Receipt
+                                        </span>
+                                    </button>
+                                </div>
+
+                            </div>
+                        </div>
+                    </div>
+
+                    <div
+                        class="modal fade"
+                        id="bulkSmsReminderModal"
+                        tabindex="-1"
+                        aria-labelledby="bulkSmsReminderModalLabel"
+                        aria-hidden="true"
+                    >
+                        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+                            <div class="modal-content">
+
+                                <div class="modal-header">
+                                    <h5 class="modal-title" id="bulkSmsReminderModalLabel">
+                                        <i class="fas fa-sms me-2 text-success"></i>
+                                        Bulk SMS Invoice Reminders
+                                    </h5>
+
+                                    <button
+                                        type="button"
+                                        class="btn-close"
+                                        data-bs-dismiss="modal"
+                                        :disabled="sendingBulkSms"
+                                    ></button>
+                                </div>
+
+                                <div class="modal-body">
+
+                                    <div class="alert alert-info">
+                                        You are about to send reminders to
+                                        <strong>{{ bulkSmsRecipients.length }}</strong> tenants.
+                                        Each message is personalized using the tenant's invoice details.
+                                    </div>
+
+                                    <div class="mb-3">
+                                        <label class="form-label">
+                                            Message Template
+                                        </label>
+
+                                        <textarea
+                                            class="form-control"
+                                            rows="4"
+                                            v-model="bulkSmsTemplate"
+                                            maxlength="2000"
+                                            :disabled="sendingBulkSms"
+                                        ></textarea>
+
+                                        <small class="text-muted">
+                                            Available placeholders:
+                                            <code>{name}</code>,
+                                            <code>{month}</code>,
+                                            <code>{balance}</code>,
+                                            <code>{dueDate}</code>
+                                        </small>
+                                    </div>
+
+                                    <hr>
+
+                                    <h6 class="mb-3">Message Preview</h6>
+
+                                    <div
+                                        v-for="recipient in bulkSmsPreviews"
+                                        :key="recipient.id"
+                                        class="border rounded p-3 mb-3"
+                                    >
+                                        <div class="d-flex justify-content-between flex-wrap mb-2">
+                                            <strong>{{ recipient.name }}</strong>
+                                            <small class="text-muted">{{ recipient.phone }}</small>
+                                        </div>
+
+                                        <div class="small text-muted mb-2">
+                                            Outstanding balance:
+                                            KSh {{ recipient.balance }}
+                                        </div>
+
+                                        <div class="bg-light rounded p-2">
+                                            {{ recipient.message }}
+                                        </div>
+                                    </div>
+
+                                    <div v-if="bulkSmsRecipients.length === 0" class="alert alert-warning">
+                                        There are no recipients remaining to send.
+                                    </div>
+
+                                    <div v-if="bulkSmsFailures.length" class="alert alert-warning">
+                                        <strong>Some messages were not sent.</strong>
+                                        You can retry the remaining recipients.
+                                        <ul class="mb-0 mt-2">
+                                            <li v-for="failure in bulkSmsFailures" :key="failure.id">
+                                                {{ failure.name }}: {{ failure.error }}
+                                            </li>
+                                        </ul>
+                                    </div>
+
+                                </div>
+
+                                <div class="modal-footer">
+                                    <button
+                                        type="button"
+                                        class="btn btn-secondary"
+                                        data-bs-dismiss="modal"
+                                        :disabled="sendingBulkSms"
+                                    >
+                                        Close
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        class="btn btn-success"
+                                        @click="confirmBulkSmsReminders"
+                                        :disabled="sendingBulkSms || bulkSmsRecipients.length === 0"
+                                    >
+                                        <span v-if="sendingBulkSms">
+                                            <i class="fas fa-spinner fa-spin me-1"></i>
+                                            Sending {{ bulkSmsProgress }} of {{ bulkSmsTotal }}...
+                                        </span>
+
+                                        <span v-else>
+                                            <i class="fas fa-paper-plane me-1"></i>
+                                            Send {{ bulkSmsRecipients.length }} SMS
+                                        </span>
+                                    </button>
+                                </div>
+
+                            </div>
+                        </div>
+                    </div>
+                    
                   </div>
                 </div><!-- End Top Selling -->
     
@@ -579,6 +961,25 @@ window.toast = toast;
 export default {
   data(){
     return {
+      selectedSmsReminderIds: [],
+
+      bulkSmsRecipients: [],
+      bulkSmsFailures: [],
+
+      bulkSmsTemplate:
+          'Dear {name}, this is a reminder that your rent invoice for {month} has an outstanding balance of KSh {balance}. Kindly make payment by {dueDate}. Thank you. April Properties Ltd.',
+
+      sendingBulkSms: false,
+      bulkSmsProgress: 0,
+      bulkSmsTotal: 0,      
+      smsReceiptStatement: null,
+      smsReceiptSubject: '',
+      smsReceiptMessage: '',
+      sendingSmsReceipt: false,      
+      smsStatement: null,
+      smsSubject: '',
+      smsMessage: '',
+      sendingSms: false,      
       searchTerm: '',
       currentPage: 1,
       lastPage: 1,
@@ -651,87 +1052,448 @@ export default {
     }
   },
   methods: {
-async replaceVoidedStatement(statement) {
-    const result = await Swal.fire({
-        title: 'Create Replacement Invoice?',
-        text: `A new invoice will be created to replace ${statement.ref_no}. The original voided invoice will remain in the system.`,
-        icon: 'question',
-        showCancelButton: true,
-        confirmButtonText: 'Create Replacement',
-        cancelButtonText: 'Cancel',
-        confirmButtonColor: 'darkgreen'
-    });
+    isEligibleForSmsReminder(statement) {
+        if (!statement) return false;
 
-    if (!result.isConfirmed) return;
-
-    try {
-        const response = await axios.post(
-            `/api/pmsstatement/${statement.id}/replace`
+        return (
+            !statement.is_void &&
+            Number(statement.status) === 0 &&
+            Number(statement.balance) > 0 &&
+            !!statement.tenant &&
+            !!statement.tenant.phone_number
         );
+    },
 
-        await Swal.fire({
-            icon: 'success',
-            title: 'Replacement Created',
-            text: response.data.message
-        });
+    toggleSmsReminderSelection(id, checked) {
+        const invoiceId = String(id);
 
-        this.loadLists();
-
-    } catch (error) {
-        Swal.fire({
-            icon: 'error',
-            title: 'Replacement Failed',
-            text: error.response?.data?.message
-                || 'Unable to create replacement invoice.'
-        });
-    }
-},    
-async voidStatement(statement) {
-    const { value: reason } = await Swal.fire({
-        title: 'Void Statement?',
-        text: `You are about to void statement #${statement.id}. This action will be recorded in the audit trail.`,
-        input: 'textarea',
-        inputLabel: 'Reason for voiding',
-        inputPlaceholder: 'Enter the reason for voiding this statement...',
-        inputAttributes: {
-            maxlength: 1000
-        },
-        showCancelButton: true,
-        confirmButtonText: 'Void Statement',
-        confirmButtonColor: '#dc3545',
-        cancelButtonText: 'Cancel',
-        inputValidator: (value) => {
-            if (!value || !value.trim()) {
-                return 'Please provide a reason for voiding.';
+        if (checked) {
+            if (!this.selectedSmsReminderIds.includes(invoiceId)) {
+                this.selectedSmsReminderIds.push(invoiceId);
             }
+        } else {
+            this.selectedSmsReminderIds =
+                this.selectedSmsReminderIds.filter(item => item !== invoiceId);
         }
-    });
+    },
 
-    if (!reason) return;
-
-    try {
-        const response = await axios.put(
-            `/api/pmsstatement/${statement.id}/void`,
-            { reason: reason.trim() }
+    toggleAllSmsReminders(checked) {
+        const eligibleIds = this.eligibleSmsStatements.map(
+            statement => String(statement.id)
         );
 
-        Swal.fire(
-            'Voided!',
-            response.data.message,
-            'success'
+        if (checked) {
+            this.selectedSmsReminderIds = [
+                ...new Set([
+                    ...this.selectedSmsReminderIds,
+                    ...eligibleIds
+                ])
+            ];
+        } else {
+            this.selectedSmsReminderIds =
+                this.selectedSmsReminderIds.filter(
+                    id => !eligibleIds.includes(id)
+                );
+        }
+    },
+
+    openBulkSmsReminderModal() {
+        const selected = this.statements.filter(statement =>
+            statement &&
+            this.selectedSmsReminderIds.includes(String(statement.id)) &&
+            this.isEligibleForSmsReminder(statement)
         );
 
-        // Refresh your statements list
-        this.loadLists();
+        if (!selected.length) {
+            Swal.fire(
+                'No Eligible Invoices',
+                'Select at least one eligible invoice from the current results.',
+                'warning'
+            );
+            return;
+        }
 
-    } catch (error) {
-        Swal.fire(
-            'Unable to Void',
-            error.response?.data?.message || 'Something went wrong.',
-            'error'
-        );
-    }
-},    
+        this.bulkSmsRecipients = selected;
+        this.bulkSmsFailures = [];
+        this.bulkSmsProgress = 0;
+        this.bulkSmsTotal = selected.length;
+
+        const modalElement = document.getElementById('bulkSmsReminderModal');
+
+        bootstrap.Modal.getOrCreateInstance(modalElement).show();
+    },
+    async confirmBulkSmsReminders() {
+        if (this.sendingBulkSms || !this.bulkSmsRecipients.length) {
+            return;
+        }
+
+        this.sendingBulkSms = true;
+        this.bulkSmsProgress = 0;
+        this.bulkSmsTotal = this.bulkSmsRecipients.length;
+        this.bulkSmsFailures = [];
+
+        const failedRecipients = [];
+        let successfulCount = 0;
+
+        // Use a snapshot so the preview stays stable during sending.
+        const previews = [...this.bulkSmsPreviews];
+
+        try {
+            for (const recipient of previews) {
+                const statement = this.bulkSmsRecipients.find(
+                    item => item.id === recipient.id
+                );
+
+                try {
+                    const response = await axios.post(
+                        `/api/pmsstatement/${recipient.id}/send-sms`,
+                        {
+                            type: 'reminder',
+                            subject: 'Invoice Payment Reminder',
+                            message: recipient.message
+                        }
+                    );
+
+                    if (!response.data.status) {
+                        throw new Error(
+                            response.data.message || 'SMS could not be sent.'
+                        );
+                    }
+
+                    successfulCount++;
+
+                } catch (error) {
+                    const failure = {
+                        id: recipient.id,
+                        name: recipient.name,
+                        error: error.response?.data?.message ||
+                            error.message ||
+                            'SMS sending failed.'
+                    };
+
+                    failedRecipients.push(statement);
+                    this.bulkSmsFailures.push(failure);
+                }
+
+                this.bulkSmsProgress++;
+            }
+
+            // Refresh the invoice list so the SMS counts are updated.
+            await this.loadLists(this.currentPage);
+
+            if (failedRecipients.length === 0) {
+                const modalElement = document.getElementById('bulkSmsReminderModal');
+                bootstrap.Modal.getInstance(modalElement)?.hide();
+
+                this.selectedSmsReminderIds = [];
+                this.bulkSmsRecipients = [];
+                this.bulkSmsFailures = [];
+
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Bulk SMS Completed',
+                    text: `${successfulCount} invoice reminders were processed successfully.`
+                });
+
+            } else {
+                // Retain only failed recipients for a possible retry.
+                this.bulkSmsRecipients = failedRecipients;
+                this.selectedSmsReminderIds = failedRecipients.map(item => item.id);
+
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Bulk SMS Partially Completed',
+                    text: `${successfulCount} messages processed successfully; ${failedRecipients.length} failed. The failed recipients remain in the preview for retry.`
+                });
+            }
+
+        } finally {
+            this.sendingBulkSms = false;
+        }
+    },    
+    sendSmsReceipt(statement) {
+        if (!statement.tenant) {
+            Swal.fire(
+                'Missing Tenant',
+                'No tenant is associated with this invoice.',
+                'warning'
+            );
+            return;
+        }
+
+        if (!statement.tenant.phone_number) {
+            Swal.fire(
+                'Missing Phone Number',
+                'This tenant has no registered phone number.',
+                'warning'
+            );
+            return;
+        }
+
+        if (Number(statement.paid) <= 0) {
+            Swal.fire(
+                'No Payment',
+                'There is no recorded payment for this invoice.',
+                'warning'
+            );
+            return;
+        }
+
+        this.smsReceiptStatement = statement;
+        this.smsReceiptSubject = 'Rent Payment Receipt';
+
+        const tenantName =
+            `${statement.tenant.first_name} ${statement.tenant.last_name}`;
+
+        const amountPaid = this.formatNumber(statement.paid);
+        const balance = this.formatNumber(statement.balance);
+        const rentMonth = statement.rent_month || 'the current month';
+
+        // Property 5 uses unit-level payment details.
+        const isSpecialProperty = Number(statement.pms_property_id) === 5;
+
+        const paybill = isSpecialProperty
+            ? statement.unit?.paybill_number
+            : statement.property?.paybill_number;
+
+        const accountNumber = isSpecialProperty
+            ? statement.unit?.account_number
+            : statement.property?.account_number;
+
+        let message =
+            `Dear ${tenantName}, we acknowledge receipt of KSh ${amountPaid} ` +
+            `towards your rent for ${rentMonth}. ` +
+            `Your outstanding balance is KSh ${balance}.`;
+
+        if (paybill && accountNumber) {
+            message +=
+                ` Payment details: M-Pesa Paybill ${paybill}, ` +
+                `Account ${accountNumber}.`;
+        }
+
+        message += ' Thank you. April Properties Ltd.';
+
+        this.smsReceiptMessage = message;
+
+        const modalElement = document.getElementById('smsReceiptModal');
+        const modal = bootstrap.Modal.getOrCreateInstance(modalElement);
+        modal.show();
+    },
+    async confirmSendSmsReceipt() {
+        if (!this.smsReceiptStatement || !this.smsReceiptMessage.trim()) {
+            return;
+        }
+
+        this.sendingSmsReceipt = true;
+
+        try {
+            const response = await axios.post(
+                `/api/pmsstatement/${this.smsReceiptStatement.id}/send-sms`,
+                {
+                    type: 'receipt',
+                    subject: this.smsReceiptSubject,
+                    message: this.smsReceiptMessage,
+                }
+            );
+
+            if (!response.data.status) {
+                throw new Error(
+                    response.data.message || 'SMS receipt could not be sent.'
+                );
+            }
+
+            const modalElement = document.getElementById('smsReceiptModal');
+            bootstrap.Modal.getInstance(modalElement)?.hide();
+
+            this.smsReceiptStatement = null;
+            this.smsReceiptSubject = '';
+            this.smsReceiptMessage = '';
+
+            await this.loadLists(this.currentPage);
+
+            Swal.fire({
+                icon: 'success',
+                title: 'Receipt Sent',
+                text: 'The payment receipt SMS was processed successfully.',
+            });
+
+        } catch (error) {
+            Swal.fire({
+                icon: 'error',
+                title: 'Receipt Not Sent',
+                text: error.response?.data?.message ||
+                    error.message ||
+                    'An error occurred while sending the SMS.',
+            });
+
+            // Modal remains open for review or retry.
+
+        } finally {
+            this.sendingSmsReceipt = false;
+        }
+    },    
+    sendSmsReminder(statement) {
+        if (!statement.tenant) {
+            Swal.fire('Missing Tenant', 'No tenant is associated with this invoice.', 'warning');
+            return;
+        }
+
+        if (!statement.tenant.phone_number) {
+            Swal.fire('Missing Phone Number', 'This tenant has no registered phone number.', 'warning');
+            return;
+        }
+
+        this.smsStatement = statement;
+        this.smsSubject = 'Invoice Payment Reminder';
+
+        const tenantName = `${statement.tenant.first_name} ${statement.tenant.last_name}`;
+        const amountDue = this.formatNumber(statement.balance);
+        const rentMonth = statement.rent_month || 'the current month';
+
+        const dueDate = this.calculateDueDate
+            ? this.calculateDueDate(rentMonth)
+            : '';
+
+        this.smsMessage =
+            `Dear ${tenantName}, this is a reminder that your rent invoice for ${rentMonth} has an outstanding balance of KSh ${amountDue}. ` +
+            (dueDate ? `Kindly make payment by ${dueDate}. ` : '') +
+            `Thank you. April Properties Ltd.`;
+
+        const modalElement = document.getElementById('smsReminderModal');
+        const modal = bootstrap.Modal.getOrCreateInstance(modalElement);
+        modal.show();
+    },
+    async confirmSendSmsReminder() {
+        if (!this.smsStatement || !this.smsMessage.trim()) {
+            return;
+        }
+
+        this.sendingSms = true;
+
+        try {
+            const response = await axios.post(
+                `/api/pmsstatement/${this.smsStatement.id}/send-sms`,
+                {
+                    type: 'reminder',
+                    subject: this.smsSubject,
+                    message: this.smsMessage,
+                }
+            );
+
+            if (!response.data.status) {
+                throw new Error(response.data.message || 'SMS could not be sent.');
+            }
+
+            Swal.fire({
+                icon: 'success',
+                title: 'SMS Sent',
+                text: response.data.message,
+            });
+
+            const modalElement = document.getElementById('smsReminderModal');
+            bootstrap.Modal.getInstance(modalElement)?.hide();
+
+            this.smsStatement = null;
+            this.smsSubject = '';
+            this.smsMessage = '';
+
+            await this.loadLists(this.currentPage);
+
+        } catch (error) {
+            Swal.fire({
+                icon: 'error',
+                title: 'SMS Not Sent',
+                text: error.response?.data?.message ||
+                    error.message ||
+                    'An error occurred while sending the SMS.',
+            });
+
+            // Keep the modal open so the message can be reviewed or retried.
+        } finally {
+            this.sendingSms = false;
+        }
+    },    
+    async replaceVoidedStatement(statement) {
+        const result = await Swal.fire({
+            title: 'Create Replacement Invoice?',
+            text: `A new invoice will be created to replace ${statement.ref_no}. The original voided invoice will remain in the system.`,
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonText: 'Create Replacement',
+            cancelButtonText: 'Cancel',
+            confirmButtonColor: 'darkgreen'
+        });
+
+        if (!result.isConfirmed) return;
+
+        try {
+            const response = await axios.post(
+                `/api/pmsstatement/${statement.id}/replace`
+            );
+
+            await Swal.fire({
+                icon: 'success',
+                title: 'Replacement Created',
+                text: response.data.message
+            });
+
+            this.loadLists();
+
+        } catch (error) {
+            Swal.fire({
+                icon: 'error',
+                title: 'Replacement Failed',
+                text: error.response?.data?.message
+                    || 'Unable to create replacement invoice.'
+            });
+        }
+    },    
+    async voidStatement(statement) {
+        const { value: reason } = await Swal.fire({
+            title: 'Void Statement?',
+            text: `You are about to void statement #${statement.id}. This action will be recorded in the audit trail.`,
+            input: 'textarea',
+            inputLabel: 'Reason for voiding',
+            inputPlaceholder: 'Enter the reason for voiding this statement...',
+            inputAttributes: {
+                maxlength: 1000
+            },
+            showCancelButton: true,
+            confirmButtonText: 'Void Statement',
+            confirmButtonColor: '#dc3545',
+            cancelButtonText: 'Cancel',
+            inputValidator: (value) => {
+                if (!value || !value.trim()) {
+                    return 'Please provide a reason for voiding.';
+                }
+            }
+        });
+
+        if (!reason) return;
+
+        try {
+            const response = await axios.put(
+                `/api/pmsstatement/${statement.id}/void`,
+                { reason: reason.trim() }
+            );
+
+            Swal.fire(
+                'Voided!',
+                response.data.message,
+                'success'
+            );
+
+            // Refresh your statements list
+            this.loadLists();
+
+        } catch (error) {
+            Swal.fire(
+                'Unable to Void',
+                error.response?.data?.message || 'Something went wrong.',
+                'error'
+            );
+        }
+    },    
     navigateTo(location){
         this.$router.push(location)
     },
@@ -2815,15 +3577,17 @@ async voidStatement(statement) {
         ) {
             return;
         }
-
+        this.selectedSmsReminderIds = [];
         this.loadLists(page);
     },
     searchInvoices() {
-        this.loadLists(1);
+      this.selectedSmsReminderIds = [];
+      this.loadLists(1);
     },
 
     clearSearch() {
         this.searchTerm = '';
+        this.selectedSmsReminderIds = [];
         this.loadLists(1);
     },
     calculateTotalAmountPaid() {
@@ -2839,12 +3603,94 @@ async voidStatement(statement) {
 
       return this.statements.reduce((total, statement) => total + (statement[property] || 0), 0);
     },
+async sendSmsActivity(statement, type, message, subject = '') {
+    try {
+        const response = await axios.post(
+            `/api/pmsstatement/${statement.id}/send-sms`,
+            {
+                type,
+                subject,
+                message,
+            }
+        );
+
+        if (!response.data.status) {
+            throw new Error(response.data.message || 'SMS failed.');
+        }
+
+        toast.fire({
+            icon: 'success',
+            title: response.data.message,
+        });
+
+        // Refresh counts using the existing paginated endpoint.
+        await this.loadLists(this.currentPage);
+
+        return true;
+
+    } catch (error) {
+        const message =
+            error.response?.data?.message ||
+            error.message ||
+            'Unable to send SMS.';
+
+        Swal.fire({
+            icon: 'error',
+            title: 'SMS not sent',
+            text: message,
+        });
+
+        return false;
+    }
+},    
   },
   components : {
       TheMaster,
   },
   computed:
   {
+eligibleSmsStatements() {
+    return this.statements.filter(statement =>
+        this.isEligibleForSmsReminder(statement)
+    );
+},
+
+allEligibleSmsSelected() {
+    return this.eligibleSmsStatements.length > 0 &&
+        this.eligibleSmsStatements.every(statement =>
+            this.selectedSmsReminderIds.includes(statement.id)
+        );
+},
+
+someEligibleSmsSelected() {
+    return this.eligibleSmsStatements.some(statement =>
+        this.selectedSmsReminderIds.includes(statement.id)
+    );
+},
+
+bulkSmsPreviews() {
+    return this.bulkSmsRecipients.map(statement => {
+        const tenant = statement.tenant || {};
+
+        const name = `${tenant.first_name || ''} ${tenant.last_name || ''}`.trim();
+
+        const dueDate = this.calculateDueDate(statement) || 'the due date';
+
+        const message = this.bulkSmsTemplate
+            .replace(/\{name\}/g, name)
+            .replace(/\{month\}/g, statement.rent_month || 'current month')
+            .replace(/\{balance\}/g, this.formatNumber(statement.balance))
+            .replace(/\{dueDate\}/g, dueDate);
+
+        return {
+            id: statement.id,
+            name,
+            phone: tenant.phone_number,
+            balance: this.formatNumber(statement.balance),
+            message
+        };
+    });
+},    
     // Computed property to calculate total due
     totalDue() {
       return this.calculateTotal('total');

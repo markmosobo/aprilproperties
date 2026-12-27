@@ -9,6 +9,8 @@ use App\Models\PmsTenant;
 use App\Models\PmsTenancy;
 use App\Models\PmsUnit;
 use App\Models\InvoiceAudit;
+use App\Models\SmsReminder;
+use App\Models\SmsReceipt;
 
 class PmsStatement extends Model
 {
@@ -75,5 +77,15 @@ class PmsStatement extends Model
     {
         return $this->belongsTo(PmsTenancy::class, 'pms_tenancy_id');
     }
+
+    public function smsReminders()
+    {
+        return $this->hasMany(SmsReminder::class, 'statement_id');
+    }
+
+    public function smsReceipts()
+    {
+        return $this->hasMany(SmsReceipt::class, 'statement_id');
+    }    
 
 }

@@ -386,6 +386,10 @@ class ListController extends Controller
                 'property:id,name,account_number,paybill_number',
                 'tenant:id,first_name,last_name,phone_number,email_address',
                 'unit:id,unit_number,account_number,paybill_number,monthly_rent,security_fee,garbage_fee,type',
+            ])
+            ->withCount([
+                'smsReminders',
+                'smsReceipts',
             ]);
 
         if ($search !== '') {
