@@ -358,6 +358,31 @@ Route::post(
     [PmsStatementController::class, 'sendSmsActivity']
 );
 
+Route::post(
+    '/pmstenant/{id}/send-custom-sms',
+    [PmsTenantController::class, 'sendCustomSms']
+);
+
+Route::post(
+    '/pmstenants/send-bulk-sms',
+    [PmsTenantController::class, 'sendBulkSms']
+);
+
+Route::post(
+    '/pmslandlord/{id}/send-custom-sms',
+    [LandlordController::class, 'sendCustomSms']
+);
+
+Route::post(
+    '/pmslandlords/send-bulk-sms',
+    [LandlordController::class, 'sendBulkSms']
+);
+
+Route::get(
+    '/monthly-rent-statement',
+    [PmsStatementController::class, 'monthlyRentStatement']
+);
+
 //generate invoices
 Route::post('/generate-monthly-statements', [PmsStatementController::class, 'generateMonthlyStatements']);
 

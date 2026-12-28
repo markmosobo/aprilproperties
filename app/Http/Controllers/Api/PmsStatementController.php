@@ -666,7 +666,7 @@ public function invoice(Request $request, $id)
             'status' => 0,
             'total' => $monthlyTotal,
             'paid' => 0,
-            'balance' => 0,
+            'balance' => $balance,
             'prev_arrears' => $prevArrears,
             'overpayment' => $overPayment,
         ];
@@ -1091,220 +1091,479 @@ public function invoice(Request $request, $id)
         });
     }
 
-public function statementAudit(Request $request, $id)
-{
-    $statement = PmsStatement::with([
-        'tenant',
-        'property',
-        'unit',
-    ])->findOrFail($id);
+    public function statementAudit(Request $request, $id)
+    {
+        $statement = PmsStatement::with([
+            'tenant',
+            'property',
+            'unit',
+        ])->findOrFail($id);
 
-    $audits = $statement->audits()
-        ->with('user:id,first_name,last_name,email')
-        ->orderBy('created_at', 'desc')
-        ->paginate(15);
+        $audits = $statement->audits()
+            ->with('user:id,first_name,last_name,email')
+            ->orderBy('created_at', 'desc')
+            ->paginate(15);
 
-    return response()->json([
-        'statement' => $statement,
-        'audits' => $audits,
-    ]);
-}   
+        return response()->json([
+            'statement' => $statement,
+            'audits' => $audits,
+        ]);
+    }   
 
 
 
-public function replaceVoidedStatement(Request $request, $id)
-{
+    public function replaceVoidedStatement(Request $request, $id)
+    {
 
-    return DB::transaction(function () use ($id) {
+        return DB::transaction(function () use ($id) {
 
-        // Lock the original statement
-        $original = PmsStatement::where('id', $id)
-            ->lockForUpdate()
-            ->firstOrFail();
+            // Lock the original statement
+            $original = PmsStatement::where('id', $id)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        // Only voided statements can be replaced
-        if (!$original->is_void) {
+            // Only voided statements can be replaced
+            if (!$original->is_void) {
+                return response()->json([
+                    'status' => false,
+                    'message' => 'Only voided statements can be replaced.'
+                ], 422);
+            }
+
+            // Prevent multiple replacements
+            if ($original->replacement_statement_id) {
+                return response()->json([
+                    'status' => false,
+                    'message' => 'This statement already has a replacement.'
+                ], 422);
+            }
+
+            // Check for an existing active invoice
+            $existingInvoice = PmsStatement::where(
+                    'pms_tenancy_id',
+                    $original->pms_tenancy_id
+                )
+                ->where('rent_month', $original->rent_month)
+                ->where('is_void', false)
+                ->where('id', '!=', $original->id)
+                ->lockForUpdate()
+                ->first();
+
+            // Generate a fresh invoice reference
+            $newReference = 'INV'
+                . now()->format('YmdHis')
+                . $original->pms_tenant_id;
+
+            // Copy original billing details
+            $replacement = $original->replicate();
+
+            $replacement->ref_no = $newReference;
+
+            // Reset payment and settlement details
+            $replacement->paid = 0;
+
+            $replacement->balance =
+                (float) $replacement->total
+                + (float) ($replacement->prev_arrears ?? 0)
+                - (float) ($replacement->overpayment ?? 0);
+
+            $replacement->status = $replacement->balance <= 0 ? 1 : 0;
+
+            // Reset void information
+            $replacement->is_void = false;
+            $replacement->voided_at = null;
+            $replacement->voided_by = null;
+            $replacement->void_reason = null;
+
+            // Link replacement to original
+            $replacement->replaces_statement_id = $original->id;
+            $replacement->replacement_statement_id = null;
+
+            $replacement->save();
+
+            // Link original to replacement
+            $original->replacement_statement_id = $replacement->id;
+            $original->save();
+
+            // Audit the original statement
+            InvoiceAudit::create([
+                'invoice_id' => $original->id,
+                'user_id' => auth()->id(),
+                'action' => 'replacement_issued',
+                'description' => 'Replacement invoice issued: ' . $replacement->ref_no,
+                'old_values' => [
+                    'replacement_statement_id' => null,
+                ],
+                'new_values' => [
+                    'replacement_statement_id' => $replacement->id,
+                    'replacement_ref_no' => $replacement->ref_no,
+                ],
+                'created_at' => now(),
+            ]);
+
+            // Audit the new statement
+            InvoiceAudit::create([
+                'invoice_id' => $replacement->id,
+                'user_id' => auth()->id(),
+                'action' => 'replacement_created',
+                'description' => 'Replacement for invoice ' . $original->ref_no,
+                'old_values' => null,
+                'new_values' => [
+                    'replaces_statement_id' => $original->id,
+                    'replaces_ref_no' => $original->ref_no,
+                    'total' => $replacement->total,
+                    'paid' => 0,
+                    'balance' => $replacement->balance,
+                ],
+                'created_at' => now(),
+            ]);
+
+            return response()->json([
+                'status' => true,
+                'message' => 'Replacement invoice created successfully.',
+                'original' => $original->fresh(),
+                'replacement' => $replacement->fresh(),
+            ], 201);
+        });
+    }
+
+    public function sendSmsActivity(
+        Request $request,
+        $id,
+        UwaziiSmsService $uwaziiSms
+    ) {
+        $validated = $request->validate([
+            'type' => 'required|in:reminder,receipt',
+            'subject' => 'nullable|string|max:255',
+            'message' => 'required|string|max:5000',
+        ]);
+
+        $statement = PmsStatement::with('tenant')->findOrFail($id);
+
+        if (!$statement->tenant) {
             return response()->json([
                 'status' => false,
-                'message' => 'Only voided statements can be replaced.'
+                'message' => 'No tenant is associated with this invoice.',
             ], 422);
         }
 
-        // Prevent multiple replacements
-        if ($original->replacement_statement_id) {
+        $phone = $statement->tenant->phone_number;
+
+        if (!$phone) {
             return response()->json([
                 'status' => false,
-                'message' => 'This statement already has a replacement.'
+                'message' => 'The tenant does not have a registered phone number.',
             ], 422);
         }
 
-        // Check for an existing active invoice
-        $existingInvoice = PmsStatement::where(
-                'pms_tenancy_id',
-                $original->pms_tenancy_id
-            )
-            ->where('rent_month', $original->rent_month)
-            ->where('is_void', false)
-            ->where('id', '!=', $original->id)
-            ->lockForUpdate()
-            ->first();
-
-        // Generate a fresh invoice reference
-        $newReference = 'INV'
-            . now()->format('YmdHis')
-            . $original->pms_tenant_id;
-
-        // Copy original billing details
-        $replacement = $original->replicate();
-
-        $replacement->ref_no = $newReference;
-
-        // Reset payment and settlement details
-        $replacement->status = 0;
-        $replacement->paid = 0;
-        $replacement->balance = $original->total;
-
-        // Reset void information
-        $replacement->is_void = false;
-        $replacement->voided_at = null;
-        $replacement->voided_by = null;
-        $replacement->void_reason = null;
-
-        // Link replacement to original
-        $replacement->replaces_statement_id = $original->id;
-        $replacement->replacement_statement_id = null;
-
-        $replacement->save();
-
-        // Link original to replacement
-        $original->replacement_statement_id = $replacement->id;
-        $original->save();
-
-        // Audit the original statement
-        InvoiceAudit::create([
-            'invoice_id' => $original->id,
-            'user_id' => auth()->id(),
-            'action' => 'replacement_issued',
-            'description' => 'Replacement invoice issued: ' . $replacement->ref_no,
-            'old_values' => [
-                'replacement_statement_id' => null,
-            ],
-            'new_values' => [
-                'replacement_statement_id' => $replacement->id,
-                'replacement_ref_no' => $replacement->ref_no,
-            ],
-            'created_at' => now(),
-        ]);
-
-        // Audit the new statement
-        InvoiceAudit::create([
-            'invoice_id' => $replacement->id,
-            'user_id' => auth()->id(),
-            'action' => 'replacement_created',
-            'description' => 'Replacement for invoice ' . $original->ref_no,
-            'old_values' => null,
-            'new_values' => [
-                'replaces_statement_id' => $original->id,
-                'replaces_ref_no' => $original->ref_no,
-                'total' => $replacement->total,
-                'paid' => 0,
-                'balance' => $replacement->balance,
-            ],
-            'created_at' => now(),
-        ]);
-
-        return response()->json([
-            'status' => true,
-            'message' => 'Replacement invoice created successfully.',
-            'original' => $original->fresh(),
-            'replacement' => $replacement->fresh(),
-        ], 201);
-    });
-}
-
-public function sendSmsActivity(
-    Request $request,
-    $id,
-    UwaziiSmsService $uwaziiSms
-) {
-    $validated = $request->validate([
-        'type' => 'required|in:reminder,receipt',
-        'subject' => 'nullable|string|max:255',
-        'message' => 'required|string|max:5000',
-    ]);
-
-    $statement = PmsStatement::with('tenant')->findOrFail($id);
-
-    if (!$statement->tenant) {
-        return response()->json([
-            'status' => false,
-            'message' => 'No tenant is associated with this invoice.',
-        ], 422);
-    }
-
-    $phone = $statement->tenant->phone_number;
-
-    if (!$phone) {
-        return response()->json([
-            'status' => false,
-            'message' => 'The tenant does not have a registered phone number.',
-        ], 422);
-    }
-
-    // A receipt should only be issued when a payment has been recorded.
-    if ($validated['type'] === 'receipt' && (float) $statement->paid <= 0) {
-        return response()->json([
-            'status' => false,
-            'message' => 'There is no recorded payment for this invoice.',
-        ], 422);
-    }
-
-    try {
-        // Send using the server-side Uwazii service.
-        $result = $uwaziiSms->sendSms(
-            $phone,
-            $validated['message']
-        );
-
-        // Record only after the provider reports successful processing.
-        if ($validated['type'] === 'reminder') {
-            $record = SmsReminder::create([
-                'statement_id' => $statement->id,
-                'pms_tenant_id' => $statement->pms_tenant_id,
-                'subject' => $validated['subject'] ?? 'Invoice Reminder',
-                'message' => $validated['message'],
-            ]);
-        } else {
-            $record = SmsReceipt::create([
-                'statement_id' => $statement->id,
-                'pms_tenant_id' => $statement->pms_tenant_id,
-                'subject' => $validated['subject'] ?? 'Payment Receipt',
-                'message' => $validated['message'],
-            ]);
+        // A receipt should only be issued when a payment has been recorded.
+        if ($validated['type'] === 'receipt' && (float) $statement->paid <= 0) {
+            return response()->json([
+                'status' => false,
+                'message' => 'There is no recorded payment for this invoice.',
+            ], 422);
         }
 
+        try {
+            // Send using the server-side Uwazii service.
+            $result = $uwaziiSms->sendSms(
+                $phone,
+                $validated['message']
+            );
+
+            // Record only after the provider reports successful processing.
+            if ($validated['type'] === 'reminder') {
+                $record = SmsReminder::create([
+                    'statement_id' => $statement->id,
+                    'pms_tenant_id' => $statement->pms_tenant_id,
+                    'subject' => $validated['subject'] ?? 'Invoice Reminder',
+                    'message' => $validated['message'],
+                ]);
+            } else {
+                $record = SmsReceipt::create([
+                    'statement_id' => $statement->id,
+                    'pms_tenant_id' => $statement->pms_tenant_id,
+                    'subject' => $validated['subject'] ?? 'Payment Receipt',
+                    'message' => $validated['message'],
+                ]);
+            }
+
+            return response()->json([
+                'status' => true,
+                'message' => $validated['type'] === 'reminder'
+                    ? 'SMS reminder processed successfully.'
+                    : 'SMS receipt processed successfully.',
+                'data' => $record,
+                'provider_response' => $result,
+            ]);
+
+        } catch (\Throwable $e) {
+            Log::error('SMS activity failed', [
+                'statement_id' => $statement->id,
+                'type' => $validated['type'],
+                'error' => $e->getMessage(),
+            ]);
+
+            return response()->json([
+                'status' => false,
+                'message' => 'SMS could not be processed. Please try again.',
+            ], 500);
+        }
+    }
+
+
+    public function monthlyRentStatement(Request $request)
+    {
+        $request->validate([
+            'rent_month' => 'required|string',
+        ]);
+
+        $statements = PmsStatement::with([
+            'property.landlord',
+            'tenant',
+            'unit'
+        ])
+        ->where('rent_month', $request->rent_month)
+        ->where(function ($query) {
+            $query->whereNull('is_void')
+                ->orWhere('is_void', false);
+        })
+        ->get();
+
+        $properties = $statements
+            ->groupBy('pms_property_id')
+            ->map(function ($items) {
+
+                $property = $items->first()->property;
+
+                // Retrieve the landlord's commission agreement.
+                $landlord = $property
+                    ? $property->landlord
+                    : null;
+
+                // Calculate the property's billed charges.
+                $totalRent = $items->sum(function ($statement) {
+                    return (float) optional($statement->unit)->monthly_rent;
+                });
+
+                $totalGarbage = $items->sum(function ($statement) {
+                    return (float) optional($statement->unit)->garbage_fee;
+                });
+
+                $totalSecurity = $items->sum(function ($statement) {
+                    return (float) optional($statement->unit)->security_fee;
+                });
+
+                $totalWater = $items->sum('water_bill');
+                $totalElectricity = $items->sum('electricity_bill');
+
+                // --------------------------------------------------
+                // LANDLORD-BASED COMMISSION CALCULATION
+                // --------------------------------------------------
+
+                $commissionRate = (float) ($landlord->commission ?? 0);
+
+                $fixedCommission = (float) (
+                    $landlord->fixed_commission ?? 0
+                );
+
+                if ($commissionRate > 0) {
+
+                    // Percentage commission on rent billed.
+                    // Payments received do not affect this calculation.
+                    $commissionAmount = $totalRent *
+                        ($commissionRate / 100);
+
+                    $commissionType = 'percentage';
+
+                } elseif ($fixedCommission > 0) {
+
+                    // Fixed commission is charged once per property
+                    // per reporting month.
+                    $commissionAmount = $fixedCommission;
+
+                    $commissionType = 'fixed';
+
+                } else {
+
+                    // No commission agreement configured.
+                    $commissionAmount = 0;
+
+                    $commissionType = 'none';
+                }
+
+                $commissionAmount = round($commissionAmount, 2);
+
+                // --------------------------------------------------
+                // PROPERTY FINANCIAL TOTALS
+                // --------------------------------------------------
+
+                $totalPaid = $items->sum('paid');
+                $totalDeposits = $items->sum('deposit');
+
+                $totalDue = $items->sum('total');
+                $totalArrears = $items->sum('prev_arrears');
+                $totalOverpayments = $items->sum('overpayment');
+                $totalBalance = $items->sum('balance');
+
+                // --------------------------------------------------
+                // TENANT STATEMENT DETAILS
+                // --------------------------------------------------
+
+                $details = $items->values()->map(function ($statement) {
+
+                    return [
+                        'id' => $statement->id,
+
+                        'unit_number' => $statement->unit_number
+                            ?? optional($statement->unit)->unit_number,
+
+                        'tenant_name' => $statement->tenant
+                            ? trim(
+                                ($statement->tenant->first_name ?? '') . ' ' .
+                                ($statement->tenant->last_name ?? '')
+                            )
+                            : 'N/A',
+
+                        'due' => (float) ($statement->total ?? 0),
+
+                        'rent' => (float) (
+                            optional($statement->unit)->monthly_rent ?? 0
+                        ),
+
+                        'garbage' => (float) (
+                            optional($statement->unit)->garbage_fee ?? 0
+                        ),
+
+                        'security' => (float) (
+                            optional($statement->unit)->security_fee ?? 0
+                        ),
+
+                        'water' => (float) ($statement->water_bill ?? 0),
+
+                        'electricity' => (float) (
+                            $statement->electricity_bill ?? 0
+                        ),
+
+                        'arrears' => (float) ($statement->prev_arrears ?? 0),
+
+                        'deposit' => (float) ($statement->deposit ?? 0),
+
+                        'overpayment' => (float) ($statement->overpayment ?? 0),
+
+                        'paid' => (float) ($statement->paid ?? 0),
+
+                        'balance' => (float) ($statement->balance ?? 0),
+
+                        'date' => $statement->paid_at,
+
+                        'status' => $statement->status,
+
+                        'rent_month' => $statement->rent_month,
+                    ];
+                });
+
+                return [
+                    'property' => $property,
+
+                    // Landlord commission configuration.
+                    'commission_rate' => $commissionRate,
+                    'fixed_commission' => $fixedCommission,
+                    'commission_type' => $commissionType,
+                    'commission_amount' => $commissionAmount,
+
+                    // Property financial totals.
+                    'total_due' => $totalDue,
+                    'total_charges' => $totalDue,
+                    'total_rent' => $totalRent,
+                    'total_garbage' => $totalGarbage,
+                    'total_security' => $totalSecurity,
+                    'total_water' => $totalWater,
+                    'total_electricity' => $totalElectricity,
+                    'previous_arrears' => $totalArrears,
+                    'overpayments' => $totalOverpayments,
+                    'total_deposits' => $totalDeposits,
+                    'total_paid' => $totalPaid,
+                    'total_balance' => $totalBalance,
+
+                    // Tenant details.
+                    'statements' => $details,
+                ];
+            })
+            ->values();
+
+        // --------------------------------------------------
+        // OVERALL PORTFOLIO TOTALS
+        // --------------------------------------------------
+
+        $totalRent = $properties->sum('total_rent');
+        $totalGarbage = $properties->sum('total_garbage');
+        $totalSecurity = $properties->sum('total_security');
+        $totalWater = $properties->sum('total_water');
+        $totalElectricity = $properties->sum('total_electricity');
+
+        // Includes landlord-based percentage and fixed commissions.
+        $totalCommission = $properties->sum('commission_amount');
+
+        $totalPaid = $properties->sum('total_paid');
+        $totalDeposits = $properties->sum('total_deposits');
+
+        // Placeholders.
+        $expenses = 0;
+        $housingLevy = 0;
+
+        // --------------------------------------------------
+        // RECONCILIATION
+        // --------------------------------------------------
+
+        $netRentCollection = $totalPaid
+            - $totalCommission
+            - $totalDeposits
+            - $expenses
+            - $housingLevy
+            - $totalGarbage
+            - $totalWater
+            - $totalElectricity;
+
         return response()->json([
             'status' => true,
-            'message' => $validated['type'] === 'reminder'
-                ? 'SMS reminder processed successfully.'
-                : 'SMS receipt processed successfully.',
-            'data' => $record,
-            'provider_response' => $result,
-        ]);
 
-    } catch (\Throwable $e) {
-        Log::error('SMS activity failed', [
-            'statement_id' => $statement->id,
-            'type' => $validated['type'],
-            'error' => $e->getMessage(),
-        ]);
+            'rent_month' => $request->rent_month,
 
-        return response()->json([
-            'status' => false,
-            'message' => 'SMS could not be processed. Please try again.',
-        ], 500);
+            'generated_at' => now()->format('d M Y, h:i A'),
+
+            'summary' => [
+                'total_due' => $statements->sum('total'),
+                'total_charges' => $statements->sum('total'),
+                'total_rent' => $totalRent,
+                'total_garbage' => $totalGarbage,
+                'total_security' => $totalSecurity,
+                'total_water' => $totalWater,
+                'total_electricity' => $totalElectricity,
+                'previous_arrears' => $statements->sum('prev_arrears'),
+                'overpayments' => $statements->sum('overpayment'),
+                'total_deposits' => $totalDeposits,
+                'total_paid' => $totalPaid,
+                'total_balance' => $statements->sum('balance'),
+                'total_commission' => $totalCommission,
+                'properties_count' => $properties->count(),
+            ],
+
+            'reconciliation' => [
+                'total_collections' => $totalPaid,
+                'commission_on_rent_billed' => $totalCommission,
+                'deposits_received' => $totalDeposits,
+                'expenses' => $expenses,
+                'housing_levy' => $housingLevy,
+                'pay_garbage' => $totalGarbage,
+                'pay_water' => $totalWater,
+                'pay_electricity' => $totalElectricity,
+                'net_rent_collection' => $netRentCollection,
+            ],
+
+            'properties' => $properties,
+        ]);
     }
-}
 
 
 }

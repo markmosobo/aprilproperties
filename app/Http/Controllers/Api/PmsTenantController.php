@@ -13,6 +13,8 @@ use App\Models\PmsTenancy;
 use Barryvdh\DomPDF\Facade\Pdf;
 use App\Models\PmsStatement;
 use Carbon\Carbon;
+use App\Services\UwaziiSmsService;
+use Illuminate\Support\Facades\Log;
 
 class PmsTenantController extends Controller
 {
@@ -443,72 +445,234 @@ public function store(Request $request)
         ]);
     }
 
-public function downloadTenancyHistoryPdf(Request $request, $tenantId)
-{
-    $request->validate([
-        'tenancy_id' => ['nullable', 'integer', 'exists:pms_tenancies,id'],
-    ]);
+    public function downloadTenancyHistoryPdf(Request $request, $tenantId)
+    {
+        $request->validate([
+            'tenancy_id' => ['nullable', 'integer', 'exists:pms_tenancies,id'],
+        ]);
 
-    $tenant = PmsTenant::with([
-        'tenancies.property',
-        'tenancies.unit',
-    ])->findOrFail($tenantId);
+        $tenant = PmsTenant::with([
+            'tenancies.property',
+            'tenancies.unit',
+        ])->findOrFail($tenantId);
 
-    $tenancies = $tenant->tenancies;
+        $tenancies = $tenant->tenancies;
 
-    // If an individual tenancy was requested, ensure it belongs
-    // to the selected tenant.
-    if ($request->filled('tenancy_id')) {
-        $tenancies = $tenancies->filter(function ($tenancy) use ($request) {
-            return (int) $tenancy->id === (int) $request->tenancy_id;
-        });
+        // If an individual tenancy was requested, ensure it belongs
+        // to the selected tenant.
+        if ($request->filled('tenancy_id')) {
+            $tenancies = $tenancies->filter(function ($tenancy) use ($request) {
+                return (int) $tenancy->id === (int) $request->tenancy_id;
+            });
 
-        if ($tenancies->isEmpty()) {
+            if ($tenancies->isEmpty()) {
+                return response()->json([
+                    'status' => false,
+                    'message' => 'The selected tenancy does not belong to this tenant.',
+                ], 404);
+            }
+        }
+
+        $tenancies = $tenancies
+            ->sortBy('start_date')
+            ->values();
+
+        $fullName = collect([
+            $tenant->first_name,
+            $tenant->middle_name,
+            $tenant->last_name,
+        ])->filter()->implode(' ');
+
+        $activeCount = $tenancies->filter(
+            fn ($tenancy) => (int) $tenancy->status === 1
+        )->count();
+
+        $previousCount = $tenancies->count() - $activeCount;
+
+        $reportType = $request->filled('tenancy_id')
+            ? 'Individual Tenancy Summary'
+            : 'Historical Tenancy Summary';
+
+        $pdf = Pdf::loadView('pdf.tenants.tenancy-history', [
+            'tenant' => $tenant,
+            'fullName' => $fullName,
+            'tenancies' => $tenancies,
+            'activeCount' => $activeCount,
+            'previousCount' => $previousCount,
+            'reportType' => $reportType,
+            'isIndividual' => $request->filled('tenancy_id'),
+            'generatedAt' => now(),
+        ]);
+
+        $pdf->setPaper('a4', 'landscape');
+
+        $filename = $request->filled('tenancy_id')
+            ? "Tenancy-{$request->tenancy_id}-Tenant-{$tenant->id}.pdf"
+            : "Tenant-History-{$tenant->id}.pdf";
+
+        return $pdf->download($filename);
+    }
+    
+    public function sendCustomSms(
+        Request $request,
+        $id,
+        UwaziiSmsService $uwaziiSms
+    ) {
+        $validated = $request->validate([
+            'message' => 'required|string|max:5000',
+        ]);
+
+        $tenant = PmsTenant::findOrFail($id);
+
+        $phone = $tenant->phone_number;
+
+        if (!$phone) {
             return response()->json([
                 'status' => false,
-                'message' => 'The selected tenancy does not belong to this tenant.',
-            ], 404);
+                'message' => 'The tenant does not have a registered phone number.',
+            ], 422);
+        }
+
+        try {
+            // Send using the existing server-side Uwazii service.
+            $result = $uwaziiSms->sendSms(
+                $phone,
+                $validated['message']
+            );
+
+            return response()->json([
+                'status' => true,
+                'message' => 'Custom SMS processed successfully.',
+                'provider_response' => $result,
+            ]);
+
+        } catch (\Throwable $e) {
+            Log::error('Custom tenant SMS failed', [
+                'pms_tenant_id' => $tenant->id,
+                'error' => $e->getMessage(),
+            ]);
+
+            return response()->json([
+                'status' => false,
+                'message' => 'SMS could not be processed. Please try again.',
+            ], 500);
         }
     }
 
-    $tenancies = $tenancies
-        ->sortBy('start_date')
-        ->values();
 
-    $fullName = collect([
-        $tenant->first_name,
-        $tenant->middle_name,
-        $tenant->last_name,
-    ])->filter()->implode(' ');
-
-    $activeCount = $tenancies->filter(
-        fn ($tenancy) => (int) $tenancy->status === 1
-    )->count();
-
-    $previousCount = $tenancies->count() - $activeCount;
-
-    $reportType = $request->filled('tenancy_id')
-        ? 'Individual Tenancy Summary'
-        : 'Historical Tenancy Summary';
-
-    $pdf = Pdf::loadView('pdf.tenants.tenancy-history', [
-        'tenant' => $tenant,
-        'fullName' => $fullName,
-        'tenancies' => $tenancies,
-        'activeCount' => $activeCount,
-        'previousCount' => $previousCount,
-        'reportType' => $reportType,
-        'isIndividual' => $request->filled('tenancy_id'),
-        'generatedAt' => now(),
+public function sendBulkSms(
+    Request $request,
+    UwaziiSmsService $uwaziiSms
+) {
+    $validated = $request->validate([
+        'tenant_ids' => 'required|array|min:1|max:100',
+        'tenant_ids.*' => [
+            'required',
+            'integer',
+            'distinct',
+            'exists:pms_tenants,id',
+        ],
+        'message' => 'required|string|max:5000',
     ]);
 
-    $pdf->setPaper('a4', 'landscape');
+    $tenants = PmsTenant::whereIn(
+        'id',
+        $validated['tenant_ids']
+    )->get();
 
-    $filename = $request->filled('tenancy_id')
-        ? "Tenancy-{$request->tenancy_id}-Tenant-{$tenant->id}.pdf"
-        : "Tenant-History-{$tenant->id}.pdf";
+    $sent = 0;
+    $failed = 0;
+    $skipped = 0;
 
-    return $pdf->download($filename);
+    $results = [];
+
+    foreach ($tenants as $tenant) {
+
+        $tenantName = collect([
+            $tenant->first_name,
+            $tenant->middle_name,
+            $tenant->last_name,
+        ])->filter()->implode(' ');
+
+        // Never send to absorbed tenant profiles.
+        if ($tenant->consolidated_into_tenant_id !== null) {
+
+            $skipped++;
+
+            $results[] = [
+                'tenant_id' => $tenant->id,
+                'tenant_name' => $tenantName,
+                'status' => 'skipped',
+                'reason' => 'Consolidated tenant profile.',
+            ];
+
+            continue;
+        }
+
+        $phone = trim((string) $tenant->phone_number);
+
+        if ($phone === '') {
+
+            $skipped++;
+
+            $results[] = [
+                'tenant_id' => $tenant->id,
+                'tenant_name' => $tenantName,
+                'status' => 'skipped',
+                'reason' => 'Missing phone number.',
+            ];
+
+            continue;
+        }
+
+        try {
+
+            $providerResponse = $uwaziiSms->sendSms(
+                $phone,
+                $validated['message']
+            );
+
+            $sent++;
+
+            $results[] = [
+                'tenant_id' => $tenant->id,
+                'tenant_name' => $tenantName,
+                'status' => 'sent',
+            ];
+
+        } catch (\Throwable $e) {
+
+            $failed++;
+
+            Log::error('Bulk tenant SMS failed', [
+                'pms_tenant_id' => $tenant->id,
+                'phone' => $phone,
+                'error' => $e->getMessage(),
+            ]);
+
+            $results[] = [
+                'tenant_id' => $tenant->id,
+                'tenant_name' => $tenantName,
+                'status' => 'failed',
+                'reason' => 'SMS provider submission failed.',
+            ];
+
+        }
+
+    }
+
+    return response()->json([
+        'status' => true,
+        'message' => 'Bulk SMS processing completed.',
+        'summary' => [
+            'selected' => count($validated['tenant_ids']),
+            'sent' => $sent,
+            'failed' => $failed,
+            'skipped' => $skipped,
+        ],
+        'results' => $results,
+    ]);
 }
- 
+
+
 }

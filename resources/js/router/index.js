@@ -117,6 +117,7 @@ import ViewWhatsappReminders from '../views/pms/ViewWhatsappReminders.vue'
 import EditStatement from '../views/pms/EditStatement.vue'
 import SettleStatement from '../views/pms/SettleStatement.vue'
 import InvoiceStatement from '../views/pms/InvoiceStatement.vue'
+import MonthlyRentStatement from '../views/pms/MonthlyRentStatement.vue'
 
 import AwaitingInvoicing from '../views/pms/AwaitingInvoicing.vue'
 import LastMonthAwaitingInvoicing from '../views/pms/LastMonthAwaitingInvoicing.vue'
@@ -691,6 +692,12 @@ const routes = [
         component: EditPmsProperty,
         beforeEnter : guardMyroute,
     },
+    {
+        path: '/monthlyrentstatement',
+        name: 'monthlyrentstatement',
+        component: MonthlyRentStatement,
+        beforeEnter: guardMyroute,
+    },    
     {
         path:'/pmslandlords',
         name: 'pmslandlords',

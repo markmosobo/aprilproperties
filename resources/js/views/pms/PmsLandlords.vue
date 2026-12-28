@@ -65,6 +65,39 @@
                 </div>
               </div>
 
+              <!-- Bulk SMS Toolbar -->
+              <div class="row mb-3 align-items-center">
+                <div class="col-md-8">
+                  <div v-if="selectedLandlordIds.length > 0"
+                      class="alert alert-success py-2 mb-0 d-flex align-items-center justify-content-between">
+
+                    <span>
+                      <strong>{{ selectedLandlordIds.length }}</strong>
+                      landlord(s) selected
+                    </span>
+
+                    <div>
+                      <button
+                        type="button"
+                        class="btn btn-sm btn-success me-2"
+                        @click="openBulkSms"
+                      >
+                        <i class="fas fa-sms me-1"></i>
+                        Send Bulk SMS
+                      </button>
+
+                      <button
+                        type="button"
+                        class="btn btn-sm btn-outline-secondary"
+                        @click="clearLandlordSelection"
+                      >
+                        Clear Selection
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
               <div v-show="initializing" class="text-center my-4">
                 <div class="spinner-border text-primary" role="status">
                   <span class="visually-hidden">Loading...</span>
@@ -78,6 +111,15 @@
               >
                 <thead>
                   <tr>
+                    <th scope="col" style="width: 40px;">
+                      <input
+                        type="checkbox"
+                        class="form-check-input"
+                        :checked="allSmsLandlordsSelected"
+                        :disabled="smsEligibleLandlords.length === 0"
+                        @change="toggleAllSmsLandlords($event.target.checked)"
+                      />
+                    </th>
                     <th scope="col">Landlord</th>
                     <th scope="col">Type</th>
                     <th scope="col">Email Address</th>
@@ -89,6 +131,15 @@
 
                 <tbody>
                   <tr v-for="landlord in landlords" :key="landlord.id">
+                    <td>
+                      <input
+                        type="checkbox"
+                        class="form-check-input"
+                        :checked="selectedLandlordIds.includes(String(landlord.id))"
+                        :disabled="!landlord.phone_no"
+                        @change="toggleLandlordSelection(landlord, $event.target.checked)"
+                      />
+                    </td>                    
                     <td>{{ landlordDisplayName(landlord) }}</td>
 
                     <td>
@@ -137,6 +188,15 @@
                           >
                             <i class="ri-pencil-fill me-2"></i>Edit
                           </a>
+
+                          <a
+                            @click.prevent="openCustomSms(landlord)"
+                            class="dropdown-item"
+                            href="#"
+                          >
+                            <i class="fas fa-sms me-2 text-success"></i>
+                            Send Custom SMS
+                          </a>                          
 
                           <a
                             v-if="deleteLandlordPermission"
@@ -937,6 +997,167 @@
         </div>
       </div>
 
+      <!-- Individual Custom SMS Modal -->
+      <div
+        class="modal fade"
+        id="LandlordCustomSmsModal"
+        tabindex="-1"
+        aria-hidden="true"
+      >
+        <div class="modal-dialog">
+          <div class="modal-content">
+
+            <div class="modal-header">
+              <h5 class="modal-title">Send Custom SMS</h5>
+
+              <button
+                type="button"
+                class="btn-close"
+                data-bs-dismiss="modal"
+              ></button>
+            </div>
+
+            <div class="modal-body">
+
+              <div class="alert alert-light border">
+                <div>
+                  <strong>Recipient:</strong>
+                  {{ landlordDisplayName(customSmsLandlord) }}
+                </div>
+
+                <div>
+                  <strong>Phone:</strong>
+                  {{ customSmsLandlord.phone_no || 'No phone number' }}
+                </div>
+              </div>
+
+              <div class="mb-3">
+                <label class="form-label">SMS Message</label>
+
+                <textarea
+                  v-model="customSmsMessage"
+                  class="form-control"
+                  rows="5"
+                  maxlength="5000"
+                  placeholder="Type your message here..."
+                ></textarea>
+
+                <small class="text-muted">
+                  {{ customSmsMessage.length }} / 5000 characters
+                </small>
+              </div>
+
+            </div>
+
+            <div class="modal-footer">
+              <button
+                type="button"
+                class="btn btn-secondary"
+                data-bs-dismiss="modal"
+              >
+                Close
+              </button>
+
+              <button
+                type="button"
+                class="btn btn-success"
+                :disabled="sendingCustomSms || !customSmsMessage.trim() || !customSmsLandlord.phone_no"
+                @click="sendCustomSms"
+              >
+                {{ sendingCustomSms ? 'Sending...' : 'Send SMS' }}
+              </button>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+      <!-- Bulk SMS Modal -->
+      <div
+        class="modal fade"
+        id="LandlordBulkSmsModal"
+        tabindex="-1"
+        aria-hidden="true"
+      >
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+          <div class="modal-content">
+
+            <div class="modal-header">
+              <h5 class="modal-title">Send Bulk SMS to Landlords</h5>
+
+              <button
+                type="button"
+                class="btn-close"
+                data-bs-dismiss="modal"
+              ></button>
+            </div>
+
+            <div class="modal-body">
+
+              <div class="alert alert-info">
+                You are about to send a common message to
+                <strong>{{ selectedSmsLandlords.length }}</strong>
+                landlord(s).
+              </div>
+
+              <div class="mb-3">
+                <label class="form-label fw-semibold">
+                  Selected Recipients
+                </label>
+
+                <div class="border rounded p-2" style="max-height: 180px; overflow-y: auto;">
+                  <div
+                    v-for="landlord in selectedSmsLandlords"
+                    :key="landlord.id"
+                    class="d-flex justify-content-between border-bottom py-2"
+                  >
+                    <span>{{ landlordDisplayName(landlord) }}</span>
+                    <small class="text-muted">{{ landlord.phone_no }}</small>
+                  </div>
+                </div>
+              </div>
+
+              <div class="mb-3">
+                <label class="form-label">SMS Message</label>
+
+                <textarea
+                  v-model="bulkSmsMessage"
+                  class="form-control"
+                  rows="5"
+                  maxlength="5000"
+                  placeholder="Type your bulk message here..."
+                ></textarea>
+
+                <small class="text-muted">
+                  {{ bulkSmsMessage.length }} / 5000 characters
+                </small>
+              </div>
+
+            </div>
+
+            <div class="modal-footer">
+              <button
+                type="button"
+                class="btn btn-secondary"
+                data-bs-dismiss="modal"
+              >
+                Close
+              </button>
+
+              <button
+                type="button"
+                class="btn btn-success"
+                :disabled="sendingBulkSms || !bulkSmsMessage.trim() || selectedLandlordIds.length === 0"
+                @click="sendBulkSms"
+              >
+                {{ sendingBulkSms ? 'Processing...' : 'Send Bulk SMS' }}
+              </button>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
     </section>
   </TheMaster>
 </template>
@@ -981,6 +1202,16 @@ export default {
 
   data() {
     return {
+      // Individual SMS
+      customSmsLandlord: {},
+      customSmsMessage: "",
+      sendingCustomSms: false,
+
+      // Bulk SMS
+      selectedLandlordIds: [],
+      selectedSmsLandlords: [],
+      bulkSmsMessage: "",
+      sendingBulkSms: false,      
       // Landlord profile
       viewData: {},
       viewProperties: [],
@@ -1013,6 +1244,20 @@ export default {
   },
 
   computed: {
+    smsEligibleLandlords() {
+      return this.landlords.filter(landlord =>
+        !!String(landlord.phone_no || "").trim()
+      );
+    },
+
+    allSmsLandlordsSelected() {
+      return (
+        this.smsEligibleLandlords.length > 0 &&
+        this.smsEligibleLandlords.every(landlord =>
+          this.selectedLandlordIds.includes(String(landlord.id))
+        )
+      );
+    },    
     viewTotalUnits() {
       return this.viewProperties.reduce((total, property) => {
         const units = Array.isArray(property.units)
@@ -1025,7 +1270,225 @@ export default {
   },
 
   methods: {
+    // --------------------------------------------------
+    // LANDLORD SMS MANAGEMENT
+    // --------------------------------------------------
 
+    // Select or deselect an individual landlord.
+    toggleLandlordSelection(landlord, checked) {
+      const id = String(landlord.id);
+
+      if (checked) {
+        if (!this.selectedLandlordIds.includes(id)) {
+          this.selectedLandlordIds.push(id);
+          this.selectedSmsLandlords.push({ ...landlord });
+        }
+      } else {
+        this.selectedLandlordIds =
+          this.selectedLandlordIds.filter(item => item !== id);
+
+        this.selectedSmsLandlords =
+          this.selectedSmsLandlords.filter(
+            item => String(item.id) !== id
+          );
+      }
+    },
+
+    // Select or deselect all landlords with phone numbers.
+    toggleAllSmsLandlords(checked) {
+      if (checked) {
+        this.smsEligibleLandlords.forEach(landlord => {
+          const id = String(landlord.id);
+
+          if (!this.selectedLandlordIds.includes(id)) {
+            this.selectedLandlordIds.push(id);
+            this.selectedSmsLandlords.push({ ...landlord });
+          }
+        });
+      } else {
+        this.clearLandlordSelection();
+      }
+    },
+
+    // Clear all selected landlords.
+    clearLandlordSelection() {
+      this.selectedLandlordIds = [];
+      this.selectedSmsLandlords = [];
+    },
+
+    // Open individual SMS modal.
+    openCustomSms(landlord) {
+      if (!landlord.phone_no) {
+        toast.fire({
+          icon: "warning",
+          title: "This landlord has no registered phone number.",
+        });
+        return;
+      }
+
+      this.customSmsLandlord = { ...landlord };
+      this.customSmsMessage = "";
+
+      this.showModal("LandlordCustomSmsModal");
+    },
+
+    // Send individual custom SMS.
+    async sendCustomSms() {
+      if (this.sendingCustomSms) return;
+
+      const landlord = this.customSmsLandlord;
+      const message = this.customSmsMessage.trim();
+
+      if (!landlord?.id || !message) {
+        toast.fire({
+          icon: "warning",
+          title: "Please enter an SMS message.",
+        });
+        return;
+      }
+
+      this.sendingCustomSms = true;
+
+      try {
+        const response = await axios.post(
+          `/api/pmslandlord/${landlord.id}/send-custom-sms`,
+          { message }
+        );
+
+        if (response.data.status === false) {
+          throw new Error(
+            response.data.message || "SMS submission failed."
+          );
+        }
+
+        toast.fire({
+          icon: "success",
+          title: "SMS submitted successfully.",
+        });
+
+        this.logActivity(
+          `${this.current_user} sent a custom SMS to landlord ID ${landlord.id}`
+        );
+
+        this.hideModal("LandlordCustomSmsModal");
+
+        this.customSmsLandlord = {};
+        this.customSmsMessage = "";
+
+      } catch (error) {
+        console.error("Individual landlord SMS failed:", error);
+
+        Swal.fire(
+          "SMS Failed",
+          error.response?.data?.message ||
+            error.message ||
+            "Unable to send SMS. Please try again.",
+          "error"
+        );
+
+      } finally {
+        this.sendingCustomSms = false;
+      }
+    },
+
+    // Open bulk SMS modal.
+    openBulkSms() {
+      if (!this.selectedLandlordIds.length) {
+        toast.fire({
+          icon: "warning",
+          title: "Please select at least one landlord.",
+        });
+        return;
+      }
+
+      this.bulkSmsMessage = "";
+
+      this.showModal("LandlordBulkSmsModal");
+    },
+
+    // Submit bulk SMS.
+    async sendBulkSms() {
+      if (this.sendingBulkSms) return;
+
+      const message = this.bulkSmsMessage.trim();
+
+      if (!message || !this.selectedLandlordIds.length) {
+        toast.fire({
+          icon: "warning",
+          title: "Select recipients and enter your message.",
+        });
+        return;
+      }
+
+      const confirmation = await Swal.fire({
+        title: "Send Bulk SMS?",
+        text: `You are about to send an SMS to ${this.selectedLandlordIds.length} landlord(s).`,
+        icon: "question",
+        showCancelButton: true,
+        confirmButtonColor: "#006400",
+        cancelButtonColor: "#6c757d",
+        confirmButtonText: "Yes, send SMS",
+      });
+
+      if (!confirmation.isConfirmed) return;
+
+      this.sendingBulkSms = true;
+
+      try {
+        const response = await axios.post(
+          "/api/pmslandlords/send-bulk-sms",
+          {
+            landlord_ids: this.selectedLandlordIds.map(Number),
+            message,
+          }
+        );
+
+        if (response.data.status === false) {
+          throw new Error(
+            response.data.message || "Bulk SMS failed."
+          );
+        }
+
+        const summary = response.data.summary || {};
+
+        this.hideModal("LandlordBulkSmsModal");
+
+        this.logActivity(
+          `${this.current_user} sent bulk SMS to ${summary.sent || 0} landlords`
+        );
+
+        this.clearLandlordSelection();
+        this.bulkSmsMessage = "";
+
+        await Swal.fire({
+          title: "Bulk SMS Processing Complete",
+          html: `
+            <div class="text-start">
+              <p><strong>Selected:</strong> ${summary.selected ?? 0}</p>
+              <p class="text-success"><strong>Submitted:</strong> ${summary.sent ?? 0}</p>
+              <p class="text-danger"><strong>Failed:</strong> ${summary.failed ?? 0}</p>
+              <p class="text-warning"><strong>Skipped:</strong> ${summary.skipped ?? 0}</p>
+            </div>
+          `,
+          icon: summary.failed > 0 ? "warning" : "success",
+          confirmButtonColor: "#006400",
+        });
+
+      } catch (error) {
+        console.error("Bulk landlord SMS failed:", error);
+
+        Swal.fire(
+          "Bulk SMS Failed",
+          error.response?.data?.message ||
+            error.message ||
+            "Unable to process bulk SMS.",
+          "error"
+        );
+
+      } finally {
+        this.sendingBulkSms = false;
+      }
+    },
     // --------------------------------------------------
     // LANDLORD DISPLAY
     // --------------------------------------------------
@@ -1732,6 +2195,18 @@ export default {
 
         this.landlords =
           response.data.landlords || [];
+
+        const existingIds = new Set(
+          this.landlords.map(landlord => String(landlord.id))
+        );
+
+        this.selectedLandlordIds =
+          this.selectedLandlordIds.filter(id => existingIds.has(id));
+
+        this.selectedSmsLandlords =
+          this.selectedSmsLandlords.filter(landlord =>
+            existingIds.has(String(landlord.id))
+          );  
 
         this.logActivity(
           `${this.current_user} visited landlords page`

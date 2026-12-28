@@ -5,6 +5,9 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\Landlord;
+use App\Services\UwaziiSmsService;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\Rule;
 
 class LandlordController extends Controller
 {
@@ -133,4 +136,144 @@ public function single(Request $request, $id)
             'landlordproperty' => $landlordproperty
         ]);
     }
+
+public function sendCustomSms(
+    Request $request,
+    $id,
+    UwaziiSmsService $uwaziiSms
+) {
+    $validated = $request->validate([
+        'message' => 'required|string|max:5000',
+    ]);
+
+    $landlord = Landlord::findOrFail($id);
+
+    $phone = trim((string) $landlord->phone_no);
+
+    if ($phone === '') {
+        return response()->json([
+            'status' => false,
+            'message' => 'This landlord does not have a registered phone number.',
+        ], 422);
+    }
+
+    try {
+        $result = $uwaziiSms->sendSms(
+            $phone,
+            $validated['message']
+        );
+
+        return response()->json([
+            'status' => true,
+            'message' => 'Custom SMS processed successfully.',
+            'provider_response' => $result,
+        ]);
+
+    } catch (\Throwable $e) {
+
+        Log::error('Custom landlord SMS failed', [
+            'landlord_id' => $landlord->id,
+            'error' => $e->getMessage(),
+        ]);
+
+        return response()->json([
+            'status' => false,
+            'message' => 'SMS could not be processed. Please try again.',
+        ], 500);
+    }
+}
+
+public function sendBulkSms(
+    Request $request,
+    UwaziiSmsService $uwaziiSms
+) {
+    $validated = $request->validate([
+        'landlord_ids' => 'required|array|min:1|max:100',
+        'landlord_ids.*' => [
+            'required',
+            'integer',
+            'distinct',
+            Rule::exists((new Landlord)->getTable(), 'id'),
+        ],
+        'message' => 'required|string|max:5000',
+    ]);
+
+    $landlords = Landlord::whereIn(
+        'id',
+        $validated['landlord_ids']
+    )->get();
+
+    $sent = 0;
+    $failed = 0;
+    $skipped = 0;
+    $results = [];
+
+    foreach ($landlords as $landlord) {
+
+        $name = $landlord->landlord_type === 'company'
+            ? $landlord->company_name
+            : trim(
+                ($landlord->first_name ?? '') . ' ' .
+                ($landlord->last_name ?? '')
+            );
+
+        $phone = trim((string) $landlord->phone_no);
+
+        if ($phone === '') {
+            $skipped++;
+
+            $results[] = [
+                'landlord_id' => $landlord->id,
+                'landlord_name' => $name,
+                'status' => 'skipped',
+                'reason' => 'Missing phone number.',
+            ];
+
+            continue;
+        }
+
+        try {
+            $uwaziiSms->sendSms(
+                $phone,
+                $validated['message']
+            );
+
+            $sent++;
+
+            $results[] = [
+                'landlord_id' => $landlord->id,
+                'landlord_name' => $name,
+                'status' => 'sent',
+            ];
+
+        } catch (\Throwable $e) {
+
+            $failed++;
+
+            Log::error('Bulk landlord SMS failed', [
+                'landlord_id' => $landlord->id,
+                'error' => $e->getMessage(),
+            ]);
+
+            $results[] = [
+                'landlord_id' => $landlord->id,
+                'landlord_name' => $name,
+                'status' => 'failed',
+                'reason' => 'SMS provider submission failed.',
+            ];
+        }
+    }
+
+    return response()->json([
+        'status' => true,
+        'message' => 'Bulk SMS processing completed.',
+        'summary' => [
+            'selected' => count($validated['landlord_ids']),
+            'sent' => $sent,
+            'failed' => $failed,
+            'skipped' => $skipped,
+        ],
+        'results' => $results,
+    ]);
+}
 }

@@ -275,7 +275,7 @@
         Property Reports
       </li>
 
-      <!-- <li v-show="user.role_id == 1 || user.role_id == 2"
+      <li v-show="user.role_id == 1 || user.role_id == 2"
           class="nav-item">
 
         <router-link to="/monthlyrentstatement"
@@ -292,7 +292,7 @@
           </a>
         </router-link>
 
-      </li> -->
+      </li>
 
       <!-- <li v-show="user.role_id == 1 || user.role_id == 2" class="nav-heading">Website Management</li>
       <li v-show="user.role_id == 3" class="nav-heading">Profile Management</li>

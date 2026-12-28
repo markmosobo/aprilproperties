@@ -192,6 +192,37 @@
                   </div>
 
                 </div>
+<!-- BULK SMS ACTION -->
+<div
+  v-if="selectedTenantIds.length > 0"
+  class="alert alert-success d-flex justify-content-between align-items-center flex-wrap gap-2 mt-3 mb-2"
+>
+  <div>
+    <strong>{{ selectedTenantIds.length }} tenant(s) selected</strong>
+    <div class="small">
+      Ready to receive a bulk SMS.
+    </div>
+  </div>
+
+  <div class="d-flex gap-2">
+    <button
+      type="button"
+      class="btn btn-sm btn-success"
+      @click="openBulkSms"
+    >
+      <i class="fas fa-paper-plane me-1"></i>
+      Compose Bulk SMS
+    </button>
+
+    <button
+      type="button"
+      class="btn btn-sm btn-outline-secondary"
+      @click="selectedTenantIds = []"
+    >
+      Clear Selection
+    </button>
+  </div>
+</div>                
               </div>
 
               <!-- LOADING -->
@@ -206,9 +237,19 @@
 
                 <table class="table table-borderless align-middle">
 
-                  <thead>
-                    <tr>
-                      <th>Full Name</th>
+<thead>
+  <tr>
+    <th style="width: 40px;">
+      <input
+        type="checkbox"
+        class="form-check-input"
+        :checked="allSmsTenantsSelected"
+        @change="toggleAllSmsTenants($event.target.checked)"
+        title="Select tenants with phone numbers on this page"
+      />
+    </th>
+
+    <th>Full Name</th>
                       <th>Property</th>
                       <th>Unit No</th>
                       <th>Status</th>
@@ -223,6 +264,16 @@
                       :key="tenant.id"
                     >
 
+                    <td>
+  <input
+    type="checkbox"
+    class="form-check-input"
+    :value="String(tenant.id)"
+    :checked="selectedTenantIds.includes(String(tenant.id))"
+    :disabled="!String(tenant.phone_number || '').trim()"
+    @change="toggleTenantSelection(tenant, $event.target.checked)"
+  />
+</td>
                       <td>
                         <strong>
                           {{ tenant.first_name }}
@@ -328,6 +379,14 @@
                               <i class="ri-file-list-3-line mr-2"></i>
                               View Invoices
                             </a>
+                            <a
+                              class="dropdown-item"
+                              href="#"
+                              @click.prevent="openCustomSms(tenant)"
+                            >
+                              <i class="fas fa-sms me-2 text-success"></i>
+                              Send Custom SMS
+                            </a>
 
                             <a
                               v-if="editTenantPermission"
@@ -377,7 +436,7 @@
 
                     <!-- EMPTY STATE -->
                     <tr v-if="filteredTenants.length === 0">
-                      <td colspan="5" class="text-center text-muted py-4">
+                      <td colspan="6" class="text-center text-muted py-4">
                         No tenants found.
                       </td>
                     </tr>
@@ -1220,256 +1279,256 @@
         </div>
 
 
-<!-- ===================================== -->
-<!-- TRANSFER TENANCY MODAL -->
-<!-- ===================================== -->
+        <!-- ===================================== -->
+        <!-- TRANSFER TENANCY MODAL -->
+        <!-- ===================================== -->
 
-<div
-  class="modal fade"
-  id="TransferTenancyModal"
-  tabindex="-1"
-  aria-labelledby="TransferTenancyModalLabel"
-  aria-hidden="true"
->
-  <div class="modal-dialog modal-lg">
-    <div class="modal-content">
+        <div
+          class="modal fade"
+          id="TransferTenancyModal"
+          tabindex="-1"
+          aria-labelledby="TransferTenancyModalLabel"
+          aria-hidden="true"
+        >
+          <div class="modal-dialog modal-lg">
+            <div class="modal-content">
 
-      <div class="modal-header">
-        <div>
-          <h5 class="modal-title" id="TransferTenancyModalLabel">
-            Transfer Tenancy
-          </h5>
-          <small class="text-muted">
-            Move an existing tenant from their current unit to another vacant unit.
-          </small>
-        </div>
+              <div class="modal-header">
+                <div>
+                  <h5 class="modal-title" id="TransferTenancyModalLabel">
+                    Transfer Tenancy
+                  </h5>
+                  <small class="text-muted">
+                    Move an existing tenant from their current unit to another vacant unit.
+                  </small>
+                </div>
 
-        <button
-          type="button"
-          class="btn-close"
-          data-bs-dismiss="modal"
-        ></button>
-      </div>
-
-      <div class="modal-body">
-
-        <div v-if="transferLoading" class="text-center py-4">
-          <div class="spinner-border text-success"></div>
-          <p class="small text-muted mt-2">Loading active tenancies...</p>
-        </div>
-
-        <form v-else class="row g-3" @submit.prevent="submitTransfer">
-
-          <div class="col-12">
-            <h6 class="text-muted border-bottom pb-2">
-              Tenant Information
-            </h6>
-          </div>
-
-          <div class="col-md-6">
-            <label class="form-label">Tenant</label>
-            <input
-              type="text"
-              class="form-control"
-              :value="transferForm.tenant_name"
-              readonly
-            />
-          </div>
-
-          <div class="col-md-6">
-            <label class="form-label">ID Number</label>
-            <input
-              type="text"
-              class="form-control"
-              :value="transferForm.id_number"
-              readonly
-            />
-          </div>
-
-          <div class="col-12 mt-4">
-            <h6 class="text-muted border-bottom pb-2">
-              Existing Tenancy
-            </h6>
-          </div>
-
-          <div class="col-12">
-            <label class="form-label">Active Tenancy *</label>
-
-            <select
-              class="form-select"
-              v-model="transferForm.tenancy_id"
-              @change="handleTransferTenancySelection"
-            >
-              <option value="">Select active tenancy</option>
-
-              <option
-                v-for="tenancy in transferActiveTenancies"
-                :key="tenancy.id"
-                :value="tenancy.id"
-              >
-                {{ tenancy.property?.name || 'Property' }}
-                -
-                {{ tenancy.unit?.unit_number || 'Unit' }}
-                (Rent: {{ tenancy.monthly_rent }})
-              </option>
-            </select>
-
-            <small class="text-muted">
-              Select the specific occupancy you want to transfer.
-            </small>
-          </div>
-
-          <div
-            v-if="transferCurrentTenancy"
-            class="col-12"
-          >
-            <div class="alert alert-secondary mb-0">
-              <strong>Current location:</strong>
-
-              {{ transferCurrentTenancy.property?.name || 'N/A' }}
-              -
-              {{ transferCurrentTenancy.unit?.unit_number || 'N/A' }}
-
-              <div class="small mt-1">
-                Current rent: KSh {{ transferCurrentTenancy.monthly_rent }}
-                |
-                Deposit: KSh {{ transferCurrentTenancy.deposit }}
+                <button
+                  type="button"
+                  class="btn-close"
+                  data-bs-dismiss="modal"
+                ></button>
               </div>
+
+              <div class="modal-body">
+
+                <div v-if="transferLoading" class="text-center py-4">
+                  <div class="spinner-border text-success"></div>
+                  <p class="small text-muted mt-2">Loading active tenancies...</p>
+                </div>
+
+                <form v-else class="row g-3" @submit.prevent="submitTransfer">
+
+                  <div class="col-12">
+                    <h6 class="text-muted border-bottom pb-2">
+                      Tenant Information
+                    </h6>
+                  </div>
+
+                  <div class="col-md-6">
+                    <label class="form-label">Tenant</label>
+                    <input
+                      type="text"
+                      class="form-control"
+                      :value="transferForm.tenant_name"
+                      readonly
+                    />
+                  </div>
+
+                  <div class="col-md-6">
+                    <label class="form-label">ID Number</label>
+                    <input
+                      type="text"
+                      class="form-control"
+                      :value="transferForm.id_number"
+                      readonly
+                    />
+                  </div>
+
+                  <div class="col-12 mt-4">
+                    <h6 class="text-muted border-bottom pb-2">
+                      Existing Tenancy
+                    </h6>
+                  </div>
+
+                  <div class="col-12">
+                    <label class="form-label">Active Tenancy *</label>
+
+                    <select
+                      class="form-select"
+                      v-model="transferForm.tenancy_id"
+                      @change="handleTransferTenancySelection"
+                    >
+                      <option value="">Select active tenancy</option>
+
+                      <option
+                        v-for="tenancy in transferActiveTenancies"
+                        :key="tenancy.id"
+                        :value="tenancy.id"
+                      >
+                        {{ tenancy.property?.name || 'Property' }}
+                        -
+                        {{ tenancy.unit?.unit_number || 'Unit' }}
+                        (Rent: {{ tenancy.monthly_rent }})
+                      </option>
+                    </select>
+
+                    <small class="text-muted">
+                      Select the specific occupancy you want to transfer.
+                    </small>
+                  </div>
+
+                  <div
+                    v-if="transferCurrentTenancy"
+                    class="col-12"
+                  >
+                    <div class="alert alert-secondary mb-0">
+                      <strong>Current location:</strong>
+
+                      {{ transferCurrentTenancy.property?.name || 'N/A' }}
+                      -
+                      {{ transferCurrentTenancy.unit?.unit_number || 'N/A' }}
+
+                      <div class="small mt-1">
+                        Current rent: KSh {{ transferCurrentTenancy.monthly_rent }}
+                        |
+                        Deposit: KSh {{ transferCurrentTenancy.deposit }}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="col-12 mt-4">
+                    <h6 class="text-muted border-bottom pb-2">
+                      Destination Tenancy
+                    </h6>
+                  </div>
+
+                  <div class="col-md-6">
+                    <label class="form-label">Destination Property *</label>
+
+                    <select
+                      class="form-select"
+                      v-model="transferForm.pms_property_id"
+                      @change="handleTransferPropertyChange"
+                    >
+                      <option value="">Select property</option>
+
+                      <option
+                        v-for="property in properties"
+                        :key="property.id"
+                        :value="property.id"
+                      >
+                        {{ property.name }}
+                      </option>
+                    </select>
+                  </div>
+
+                  <div class="col-md-6">
+                    <label class="form-label">Destination Vacant Unit *</label>
+
+                    <select
+                      class="form-select"
+                      v-model="transferForm.pms_unit_id"
+                      @change="getTransferUnitInfo"
+                      :disabled="!transferForm.pms_property_id"
+                    >
+                      <option value="">Select vacant unit</option>
+
+                      <option
+                        v-for="unit in transferUnits"
+                        :key="unit.id"
+                        :value="unit.id"
+                        :disabled="!unitHasPricing(unit)"
+                      >
+                        {{ unit.unit_number }}
+                        (Rent: {{ unit.monthly_rent ?? 'Not configured' }},
+                        Deposit: {{ unit.deposit ?? 'Not configured' }})
+                        {{ !unitHasPricing(unit) ? '- PRICING REQUIRED' : '' }}
+                      </option>
+                    </select>
+
+                    <small
+                      v-if="transferForm.pms_property_id && transferUnits.length === 0"
+                      class="text-danger"
+                    >
+                      No vacant units available for this property.
+                    </small>
+                  </div>
+
+                  <div class="col-md-6">
+                    <label class="form-label">Transfer Date *</label>
+
+                    <input
+                      type="date"
+                      class="form-control"
+                      v-model="transferForm.start_date"
+                    />
+                  </div>
+
+                  <div class="col-md-6">
+                    <label class="form-label">New Monthly Rent</label>
+
+                    <input
+                      type="number"
+                      class="form-control"
+                      :value="transferForm.monthly_rent"
+                      readonly
+                    />
+                  </div>
+
+                  <div class="col-md-6">
+                    <label class="form-label">New Security Deposit</label>
+
+                    <input
+                      type="number"
+                      class="form-control"
+                      :value="transferForm.deposit"
+                      readonly
+                    />
+                  </div>
+
+                  <div class="col-12">
+                    <div class="alert alert-warning mb-0">
+                      <strong>Important:</strong>
+                      The existing tenancy will be closed and a new tenancy created.
+                      Previous tenancy records and statements will remain unchanged.
+                      The new rent and deposit will come from the destination unit's configuration.
+                    </div>
+                  </div>
+
+                </form>
+
+              </div>
+
+              <div class="modal-footer">
+
+                <button
+                  type="button"
+                  class="btn btn-secondary"
+                  data-bs-dismiss="modal"
+                >
+                  Cancel
+                </button>
+
+                <button
+                  type="button"
+                  class="btn btn-success"
+                  :disabled="submitting || transferLoading"
+                  @click="submitTransfer"
+                >
+                  <span
+                    v-if="submitting"
+                    class="spinner-border spinner-border-sm me-1"
+                  ></span>
+
+                  {{ submitting ? 'Transferring...' : 'Confirm Transfer' }}
+                </button>
+
+              </div>
+
             </div>
           </div>
-
-          <div class="col-12 mt-4">
-            <h6 class="text-muted border-bottom pb-2">
-              Destination Tenancy
-            </h6>
-          </div>
-
-          <div class="col-md-6">
-            <label class="form-label">Destination Property *</label>
-
-            <select
-              class="form-select"
-              v-model="transferForm.pms_property_id"
-              @change="handleTransferPropertyChange"
-            >
-              <option value="">Select property</option>
-
-              <option
-                v-for="property in properties"
-                :key="property.id"
-                :value="property.id"
-              >
-                {{ property.name }}
-              </option>
-            </select>
-          </div>
-
-          <div class="col-md-6">
-            <label class="form-label">Destination Vacant Unit *</label>
-
-            <select
-              class="form-select"
-              v-model="transferForm.pms_unit_id"
-              @change="getTransferUnitInfo"
-              :disabled="!transferForm.pms_property_id"
-            >
-              <option value="">Select vacant unit</option>
-
-              <option
-                v-for="unit in transferUnits"
-                :key="unit.id"
-                :value="unit.id"
-                :disabled="!unitHasPricing(unit)"
-              >
-                {{ unit.unit_number }}
-                (Rent: {{ unit.monthly_rent ?? 'Not configured' }},
-                Deposit: {{ unit.deposit ?? 'Not configured' }})
-                {{ !unitHasPricing(unit) ? '- PRICING REQUIRED' : '' }}
-              </option>
-            </select>
-
-            <small
-              v-if="transferForm.pms_property_id && transferUnits.length === 0"
-              class="text-danger"
-            >
-              No vacant units available for this property.
-            </small>
-          </div>
-
-          <div class="col-md-6">
-            <label class="form-label">Transfer Date *</label>
-
-            <input
-              type="date"
-              class="form-control"
-              v-model="transferForm.start_date"
-            />
-          </div>
-
-          <div class="col-md-6">
-            <label class="form-label">New Monthly Rent</label>
-
-            <input
-              type="number"
-              class="form-control"
-              :value="transferForm.monthly_rent"
-              readonly
-            />
-          </div>
-
-          <div class="col-md-6">
-            <label class="form-label">New Security Deposit</label>
-
-            <input
-              type="number"
-              class="form-control"
-              :value="transferForm.deposit"
-              readonly
-            />
-          </div>
-
-          <div class="col-12">
-            <div class="alert alert-warning mb-0">
-              <strong>Important:</strong>
-              The existing tenancy will be closed and a new tenancy created.
-              Previous tenancy records and statements will remain unchanged.
-              The new rent and deposit will come from the destination unit's configuration.
-            </div>
-          </div>
-
-        </form>
-
-      </div>
-
-      <div class="modal-footer">
-
-        <button
-          type="button"
-          class="btn btn-secondary"
-          data-bs-dismiss="modal"
-        >
-          Cancel
-        </button>
-
-        <button
-          type="button"
-          class="btn btn-success"
-          :disabled="submitting || transferLoading"
-          @click="submitTransfer"
-        >
-          <span
-            v-if="submitting"
-            class="spinner-border spinner-border-sm me-1"
-          ></span>
-
-          {{ submitting ? 'Transferring...' : 'Confirm Transfer' }}
-        </button>
-
-      </div>
-
-    </div>
-  </div>
-</div>
+        </div>
 
         <!-- ===================================== -->
         <!-- TENANT HARMONISATION REVIEW MODAL -->
@@ -1671,6 +1730,212 @@
 
         </div>
 
+        <!-- INDIVIDUAL CUSTOM SMS MODAL -->
+        <div
+          class="modal fade"
+          id="CustomSmsModal"
+          tabindex="-1"
+          aria-labelledby="CustomSmsModalLabel"
+          aria-hidden="true"
+        >
+          <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+
+              <div class="modal-header">
+                <h5 class="modal-title" id="CustomSmsModalLabel">
+                  <i class="fas fa-sms text-success me-2"></i>
+                  Send Custom SMS
+                </h5>
+
+                <button
+                  type="button"
+                  class="btn-close"
+                  data-bs-dismiss="modal"
+                  aria-label="Close"
+                ></button>
+              </div>
+
+              <div class="modal-body">
+
+                <div v-if="customSmsTenant" class="mb-3">
+                  <label class="form-label">Recipient</label>
+
+                  <input
+                    type="text"
+                    class="form-control"
+                    :value="[
+                      customSmsTenant.first_name,
+                      customSmsTenant.middle_name,
+                      customSmsTenant.last_name
+                    ].filter(Boolean).join(' ')"
+                    readonly
+                  />
+                </div>
+
+                <div v-if="customSmsTenant" class="mb-3">
+                  <label class="form-label">Phone Number</label>
+
+                  <input
+                    type="text"
+                    class="form-control"
+                    :value="customSmsTenant.phone_number"
+                    readonly
+                  />
+                </div>
+
+                <div class="mb-3">
+                  <label for="customSmsMessage" class="form-label">
+                    Message
+                  </label>
+
+                  <textarea
+                    id="customSmsMessage"
+                    class="form-control"
+                    rows="5"
+                    v-model="customSmsMessage"
+                    maxlength="1000"
+                    placeholder="Type your message here..."
+                    :disabled="sendingCustomSms"
+                  ></textarea>
+
+                  <small class="text-muted">
+                    {{ customSmsMessage.length }} / 1000 characters
+                  </small>
+                </div>
+
+              </div>
+
+              <div class="modal-footer">
+
+                <button
+                  type="button"
+                  class="btn btn-secondary"
+                  data-bs-dismiss="modal"
+                  :disabled="sendingCustomSms"
+                >
+                  Cancel
+                </button>
+
+                <button
+                  type="button"
+                  class="btn btn-success"
+                  @click="sendCustomSms"
+                  :disabled="sendingCustomSms || !customSmsMessage.trim()"
+                >
+                  <span
+                    v-if="sendingCustomSms"
+                    class="spinner-border spinner-border-sm me-2"
+                  ></span>
+
+                  <i v-else class="fas fa-paper-plane me-2"></i>
+
+                  {{ sendingCustomSms ? 'Sending...' : 'Send SMS' }}
+                </button>
+
+              </div>
+
+            </div>
+          </div>
+        </div>   
+        
+        <!-- BULK CUSTOM SMS MODAL -->
+        <div
+          class="modal fade"
+          id="BulkSmsModal"
+          tabindex="-1"
+          aria-labelledby="BulkSmsModalLabel"
+          aria-hidden="true"
+        >
+          <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+
+              <div class="modal-header">
+                <h5 class="modal-title" id="BulkSmsModalLabel">
+                  <i class="fas fa-sms text-success me-2"></i>
+                  Bulk SMS
+                </h5>
+
+                <button
+                  type="button"
+                  class="btn-close"
+                  data-bs-dismiss="modal"
+                  aria-label="Close"
+                ></button>
+              </div>
+
+              <div class="modal-body">
+
+                <div class="alert alert-info">
+                  <strong>{{ selectedSmsTenants.length }} recipients selected</strong>
+                  <div class="small">
+                    Only selected tenants with registered phone numbers will receive this message.
+                  </div>
+                </div>
+
+                <div class="mb-3">
+                  <label for="bulkSmsMessage" class="form-label">
+                    Message
+                  </label>
+
+                  <textarea
+                    id="bulkSmsMessage"
+                    class="form-control"
+                    rows="5"
+                    v-model="bulkSmsMessage"
+                    maxlength="1000"
+                    placeholder="Type your message here..."
+                    :disabled="sendingBulkSms"
+                  ></textarea>
+
+                  <small class="text-muted">
+                    {{ bulkSmsMessage.length }} / 1000 characters
+                  </small>
+                </div>
+
+                <div class="alert alert-warning mb-0">
+                  Please verify your message and recipient count before sending.
+                  SMS charges may apply to every recipient.
+                </div>
+
+              </div>
+
+              <div class="modal-footer">
+
+                <button
+                  type="button"
+                  class="btn btn-secondary"
+                  data-bs-dismiss="modal"
+                  :disabled="sendingBulkSms"
+                >
+                  Cancel
+                </button>
+
+                <button
+                  type="button"
+                  class="btn btn-success"
+                  @click="sendBulkSms"
+                  :disabled="
+                    sendingBulkSms ||
+                    !bulkSmsMessage.trim() ||
+                    selectedSmsTenants.length === 0
+                  "
+                >
+                  <span
+                    v-if="sendingBulkSms"
+                    class="spinner-border spinner-border-sm me-2"
+                  ></span>
+
+                  <i v-else class="fas fa-paper-plane me-2"></i>
+
+                  {{ sendingBulkSms ? 'Sending...' : 'Send to Selected Tenants' }}
+                </button>
+
+              </div>
+
+            </div>
+          </div>
+        </div>        
+
       </div>
     </section>
   </TheMaster>
@@ -1698,6 +1963,15 @@ export default {
 
   data() {
     return {
+      // INDIVIDUAL CUSTOM SMS
+      customSmsTenant: null,
+      customSmsMessage: "",
+      sendingCustomSms: false,  
+// BULK SMS
+selectedTenantIds: [],
+selectedSmsTenants: [],
+bulkSmsMessage: "",
+sendingBulkSms: false,          
       transferForm: {
         tenant_id: null,
         tenant_name: "",
@@ -1811,6 +2085,22 @@ export default {
 
 
   computed: {
+// TENANTS ON CURRENT PAGE WITH PHONE NUMBERS
+smsEligibleTenants() {
+  return this.tenants.filter(tenant =>
+    !!String(tenant.phone_number || "").trim()
+  );
+},
+
+// CHECK WHETHER ALL ELIGIBLE TENANTS ON CURRENT PAGE ARE SELECTED
+allSmsTenantsSelected() {
+  return (
+    this.smsEligibleTenants.length > 0 &&
+    this.smsEligibleTenants.every(tenant =>
+      this.selectedTenantIds.includes(String(tenant.id))
+    )
+  );
+},    
     transferCurrentTenancy() {
 
       return this.transferActiveTenancies.find(
@@ -1880,6 +2170,191 @@ export default {
 
 
   methods: {
+    // =====================================
+    // INDIVIDUAL CUSTOM SMS
+    // =====================================
+
+    openCustomSms(tenant) {
+
+      if (!String(tenant.phone_number || "").trim()) {
+        Swal.fire(
+          "Missing Phone Number",
+          "This tenant does not have a registered phone number.",
+          "warning"
+        );
+        return;
+      }
+
+      this.customSmsTenant = { ...tenant };
+      this.customSmsMessage = "";
+
+      const modalElement = document.getElementById("CustomSmsModal");
+
+      const modal = bootstrap.Modal.getOrCreateInstance(modalElement);
+
+      modal.show();
+
+    },
+
+
+    async sendCustomSms() {
+
+      if (this.sendingCustomSms) return;
+
+      const message = this.customSmsMessage.trim();
+
+      if (!this.customSmsTenant?.id) return;
+
+      if (!message) {
+        Swal.fire(
+          "Message Required",
+          "Please type your message.",
+          "warning"
+        );
+        return;
+      }
+
+      this.sendingCustomSms = true;
+
+      try {
+
+        const response = await axios.post(
+          `/api/pmstenant/${this.customSmsTenant.id}/send-custom-sms`,
+          { message }
+        );
+
+        toast.fire(
+          "SMS Sent",
+          response.data.message || "Your message was submitted successfully.",
+          "success"
+        );
+
+        const modalElement = document.getElementById("CustomSmsModal");
+
+        const modal = bootstrap.Modal.getInstance(modalElement);
+
+        modal?.hide();
+
+        this.customSmsTenant = null;
+        this.customSmsMessage = "";
+
+      } catch (error) {
+
+        console.error("Custom SMS failed:", error);
+
+        Swal.fire(
+          "SMS Failed",
+          error.response?.data?.message ||
+          "Unable to send the SMS. Please try again.",
+          "error"
+        );
+
+      } finally {
+
+        this.sendingCustomSms = false;
+
+      }
+
+    },    
+  // =====================================
+// BULK SMS SELECTION
+// =====================================
+
+toggleTenantSelection(tenant, checked) {
+
+  const tenantId = String(tenant.id);
+
+  if (checked) {
+
+    // Avoid selecting the same tenant twice.
+    if (!this.selectedTenantIds.includes(tenantId)) {
+
+      this.selectedTenantIds.push(tenantId);
+
+      this.selectedSmsTenants.push({ ...tenant });
+
+    }
+
+  } else {
+
+    this.selectedTenantIds =
+      this.selectedTenantIds.filter(id => id !== tenantId);
+
+    this.selectedSmsTenants =
+      this.selectedSmsTenants.filter(
+        item => String(item.id) !== tenantId
+      );
+
+  }
+
+},
+
+
+toggleAllSmsTenants(checked) {
+
+  const currentPageIds = this.smsEligibleTenants.map(
+    tenant => String(tenant.id)
+  );
+
+  if (checked) {
+
+    this.smsEligibleTenants.forEach(tenant => {
+
+      const tenantId = String(tenant.id);
+
+      if (!this.selectedTenantIds.includes(tenantId)) {
+
+        this.selectedTenantIds.push(tenantId);
+
+        this.selectedSmsTenants.push({ ...tenant });
+
+      }
+
+    });
+
+  } else {
+
+    // Remove only current-page selections.
+    // Selections from other pages remain untouched.
+
+    this.selectedTenantIds =
+      this.selectedTenantIds.filter(
+        id => !currentPageIds.includes(id)
+      );
+
+    this.selectedSmsTenants =
+      this.selectedSmsTenants.filter(
+        tenant => !currentPageIds.includes(String(tenant.id))
+      );
+
+  }
+
+},
+
+
+openBulkSms() {
+
+  if (this.selectedTenantIds.length === 0) {
+
+    Swal.fire(
+      "No Recipients",
+      "Please select at least one tenant with a registered phone number.",
+      "warning"
+    );
+
+    return;
+
+  }
+
+  this.bulkSmsMessage = "";
+
+  const modalElement = document.getElementById("BulkSmsModal");
+
+  const modal = bootstrap.Modal.getOrCreateInstance(modalElement);
+
+  modal.show();
+
+},  
     // =====================================
     // TRANSFER TENANCY
     // =====================================
