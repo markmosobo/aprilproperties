@@ -693,9 +693,11 @@
 
             <tbody>
               <tr v-for="payment in paymentHistory" :key="payment.id">
-                <td>
-                  <small>{{ payment.payment_date }}</small>
-                </td>
+<td>
+  <div class="fw-semibold">
+    {{ formatPaymentDate(payment.payment_date) }}
+  </div>
+</td>
 
                 <td>
                   <span class="badge bg-light text-dark">
@@ -1352,6 +1354,22 @@ loadingPaymentHistory: false,
     }
   },
   methods: {
+formatPaymentDate(date) {
+    if (!date) return '—';
+
+    const parsedDate = new Date(date);
+
+    if (isNaN(parsedDate.getTime())) return '—';
+
+    return parsedDate.toLocaleString('en-KE', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true
+    });
+},    
 async loadPaymentHistory(statementId) {
     this.loadingPaymentHistory = true;
     this.paymentHistory = [];
