@@ -209,7 +209,7 @@ Route::put('property/{id}', [PropertyController::class, 'update']);
 Route::put('category/{id}', [CategoryController::class, 'update']);
 Route::put('blogcategory/{id}', [BlogCategoryController::class, 'update']);
 Route::put('blog/{id}', [BlogController::class, 'update']);
-Route::put('user/{id}', [UserController::class, 'update']);
+Route::put('user/{user}', [UserController::class, 'update']);
 Route::put('role/{id}', [RoleController::class, 'update']);
 Route::put('condition/{id}', [ConditionController::class, 'update']);
 Route::put('furnishing/{id}', [FurnishingController::class, 'update']);
@@ -393,6 +393,10 @@ Route::post('/generate-permissions/{id}', [UserController::class, 'generateUserP
 Route::delete('permission/{id}', [ListController::class, 'destroy']);
 Route::post('/save-permission', [ListController::class, 'savePermission']);
 
+Route::get(
+    '/pmspaymenthistory/{id}',
+    [PmsStatementController::class, 'paymentHistory']
+);
 
 //universal search
 Route::post('/universalsearch', [SearchController::class, 'universalSearch']);
@@ -418,6 +422,7 @@ Route::get('/lists/invoices/settled', [ListController::class, 'settledInvoices']
 Route::get('/landlords', [ListController::class, 'landlords']);
 Route::get('/dashboard', [ListController::class, 'dashboard']);
 Route::get('/lists/users', [ListController::class, 'users']);
+Route::get('/lists/roles', [ListController::class, 'users']);
 Route::get('/lists/properties', [ListController::class, 'properties']);
 Route::get('/lists/rented-units', [ListController::class, 'rentedUnits']);
 Route::get('/lists/vacant-units', [ListController::class, 'vacantUnits']);
@@ -426,6 +431,7 @@ Route::get('/lists/tenant-duplicates', [ListController::class, 'tenantDuplicates
 Route::get('/lists/renting-tenants', [ListController::class, 'rentingTenants']);
 Route::get('/lists/vacated-tenants', [ListController::class, 'vacatedTenants']);
 Route::get('/lists/expenses', [ListController::class, 'expenses']);
+Route::get('/lists/permissions', [ListController::class, 'permissions']);
 Route::get('/lists/payments', [ListController::class, 'payments']);
 Route::get('/lists/contacts', [ListController::class, 'contacts']);
 Route::get('/lists/activities', [ListController::class, 'activities']);

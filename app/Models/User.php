@@ -37,7 +37,12 @@ class User extends Authenticatable implements JWTSubject
 
     public function permissions()
     {
-        return $this->belongsToMany(Permission::class, 'user_permissions');
+        return $this->belongsToMany(
+            Permission::class,
+            'user_permissions',
+            'user_id',
+            'permission_id'
+        )->withPivot('status');
     }
 
     /**
@@ -66,4 +71,10 @@ class User extends Authenticatable implements JWTSubject
     public function getJWTCustomClaims() {
         return [];
     }
+
+    public function hasPermission(string $code): bool
+    {
+        return app(\App\Services\UserPermissionService::class)
+            ->hasPermission($this, $code);
+    }    
 }

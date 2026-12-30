@@ -152,39 +152,39 @@ export default {
         // FINANCE & BILLING
         // =====================================
 
-        // sections.push({
+        sections.push({
 
-        //   title: "FINANCE & BILLING",
+          title: "FINANCE & BILLING",
 
-        //   items: [
+          items: [
 
-        //     {
-        //       label: "Expenses",
-        //       to: "/pmsexpenses",
-        //       icon: "bi bi-wallet2"
-        //     },
+            {
+              label: "Expenses",
+              to: "/pmsexpenses",
+              icon: "bi bi-wallet2"
+            },
 
-        //     {
-        //       label: "Draft Invoices",
-        //       to: "/draft-invoices",
-        //       icon: "bi bi-file-earmark-plus"
-        //     },
+            {
+              label: "Draft Invoices",
+              to: "/draft-invoices",
+              icon: "bi bi-file-earmark-plus"
+            },
 
-        //     {
-        //       label: "Issued Invoices",
-        //       to: "/invoicestosettle",
-        //       icon: "bi bi-file-earmark-text"
-        //     },
+            {
+              label: "Issued Invoices",
+              to: "/invoicestosettle",
+              icon: "bi bi-file-earmark-text"
+            },
 
-        //     {
-        //       label: "Settled Invoices",
-        //       to: "/settledinvoices",
-        //       icon: "bi bi-file-earmark-check"
-        //     }
+            {
+              label: "Settled Invoices",
+              to: "/settledinvoices",
+              icon: "bi bi-file-earmark-check"
+            }
 
-        //   ]
+          ]
 
-        // });
+        });
 
 
         // =====================================

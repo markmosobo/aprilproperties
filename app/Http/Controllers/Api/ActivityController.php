@@ -10,13 +10,20 @@ use Carbon\Carbon;
 
 class ActivityController extends Controller
 {
+    /**
+     * Store an activity record.
+     */
     public function store(Request $request)
     {
-        $activity = Activity::create([
-            'description' => $request->description,
-            'user_id' => $request->user_id
+        $validated = $request->validate([
+            'description' => 'required|string',
+            'user_id' => 'required|exists:users,id',
         ]);
-        $activity->save();
+
+        $activity = Activity::create([
+            'description' => $validated['description'],
+            'user_id' => $validated['user_id'],
+        ]);
 
         return response()->json([
             'status' => true,
@@ -24,22 +31,29 @@ class ActivityController extends Controller
         ]);
     }
 
+    /**
+     * Delete an activity record.
+     */
     public function destroy(Request $request, $id)
     {
         $activity = Activity::findOrFail($id);
-        if($activity){
+
         $activity->delete();
 
         return response()->json([
             'status' => true,
-            'message' => "Activity Deleted successfully!",
+            'message' => 'Activity deleted successfully!'
         ], 200);
-        }
     }
 
+    /**
+     * Latest six activities for the dashboard.
+     */
     public function dashboardActivities(Request $request)
     {
-        $dashboardactivities = Activity::latest()->limit(6)->get();
+        $dashboardactivities = Activity::latest()
+            ->limit(6)
+            ->get();
 
         return response()->json([
             'status' => true,
@@ -47,9 +61,11 @@ class ActivityController extends Controller
         ]);
     }
 
+    /**
+     * Latest six activities belonging to a particular user.
+     */
     public function userDashboardActivities(Request $request, $id)
     {
-        // Retrieve the user by ID and check if they exist
         $user = User::find($id);
 
         if (!$user) {
@@ -59,7 +75,6 @@ class ActivityController extends Controller
             ], 404);
         }
 
-        // Fetch the latest 6 activities of the user
         $userdashboardactivities = Activity::where('user_id', $user->id)
             ->latest()
             ->limit(6)
@@ -71,9 +86,13 @@ class ActivityController extends Controller
         ]);
     }
 
+    /**
+     * User activity history with date filtering and pagination.
+     *
+     * GET /api/useractivities/{id}?from_date=2026-12-01&to_date=2026-12-30&page=1
+     */
     public function userActivities(Request $request, $id)
     {
-        // Retrieve the user by ID and check if they exist
         $user = User::find($id);
 
         if (!$user) {
@@ -83,68 +102,56 @@ class ActivityController extends Controller
             ], 404);
         }
 
-        $useractivities = Activity::latest()->where('user_id', $user->id)->get();
-        // Get today's date
-        $todayDate = Carbon::today();
+        // Validate optional date filters.
+        $validated = $request->validate([
+            'from_date' => 'nullable|date',
+            'to_date' => 'nullable|date|after_or_equal:from_date',
+        ]);
 
-        // Get today's activities
-        $usertodayactivities = Activity::latest()->where('user_id', $user->id)->whereDate('created_at', $todayDate)->get();
-        // Get the start and end date of yesterday
-        $startOfYesterday = Carbon::yesterday()->startOfDay();
-        $endOfYesterday = Carbon::yesterday()->endOfDay();
+        // Base query for this user.
+        $query = Activity::where('user_id', $user->id);
 
-        // Fetch activities for yesterday in descending order (latest first)
-        $useryesterdayactivities = Activity::where('user_id', $user->id)->whereBetween('created_at', [$startOfYesterday, $endOfYesterday])
-                                        ->orderBy('created_at', 'desc')
-                                        ->get();
-        // Get the start and end date of the current month
-        $startOfMonth = Carbon::now()->startOfMonth();
-        $endOfMonth = Carbon::now()->endOfMonth();
+        // Apply the start date.
+        if (!empty($validated['from_date'])) {
+            $query->whereDate(
+                'created_at',
+                '>=',
+                $validated['from_date']
+            );
+        }
 
-        // Fetch activities for the current month in descending order (latest first)
-        $usermonthactivities = Activity::where('user_id', $user->id)->
-                                    whereBetween('created_at', [$startOfMonth, $endOfMonth])
-                                   ->orderBy('created_at', 'desc')
-                                   ->get();
-         // Get the start and end date of the last month
-        $startOfLastMonth = Carbon::now()->subMonth()->startOfMonth();
-        $endOfLastMonth = Carbon::now()->subMonth()->endOfMonth();
+        // Apply the end date.
+        if (!empty($validated['to_date'])) {
+            $query->whereDate(
+                'created_at',
+                '<=',
+                $validated['to_date']
+            );
+        }
 
-        // Fetch activities for the last month in descending order (latest first)
-        $userlastmonthactivities = Activity::where('user_id', $user->id)->
-                                        whereBetween('created_at', [$startOfLastMonth, $endOfLastMonth])
-                                        ->orderBy('created_at', 'desc')
-                                        ->get();                          
-        // Get the start and end date of the current year
-        $startOfYear = Carbon::now()->startOfYear();
-        $endOfYear = Carbon::now()->endOfYear();
+        // Paginate the matching records.
+        $useractivities = $query
+            ->latest()
+            ->paginate(20)
+            ->withQueryString();
 
-        // Fetch activities for the current year in descending order (latest first)
-        $useryearactivities = Activity::where('user_id', $user->id)->
-                                    whereBetween('created_at', [$startOfYear, $endOfYear])
-                                   ->orderBy('created_at', 'desc')
-                                   ->get();
-        // Get the start and end date of last year
-        $startOfLastYear = Carbon::now()->subYear()->startOfYear();
-        $endOfLastYear = Carbon::now()->subYear()->endOfYear();
+        // Overall activity count, independent of the selected dates.
+        $totalActivities = Activity::where('user_id', $user->id)
+            ->count();
 
-        // Fetch activities for last year in descending order (latest first)
-        $userlastyearactivities = Activity::where('user_id', $user->id)->
-                                        whereBetween('created_at', [$startOfLastYear, $endOfLastYear])
-                                       ->orderBy('created_at', 'desc')
-                                       ->get();
+        // Today's activity count, independent of the selected dates.
+        $todayActivities = Activity::where('user_id', $user->id)
+            ->whereDate('created_at', Carbon::today())
+            ->count();
 
         return response()->json([
             'status' => true,
-                'useractivities' => $useractivities,
-                'usertodayactivities' => $usertodayactivities,
-                'useryesterdayactivities' => $useryesterdayactivities,
-                'usermonthactivities' => $usermonthactivities,
-                'userlastmonthactivities' => $userlastmonthactivities,
-                'useryearactivities' => $useryearactivities,
-                'userlastyearactivities' => $userlastyearactivities,
-        ]);                               
+            'user' => $user,
 
+            'useractivities' => $useractivities,
+
+            'total_activities' => $totalActivities,
+            'today_activities' => $todayActivities,
+        ]);
     }
-  
 }

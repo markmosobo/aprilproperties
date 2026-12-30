@@ -291,6 +291,17 @@ class ListController extends Controller
 
     }
 
+public function permissions()
+{
+    $permissions = Permission::orderBy('name', 'asc')->get();
+
+    return response()->json([
+        'status' => true,
+        'message' => 'Permissions retrieved successfully.',
+        'permissions' => $permissions,
+    ], 200);
+}
+
     public function editPermission(Request $request, $id)
     {
         $permission = Permission::findOrFail($id);
@@ -748,19 +759,27 @@ public function tenantDuplicates()
         ], 200);
     }    
 
-    public function users()
-    {
-        $users = User::latest()->with('role')->get();
-        $roles = Role::all();
-        $permissions = Permission::all();
+public function users()
+{
+    $users = User::latest()->with('role')->get();
 
-        // Return as JSON
-        return response()->json([
-            'users' => $users,
-            'roles' => $roles,
-            'permissions' => $permissions,
-        ]);
-    }    
+    $permissions = Permission::select(
+        'id',
+        'module',
+        'code',
+        'name'
+    )
+    ->orderBy('module')
+    ->orderBy('name')
+    ->get();
+
+    return response()->json([
+        'users' => $users,
+        'roles' => Role::orderBy('id')
+        ->get(['id', 'name', 'slug']),
+        'permissions' => $permissions,
+    ]);
+}   
 
     public function todayActivities()
     {

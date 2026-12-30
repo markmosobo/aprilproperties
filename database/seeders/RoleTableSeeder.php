@@ -2,32 +2,59 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 use App\Models\Role;
 
 class RoleTableSeeder extends Seeder
 {
-    /**
-     * Run the database seeds.
-     *
-     * @return void
-     */
-    public function run()
+    public function run(): void
     {
-        Role::create([
-            'id' => '1',
-            'name' => 'admin'
-        ]);
+        $roles = [
+            [
+                'name' => 'System Admin',
+                'slug' => 'admin',
+                'description' => 'Full system administration and access control.',
+                'is_system' => true,
+            ],
+            [
+                'name' => 'Support',
+                'slug' => 'support',
+                'description' => 'Technical support and operational assistance.',
+                'is_system' => true,
+            ],
+            [
+                'name' => 'Auditor',
+                'slug' => 'auditor',
+                'description' => 'Read-only access to operational and financial records.',
+                'is_system' => true,
+            ],
+            [
+                'name' => 'Staff',
+                'slug' => 'staff',
+                'description' => 'Daily property management, tenant invoicing and receipting.',
+                'is_system' => true,
+            ],
+        ];
 
-        Role::create([
-            'id' => '2',
-            'name' => 'agent'
-        ]);
+        foreach ($roles as $data) {
+            $role = Role::where('slug', $data['slug'])->first();
 
-        Role::create([
-            'id' => '3',
-            'name' => 'buyer'
-        ]);
+            if (!$role && $data['slug'] === 'admin') {
+                $role = Role::where('name', 'admin')->first();
+            }
+
+            if (!$role && $data['slug'] === 'staff') {
+                $role = Role::where('name', 'agent')->first();
+            }
+
+            if (!$role && $data['slug'] === 'auditor') {
+                $role = Role::where('name', 'buyer')->first();
+            }
+
+            $role = $role ?: new Role();
+
+            $role->fill($data);
+            $role->save();
+        }
     }
 }

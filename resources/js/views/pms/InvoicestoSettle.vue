@@ -381,106 +381,402 @@
 
 
                     <!--Settle Invoice Modal -->
-                    <div class="modal fade" id="settleTenantModal" tabindex="-1" aria-labelledby="settleTenantModalLabel" aria-hidden="true">
-                      <div class="modal-dialog">
-                        <div class="modal-content">
-                          <div class="modal-header">
-                            <h5 class="modal-title" id="settleTenantModalLabel">Settle Invoice</h5>
-                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                          </div>
-                          <div class="modal-body">
-                            <p>#{{selectedStatement.ref_no}}</p>
-                            <p v-if="selectedStatement && selectedStatement.tenant">
-                              <strong>Tenant Name:</strong> {{ selectedStatement.tenant.first_name }} {{ selectedStatement.tenant.last_name }}
-                            </p>
-                            <p v-else>
-                              <strong>Tenant Name:</strong> N/A
-                            </p>
-                            <p v-if="selectedStatement">
-                              <div class="row">
-                                <div class="col-sm-6">
-                                 <strong>Amount Due:</strong> {{ formatNumber(selectedStatement.total) }}
-                                </div>
-                                <div class="col-sm-6">
-                                 <strong>Amount Paid:</strong> {{ formatNumber(selectedStatement.paid) }}
-                                </div>
-                              </div>   
-                            </p>
-                            <p v-else>
-                              <strong>Amount Due:</strong> N/A
-                            </p>
-                            <label v-if="lastmonthBalance < 0" for="validationCustom04" class="form-label"
-                                ><span style="color: green;">Overpayment: <strong>KES {{lastmonthstatement.balance}}</strong></span>              
-                            </label>
 
-                            <label v-if="lastmonthstatement.balance > 0" for="validationCustom04" class="form-label"
-                              ><span style="color: red;">Last Month Arrears: <strong>KES {{lastmonthstatement.balance}}</strong></span></label
-                            >
-                            <p>
-                              <div class="row">
-                                <div class="col-sm-6">
-                                  <strong>Payment Method:</strong>
-                                  <select name="category" v-model="form.payment_method" class="form-select" id="payment-method-1">
-                                    <option value="0" disabled>Select Payment</option>
-                                    <option value="Mpesa" selected>MPESA</option>
-                                    <option value="Cash">Cash</option>
-                                    <option value="Bank">Bank Transfer</option>
-                                  </select>
-                                  <div v-if="errors.payment_method" class="text-danger">{{ errors.payment_method }}</div>
-                                </div>
-                                <div v-if="form.payment_method === 'Mpesa'" class="col-sm-6">
-                                  <strong>MPESA Code:</strong>
-                                  <input type="text" name="mpesa_code" v-model="form.mpesa_code" class="form-control">
-                                  <div v-if="errors.mpesa_code" class="text-danger">{{ errors.mpesa_code }}</div>
-                                </div>
-                              </div>
-                            </p>
-                            <p>
-                              <div class="row">
-                                <div class="col-sm-6">
-                                  <strong>Amount Paid:</strong>
-                                  <input type="number" :disabled="!form.payment_method" name="cash" v-model="form.cash" class="form-control">
-                                  <div v-if="errors.cash" class="text-danger">{{ errors.cash }}</div>
-                                </div>
-                                <div class="col-sm-6">
-                                  <strong>Balance</strong>
-                                  <h6 v-if="lastmonthBalance < 0">{{payableOverAmount}}</h6>
-                                  <h6 v-else>{{payableAmount}}</h6>
-                                </div>
-                              </div>    
-                            </p>
+<div
+  class="modal fade"
+  id="settleTenantModal"
+  tabindex="-1"
+  aria-labelledby="settleTenantModalLabel"
+  aria-hidden="true"
+>
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content border-0 shadow">
 
-                            <p>
-                              <button v-if="lastmonthBalance < 0" @click.prevent="applyOverPayment" :disabled="!form.cash">Apply Overpayment</button>
-                            </p>
-                            
+      <!-- HEADER -->
+      <div class="modal-header bg-light">
+        <div>
+          <h5 class="modal-title fw-bold" id="settleTenantModalLabel">
+            <i class="fas fa-file-invoice-dollar me-2 text-success"></i>
+            Settle Invoice
+          </h5>
+          <small class="text-muted">
+            Record and track tenant payments
+          </small>
+        </div>
 
-                          </div>
-                          <div class="modal-footer">
-                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-                            <button type="button" style="background-color: darkgreen; border-color: darkgreen;" class="btn btn-primary me-2" @click.prevent="confirmSettleTenant">
-                                <i class="fas fa-print"></i> Settle & Print
-                            </button>
+        <button
+          type="button"
+          class="btn-close"
+          data-bs-dismiss="modal"
+          aria-label="Close"
+        ></button>
+      </div>
 
-                            <button type="button" style="background-color: green; border-color: green;" class="btn btn-primary" :disabled="loading" @click.prevent="mailSettleTenant">
-                                <i class="fas fa-envelope"></i>
-                               
-                                <span v-if="loading">
-                                  <i class="fa fa-spinner fa-spin"></i> Settling...
-                                </span>
-                                <span v-else-if="mailing">
-                                  <i class="fa fa-spinner fa-spin"></i> Mailing...
-                                </span>
+      <div class="modal-body">
 
-                                <span v-else>
-                                  Settle & Mail
-                                </span>                                     
-                            </button>
+        <!-- STATEMENT DETAILS -->
+        <div class="d-flex justify-content-between align-items-start mb-3">
+          <div>
+            <small class="text-muted">Statement Reference</small>
+            <h6 class="fw-bold mb-1">
+              #{{ selectedStatement.ref_no }}
+            </h6>
 
-                          </div>
-                        </div>
-                      </div>
-                    </div>
+            <div v-if="selectedStatement && selectedStatement.tenant">
+              <strong>
+                {{ selectedStatement.tenant.first_name }}
+                {{ selectedStatement.tenant.last_name }}
+              </strong>
+            </div>
+
+            <small class="text-muted">
+              {{ selectedStatement.rent_month || 'Statement' }}
+            </small>
+          </div>
+
+          <span
+            class="badge"
+            :class="Number(selectedStatement.balance) <= 0
+              ? 'bg-success'
+              : 'bg-warning text-dark'"
+          >
+            {{ Number(selectedStatement.balance) <= 0 ? 'Settled' : 'Outstanding' }}
+          </span>
+        </div>
+
+        <!-- FINANCIAL SUMMARY -->
+        <div class="row g-2 mb-4">
+
+          <div class="col-4">
+            <div class="p-3 rounded bg-light h-100">
+              <small class="text-muted d-block">Amount Due</small>
+              <h6 class="fw-bold mb-0">
+                KSh {{ formatNumber(selectedStatement.total || 0) }}
+              </h6>
+            </div>
+          </div>
+
+          <div class="col-4">
+            <div class="p-3 rounded bg-light h-100">
+              <small class="text-muted d-block">Paid So Far</small>
+              <h6 class="fw-bold text-success mb-0">
+                KSh {{ formatNumber(selectedStatement.paid || 0) }}
+              </h6>
+            </div>
+          </div>
+
+          <div class="col-4">
+            <div class="p-3 rounded bg-light h-100">
+              <small class="text-muted d-block">Balance</small>
+              <h6 class="fw-bold text-danger mb-0">
+                KSh {{ formatNumber(selectedStatement.balance || 0) }}
+              </h6>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- PREVIOUS MONTH POSITION -->
+        <div
+          v-if="Number(lastmonthBalance) !== 0"
+          class="alert py-2"
+          :class="Number(lastmonthBalance) < 0 ? 'alert-success' : 'alert-warning'"
+        >
+          <div v-if="Number(lastmonthBalance) < 0">
+            <i class="fas fa-wallet me-2"></i>
+            Previous month credit:
+            <strong>
+              KSh {{ formatNumber(Math.abs(Number(lastmonthBalance))) }}
+            </strong>
+          </div>
+
+          <div v-else>
+            <i class="fas fa-exclamation-circle me-2"></i>
+            Previous month arrears:
+            <strong>
+              KSh {{ formatNumber(Number(lastmonthBalance)) }}
+            </strong>
+          </div>
+        </div>
+
+        <hr>
+
+        <!-- RECORD PAYMENT -->
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h6 class="fw-bold mb-0">
+            <i class="fas fa-money-bill-wave text-success me-2"></i>
+            Record a Payment
+          </h6>
+          <small class="text-muted">Enter the new transaction</small>
+        </div>
+
+        <div class="row g-3">
+
+          <!-- PAYMENT METHOD -->
+          <div class="col-md-6">
+            <label class="form-label fw-semibold">Payment Method</label>
+
+            <select
+              v-model="form.payment_method"
+              class="form-select"
+            >
+              <option value="" disabled>Select payment method</option>
+              <option value="Mpesa">MPESA</option>
+              <option value="Cash">Cash</option>
+              <option value="Bank">Bank Transfer</option>
+            </select>
+
+            <small v-if="errors.payment_method" class="text-danger">
+              {{ errors.payment_method }}
+            </small>
+          </div>
+
+          <!-- MPESA CODE -->
+          <div class="col-md-6" v-if="form.payment_method === 'Mpesa'">
+            <label class="form-label fw-semibold">MPESA Transaction Code</label>
+
+            <input
+              type="text"
+              v-model="form.mpesa_code"
+              class="form-control"
+              placeholder="e.g. QAB123XYZ"
+            >
+
+            <small v-if="errors.mpesa_code" class="text-danger">
+              {{ errors.mpesa_code }}
+            </small>
+          </div>
+
+          <!-- PAYMENT AMOUNT -->
+          <div class="col-md-6">
+            <label class="form-label fw-semibold">
+              Payment Amount (KSh)
+            </label>
+
+            <input
+              type="number"
+              min="0.01"
+              step="0.01"
+              v-model="form.cash"
+              class="form-control"
+              placeholder="Enter amount received"
+            >
+
+            <small class="text-muted">
+              Enter the amount received in this transaction only.
+            </small>
+
+            <small v-if="errors.cash" class="text-danger d-block">
+              {{ errors.cash }}
+            </small>
+          </div>
+
+          <!-- PAYMENT DATE -->
+          <div class="col-md-6">
+            <label class="form-label fw-semibold">Payment Date</label>
+
+            <input
+              type="datetime-local"
+              v-model="form.payment_date"
+              class="form-control"
+            >
+          </div>
+
+          <!-- NOTES -->
+          <div class="col-12">
+            <label class="form-label fw-semibold">Payment Notes (Optional)</label>
+
+            <textarea
+              v-model="form.notes"
+              class="form-control"
+              rows="2"
+              placeholder="Additional payment details..."
+            ></textarea>
+          </div>
+
+        </div>
+
+        <!-- OVERPAYMENT ACTION -->
+        <div v-if="Number(lastmonthBalance) < 0" class="mt-3">
+          <button
+            type="button"
+            class="btn btn-outline-success btn-sm"
+            @click.prevent="applyOverPayment"
+            :disabled="!form.cash"
+          >
+            <i class="fas fa-wallet me-1"></i>
+            Apply Previous Month Credit
+          </button>
+        </div>
+
+        <!-- PROJECTED BALANCE -->
+        <div class="mt-3 p-3 rounded border bg-light">
+          <div class="d-flex justify-content-between">
+            <span class="text-muted">New payment</span>
+            <strong>
+              KSh {{ formatNumber(Number(form.cash || 0)) }}
+            </strong>
+          </div>
+
+          <div class="d-flex justify-content-between mt-2">
+            <span class="text-muted">Current statement balance</span>
+            <strong>
+              KSh {{ formatNumber(Number(selectedStatement.balance || 0)) }}
+            </strong>
+          </div>
+
+          <hr class="my-2">
+
+          <div class="d-flex justify-content-between">
+            <strong>Projected balance after payment</strong>
+            <strong class="text-success">
+              KSh {{
+                formatNumber(
+                  Number(selectedStatement.balance || 0) -
+                  Number(form.cash || 0)
+                )
+              }}
+            </strong>
+          </div>
+
+          <small class="text-muted d-block mt-2">
+            This is an estimate. Final balances are calculated by the server
+            when the payment is saved.
+          </small>
+        </div>
+
+        <hr class="my-4">
+
+        <!-- PAYMENT HISTORY -->
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <div>
+            <h6 class="fw-bold mb-0">
+              <i class="fas fa-history text-primary me-2"></i>
+              Payment History
+            </h6>
+            <small class="text-muted">
+              Previous transactions against this statement
+            </small>
+          </div>
+
+          <span class="badge bg-primary">
+            {{ paymentHistory.length }} Transactions
+          </span>
+        </div>
+
+        <div v-if="loadingPaymentHistory" class="text-center py-3">
+          <div class="spinner-border spinner-border-sm text-primary"></div>
+          <small class="text-muted ms-2">Loading payment history...</small>
+        </div>
+
+        <div
+          v-else-if="paymentHistory.length === 0"
+          class="text-center py-4 bg-light rounded"
+        >
+          <i class="fas fa-receipt fa-2x text-muted mb-2"></i>
+          <p class="mb-0 fw-semibold">No payment history found</p>
+          <small class="text-muted">
+            Payments recorded against this statement will appear here.
+          </small>
+        </div>
+
+        <div v-else class="table-responsive">
+          <table class="table table-sm table-hover align-middle">
+            <thead class="table-light">
+              <tr>
+                <th>Date</th>
+                <th>Method</th>
+                <th>Reference</th>
+                <th class="text-end">Amount</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              <tr v-for="payment in paymentHistory" :key="payment.id">
+                <td>
+                  <small>{{ payment.payment_date }}</small>
+                </td>
+
+                <td>
+                  <span class="badge bg-light text-dark">
+                    {{ payment.payment_method || 'N/A' }}
+                  </span>
+                </td>
+
+                <td>
+                  <small>{{ payment.mpesa_code || '—' }}</small>
+                </td>
+
+                <td class="text-end fw-semibold text-success">
+                  KSh {{ formatNumber(payment.amount_paid) }}
+                </td>
+              </tr>
+            </tbody>
+
+            <tfoot class="table-light">
+              <tr>
+                <th colspan="3">Total Recorded Payments</th>
+                <th class="text-end">
+                  KSh {{
+                    formatNumber(
+                      paymentHistory.reduce(
+                        (sum, payment) => sum + Number(payment.amount_paid || 0),
+                        0
+                      )
+                    )
+                  }}
+                </th>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+
+      </div>
+
+      <!-- FOOTER -->
+      <div class="modal-footer bg-light">
+
+        <button
+          type="button"
+          class="btn btn-secondary"
+          data-bs-dismiss="modal"
+        >
+          Close
+        </button>
+
+        <button
+          type="button"
+          class="btn btn-success"
+          :disabled="loading || mailing || !form.cash || !form.payment_method"
+          @click.prevent="confirmSettleTenant"
+        >
+          <i class="fas fa-print me-1"></i>
+          Settle & Print
+        </button>
+
+        <button
+          type="button"
+          class="btn btn-primary"
+          :disabled="loading || mailing || !form.cash || !form.payment_method"
+          @click.prevent="mailSettleTenant"
+        >
+          <span v-if="loading || mailing">
+            <i class="fas fa-spinner fa-spin me-1"></i>
+            Processing...
+          </span>
+
+          <span v-else>
+            <i class="fas fa-envelope me-1"></i>
+            Settle & Mail
+          </span>
+        </button>
+
+      </div>
+
+    </div>
+  </div>
+</div>
+
 
                     <!--Edit Invoice Modal -->
                     <div class="modal fade" id="EditInvoiceModal" tabindex="-1" aria-labelledby="EditInvoiceModalLabel" aria-hidden="true">
@@ -961,6 +1257,8 @@ window.toast = toast;
 export default {
   data(){
     return {
+paymentHistory: [],
+loadingPaymentHistory: false,      
       selectedSmsReminderIds: [],
 
       bulkSmsRecipients: [],
@@ -1035,7 +1333,9 @@ export default {
         amountPaid: '',
         balAmount: '',
         prev_arrears: '',
-        overpayment: ''
+        overpayment: '',
+        payment_date: '',
+        notes: ''
       },
       errors: {
         cash: '',
@@ -1052,6 +1352,32 @@ export default {
     }
   },
   methods: {
+async loadPaymentHistory(statementId) {
+    this.loadingPaymentHistory = true;
+    this.paymentHistory = [];
+
+    try {
+        const response = await axios.get(
+            `/api/pmspaymenthistory/${statementId}`
+        );
+
+        this.paymentHistory = response.data.payments || [];
+
+    } catch (error) {
+        console.error('Error loading payment history:', error);
+
+        this.paymentHistory = [];
+
+        toast.fire(
+            'Error!',
+            'Unable to load payment history.',
+            'error'
+        );
+
+    } finally {
+        this.loadingPaymentHistory = false;
+    }
+},    
     isEligibleForSmsReminder(statement) {
         if (!statement) return false;
 
@@ -2200,6 +2526,8 @@ export default {
         // Fetch last month's statement asynchronously
         await this.checkLastMonthStatement();
 
+        await this.loadPaymentHistory(statement.id);
+
         console.log(this.selectedStatement.total);
 
         this.form.cash = ''; // Reset the form field
@@ -2432,55 +2760,74 @@ export default {
 
       return `${day}/${month}/${year}`;
     }, 
-    settleInvoice() {
-        return new Promise((resolve, reject) => {
-            let payload; // Define payload variable outside the if-else blocks
-            this.paid_at = this.getCurrentTimestamp();
+async settleInvoice() {
+    try {
+        const paymentAmount = Number(this.form.cash || 0);
 
-            if (this.lastmonthBalance >= 0) {
-                payload = {
-                    mpesa_code: this.form.mpesa_code,
-                    payment_method: this.form.payment_method,
-                    paid: this.paid + this.form.cash,
-                    balance: this.payableAmount,
-                    paid_at: this.paid_at
-                };
-            } else {
-                payload = {
-                    mpesa_code: this.form.mpesa_code,
-                    payment_method: this.form.payment_method,
-                    paid: this.paid,
-                    balance: this.payableOverAmount,
-                    paid_at: this.paid_at
-                };
-            }
+        if (!paymentAmount || paymentAmount <= 0) {
+            throw new Error('Enter a valid payment amount.');
+        }
 
-            if (this.lastmonthBalance < 0) {
-                this.updateLastMonthStatement();
-            }
+        this.paid_at = this.getCurrentTimestamp();
 
-            axios.put("/api/pmssettlestatement/" + this.selectedStatement.id, payload)
-                .then(response => {
-                    console.log(response);
-                    this.statement = response.data.statement;
-                    this.amountPaid = this.statement.paid;
-                    this.balAmount = this.statement.balance;
-                    // Share invoice via email
-                    // this.sendMail(this.statement);
-                    // self.step = 1;
-                    // toast.fire(
-                    //     'Success!',
-                    //     'Invoice updated!',
-                    //     'success'
-                    // );
-                    resolve(); // Resolve the promise when settleTenant completes successfully
-                })
-                .catch(error => {
-                    console.log(error);
-                    reject(error); // Reject the promise if there's an error
-                });
-        });
-    },
+        let payload;
+
+        if (Number(this.lastmonthBalance) >= 0) {
+            payload = {
+                mpesa_code: this.form.mpesa_code,
+                payment_method: this.form.payment_method,
+
+                // Cumulative amount paid
+                paid: Number(this.paid || 0) + paymentAmount,
+
+                // Existing balance calculation
+                balance: Number(this.payableAmount),
+
+                paid_at: this.paid_at
+            };
+        } else {
+            payload = {
+                mpesa_code: this.form.mpesa_code,
+                payment_method: this.form.payment_method,
+
+                // Preserve existing overpayment calculation
+                paid: Number(this.paid),
+
+                balance: Number(this.payableOverAmount),
+
+                paid_at: this.paid_at
+            };
+        }
+
+        // New payment ledger fields
+        payload.amount_paid = paymentAmount;
+        payload.payment_date = this.form.payment_date || this.paid_at;
+        payload.notes = this.form.notes || null;
+
+        // Preserve existing previous-month credit handling
+        if (Number(this.lastmonthBalance) < 0) {
+            this.updateLastMonthStatement();
+        }
+
+        const response = await axios.put(
+            "/api/pmssettlestatement/" + this.selectedStatement.id,
+            payload
+        );
+
+        console.log(response);
+
+        this.statement = response.data.statement;
+        this.amountPaid = this.statement.paid;
+        this.balAmount = this.statement.balance;
+        await this.loadPaymentHistory(this.selectedStatement.id);
+        return response.data;
+
+    } catch (error) {
+        console.error("Settlement error:", error);
+
+        throw error;
+    }
+},
     loadLogo() {
       fetch(aprilLogo)
         .then(response => response.blob())

@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use App\Models\PmsProperty;
+use App\Models\PmsPayment;
 use App\Models\PmsTenant;
 use App\Models\PmsTenancy;
 use App\Models\PmsUnit;
@@ -86,6 +87,11 @@ class PmsStatement extends Model
     public function smsReceipts()
     {
         return $this->hasMany(SmsReceipt::class, 'statement_id');
-    }    
+    }   
+    
+    public function payments()
+    {
+        return $this->hasMany(PmsPayment::class, 'statement_id');
+    }
 
 }

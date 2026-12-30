@@ -11,6 +11,17 @@ class Role extends Model
 
     protected $fillable = [
         'name',
+        'slug',
+        'description',
+        'is_system',
     ];
 
+    protected $casts = [
+        'is_system' => 'boolean',
+    ];
+
+    public function users()
+    {
+        return $this->hasMany(User::class, 'role_id');
+    }
 }

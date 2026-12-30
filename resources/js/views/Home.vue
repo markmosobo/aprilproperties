@@ -1,7 +1,9 @@
-
 <template>
   <TheMaster>
-    <section v-if="user.role_id == 1 || user.role_id == 2" class="section dashboard modern-dashboard">
+    <section
+      v-if="permissionsLoaded && hasPermission('dashboard.view')"
+      class="section dashboard modern-dashboard"
+    >
 
       <!-- WELCOME HEADER -->
       <div class="dashboard-welcome mb-4">
@@ -17,10 +19,15 @@
         </div>
       </div>
 
-      <!-- ADMIN DASHBOARD -->
-      <template v-if="user.role_id == 1">
+      <!-- PORTFOLIO OVERVIEW -->
+      <template v-if="hasAnyPermission([
+        'properties.view',
+        'units.view',
+        'landlords.view',
+        'tenants.view',
+        'users.view'
+      ])">
 
-        <!-- PORTFOLIO OVERVIEW -->
         <div class="section-heading">
           <div>
             <h5>Portfolio Overview</h5>
@@ -30,7 +37,11 @@
 
         <div class="row g-3 mb-4">
 
-          <div class="col-xl-2 col-md-4 col-6">
+          <!-- PROPERTIES -->
+          <div
+            v-if="hasPermission('properties.view')"
+            class="col-xl-2 col-md-4 col-6"
+          >
             <div class="dashboard-card" @click="goProperties">
               <div class="metric-top">
                 <div class="metric-icon green">
@@ -43,7 +54,11 @@
             </div>
           </div>
 
-          <div class="col-xl-2 col-md-4 col-6">
+          <!-- RENTED UNITS -->
+          <div
+            v-if="hasPermission('units.view')"
+            class="col-xl-2 col-md-4 col-6"
+          >
             <div class="dashboard-card" @click="goRentedUnits">
               <div class="metric-top">
                 <div class="metric-icon blue">
@@ -56,7 +71,11 @@
             </div>
           </div>
 
-          <div class="col-xl-2 col-md-4 col-6">
+          <!-- VACANT UNITS -->
+          <div
+            v-if="hasPermission('units.view')"
+            class="col-xl-2 col-md-4 col-6"
+          >
             <div class="dashboard-card" @click="goVacantUnits">
               <div class="metric-top">
                 <div class="metric-icon orange">
@@ -69,7 +88,11 @@
             </div>
           </div>
 
-          <div class="col-xl-2 col-md-4 col-6">
+          <!-- LANDLORDS -->
+          <div
+            v-if="hasPermission('landlords.view')"
+            class="col-xl-2 col-md-4 col-6"
+          >
             <div class="dashboard-card" @click="goLandlords">
               <div class="metric-top">
                 <div class="metric-icon purple">
@@ -82,7 +105,11 @@
             </div>
           </div>
 
-          <div class="col-xl-2 col-md-4 col-6">
+          <!-- TENANTS -->
+          <div
+            v-if="hasPermission('tenants.view')"
+            class="col-xl-2 col-md-4 col-6"
+          >
             <div class="dashboard-card" @click="goTenants">
               <div class="metric-top">
                 <div class="metric-icon teal">
@@ -95,7 +122,11 @@
             </div>
           </div>
 
-          <div class="col-xl-2 col-md-4 col-6">
+          <!-- USERS -->
+          <div
+            v-if="hasPermission('users.view')"
+            class="col-xl-2 col-md-4 col-6"
+          >
             <div class="dashboard-card" @click="goUsers">
               <div class="metric-top">
                 <div class="metric-icon dark">
@@ -109,134 +140,25 @@
           </div>
 
         </div>
-
-        <!-- PORTFOLIO AND FINANCIAL ANALYTICS -->
-        <div class="row g-3 mb-4">
-
-          <div class="col-lg-4">
-            <div class="dashboard-panel h-100">
-              <div class="panel-heading">
-                <div>
-                  <h5>Occupancy Overview</h5>
-                  <span>Current unit distribution</span>
-                </div>
-                <i class="bi bi-pie-chart"></i>
-              </div>
-
-              <div class="occupancy-content">
-                <div class="occupancy-number">
-                  <h2>{{ occupancyRate }}%</h2>
-                  <span>Occupancy rate</span>
-                </div>
-
-                <div class="occupancy-track">
-                  <div
-                    class="occupancy-filled"
-                    :style="{ width: occupancyRate + '%' }"
-                  ></div>
-                </div>
-
-                <div class="occupancy-legend">
-                  <div>
-                    <span class="legend-dot occupied-dot"></span>
-                    <span>Rented Units</span>
-                    <strong>{{ pmsrentedpropertycount }}</strong>
-                  </div>
-
-                  <div>
-                    <span class="legend-dot vacant-dot"></span>
-                    <span>Vacant Units</span>
-                    <strong>{{ pmsvacantpropertycount }}</strong>
-                  </div>
-                </div>
-
-                <div class="occupancy-footer">
-                  Total units:
-                  <strong>{{ totalUnits }}</strong>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="col-lg-8">
-            <div class="dashboard-panel h-100">
-              <div class="panel-heading">
-                <div>
-                  <h5>Financial Performance</h5>
-                  <span>Monthly revenue versus expenses · {{ currentYear }}</span>
-                </div>
-                <i class="bi bi-graph-up-arrow"></i>
-              </div>
-
-              <div class="chart-container" v-if="hasFinancialData">
-                <LineChart
-                  :chartData="lineChartData"
-                  :chartOptions="lineChartOptions"
-                />
-              </div>
-
-              <div v-else class="empty-chart">
-                <i class="bi bi-bar-chart-line"></i>
-                <p>Financial performance data is not available yet.</p>
-              </div>
-            </div>
-          </div>
-
-        </div>
-
-        <!-- RECENT ACTIVITY -->
-        <div class="dashboard-panel">
-          <div class="panel-heading">
-            <div>
-              <h5>Recent Activity</h5>
-              <span>Monitor activity across the system</span>
-            </div>
-
-            <div class="activity-filter">
-              <router-link to="/activities">View all activity</router-link>
-            </div>
-          </div>
-
-          <div v-if="dashboardactivities.length" class="modern-activity">
-            <div
-              v-for="item in dashboardactivities"
-              :key="item.id"
-              class="modern-activity-item"
-            >
-              <div class="activity-indicator">
-                <i class="bi bi-activity"></i>
-              </div>
-
-              <div class="activity-description">
-                <p>{{ item.description }}</p>
-                <span>{{ getRelativeTime(item.created_at) }}</span>
-              </div>
-            </div>
-          </div>
-
-          <div v-else class="empty-state">
-            <i class="bi bi-clock-history"></i>
-            <p>No recent activity available.</p>
-          </div>
-        </div>
-
       </template>
 
-      <!-- PROPERTY OPERATIONS DASHBOARD -->
-      <template v-if="user.role_id == 2">
+      <!-- INVOICE OVERVIEW -->
+      <template v-if="hasPermission('invoices.view')">
 
         <div class="section-heading">
           <div>
-            <h5>Operational Overview</h5>
-            <p>Monitor invoicing, settlements and property occupancy.</p>
+            <h5>Invoicing Overview</h5>
+            <p>Monitor invoices awaiting processing and settlement.</p>
           </div>
         </div>
 
-        <!-- INVOICE METRICS -->
         <div class="row g-3 mb-4">
 
           <div class="col-lg-4 col-md-4 col-12">
-            <div class="dashboard-card operational-card" @click="goAwaitingInvoicing">
+            <div
+              class="dashboard-card operational-card"
+              @click="goAwaitingInvoicing"
+            >
               <div class="metric-top">
                 <div class="metric-icon orange">
                   <i class="bi bi-file-earmark-plus"></i>
@@ -245,12 +167,17 @@
               </div>
               <h3>{{ awaitingInvoicingCount }}</h3>
               <p>Awaiting Invoicing</p>
-              <span class="card-link">Prepare invoices <i class="bi bi-arrow-right"></i></span>
+              <span class="card-link">
+                Prepare invoices <i class="bi bi-arrow-right"></i>
+              </span>
             </div>
           </div>
 
           <div class="col-lg-4 col-md-4 col-12">
-            <div class="dashboard-card operational-card" @click="goAwaitingSettling">
+            <div
+              class="dashboard-card operational-card"
+              @click="goAwaitingSettling"
+            >
               <div class="metric-top">
                 <div class="metric-icon blue">
                   <i class="bi bi-receipt"></i>
@@ -259,12 +186,17 @@
               </div>
               <h3>{{ awaitingSettlingCount }}</h3>
               <p>Awaiting Settlement</p>
-              <span class="card-link">Review invoices <i class="bi bi-arrow-right"></i></span>
+              <span class="card-link">
+                Review invoices <i class="bi bi-arrow-right"></i>
+              </span>
             </div>
           </div>
 
           <div class="col-lg-4 col-md-4 col-12">
-            <div class="dashboard-card operational-card" @click="goSettledInvoices">
+            <div
+              class="dashboard-card operational-card"
+              @click="goSettledInvoices"
+            >
               <div class="metric-top">
                 <div class="metric-icon green">
                   <i class="bi bi-file-earmark-check"></i>
@@ -273,161 +205,226 @@
               </div>
               <h3>{{ settledInvoicesCount }}</h3>
               <p>Settled Invoices</p>
-              <span class="card-link">View settled invoices <i class="bi bi-arrow-right"></i></span>
+              <span class="card-link">
+                View settled invoices <i class="bi bi-arrow-right"></i>
+              </span>
             </div>
           </div>
 
         </div>
-
-        <!-- PROPERTY OVERVIEW -->
-        <div class="section-heading">
-          <div>
-            <h5>Property Portfolio</h5>
-            <p>Current occupancy and stakeholder overview.</p>
-          </div>
-        </div>
-
-        <div class="row g-3 mb-4">
-
-          <div class="col-lg-3 col-md-6 col-6">
-            <div class="dashboard-card" @click="goProperties">
-              <div class="metric-top">
-                <div class="metric-icon green">
-                  <i class="bi bi-buildings"></i>
-                </div>
-              </div>
-              <h3>{{ pmsPropertyCount }}</h3>
-              <p>Managed Properties</p>
-            </div>
-          </div>
-
-          <div class="col-lg-3 col-md-6 col-6">
-            <div class="dashboard-card" @click="goRentedUnits">
-              <div class="metric-top">
-                <div class="metric-icon blue">
-                  <i class="bi bi-house-check"></i>
-                </div>
-              </div>
-              <h3>{{ pmsrentedpropertycount }}</h3>
-              <p>Rented Units</p>
-            </div>
-          </div>
-
-          <div class="col-lg-3 col-md-6 col-6">
-            <div class="dashboard-card" @click="goVacantUnits">
-              <div class="metric-top">
-                <div class="metric-icon orange">
-                  <i class="bi bi-house-exclamation"></i>
-                </div>
-              </div>
-              <h3>{{ pmsvacantpropertycount }}</h3>
-              <p>Vacant Units</p>
-            </div>
-          </div>
-
-          <div class="col-lg-3 col-md-6 col-6">
-            <div class="dashboard-card">
-              <div class="metric-top">
-                <div class="metric-icon teal">
-                  <i class="bi bi-speedometer2"></i>
-                </div>
-              </div>
-              <h3>{{ occupancyRate }}%</h3>
-              <p>Occupancy Rate</p>
-            </div>
-          </div>
-
-        </div>
-
-        <!-- OCCUPANCY AND STAKEHOLDERS -->
-        <div class="row g-3">
-
-          <div class="col-lg-6">
-            <div class="dashboard-panel h-100">
-              <div class="panel-heading">
-                <div>
-                  <h5>Occupancy Overview</h5>
-                  <span>Rented versus vacant units</span>
-                </div>
-                <i class="bi bi-pie-chart"></i>
-              </div>
-
-              <div class="occupancy-content">
-                <div class="occupancy-number">
-                  <h2>{{ occupancyRate }}%</h2>
-                  <span>Occupancy rate</span>
-                </div>
-
-                <div class="occupancy-track">
-                  <div
-                    class="occupancy-filled"
-                    :style="{ width: occupancyRate + '%' }"
-                  ></div>
-                </div>
-
-                <div class="occupancy-legend">
-                  <div>
-                    <span class="legend-dot occupied-dot"></span>
-                    <span>Rented Units</span>
-                    <strong>{{ pmsrentedpropertycount }}</strong>
-                  </div>
-
-                  <div>
-                    <span class="legend-dot vacant-dot"></span>
-                    <span>Vacant Units</span>
-                    <strong>{{ pmsvacantpropertycount }}</strong>
-                  </div>
-                </div>
-
-                <div class="occupancy-footer">
-                  Total units:
-                  <strong>{{ totalUnits }}</strong>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="col-lg-6">
-            <div class="dashboard-panel h-100">
-              <div class="panel-heading">
-                <div>
-                  <h5>Stakeholder Directory</h5>
-                  <span>Landlords and tenants under management</span>
-                </div>
-                <i class="bi bi-people"></i>
-              </div>
-
-              <div class="stakeholder-list">
-                <div class="stakeholder-item" @click="goLandlords">
-                  <div class="metric-icon purple">
-                    <i class="bi bi-person-badge"></i>
-                  </div>
-                  <div>
-                    <strong>{{ landlordscount }}</strong>
-                    <span>Registered Landlords</span>
-                  </div>
-                  <i class="bi bi-arrow-right ms-auto"></i>
-                </div>
-
-                <div class="stakeholder-item" @click="goTenants">
-                  <div class="metric-icon teal">
-                    <i class="bi bi-people"></i>
-                  </div>
-                  <div>
-                    <strong>{{ tenantscount }}</strong>
-                    <span>Registered Tenants</span>
-                  </div>
-                  <i class="bi bi-arrow-right ms-auto"></i>
-                </div>
-              </div>
-            </div>
-          </div>
-
-        </div>
-
       </template>
 
+      <!-- OCCUPANCY AND FINANCIAL ANALYTICS -->
+      <div
+        v-if="hasAnyPermission(['units.view', 'reports.view'])"
+        class="row g-3 mb-4"
+      >
+
+        <!-- OCCUPANCY -->
+        <div
+          v-if="hasPermission('units.view')"
+          :class="hasPermission('reports.view') ? 'col-lg-4' : 'col-lg-12'"
+        >
+          <div class="dashboard-panel h-100">
+            <div class="panel-heading">
+              <div>
+                <h5>Occupancy Overview</h5>
+                <span>Current unit distribution</span>
+              </div>
+              <i class="bi bi-pie-chart"></i>
+            </div>
+
+            <div class="occupancy-content">
+              <div class="occupancy-number">
+                <h2>{{ occupancyRate }}%</h2>
+                <span>Occupancy rate</span>
+              </div>
+
+              <div class="occupancy-track">
+                <div
+                  class="occupancy-filled"
+                  :style="{ width: occupancyRate + '%' }"
+                ></div>
+              </div>
+
+              <div class="occupancy-legend">
+                <div>
+                  <span class="legend-dot occupied-dot"></span>
+                  <span>Rented Units</span>
+                  <strong>{{ pmsrentedpropertycount }}</strong>
+                </div>
+
+                <div>
+                  <span class="legend-dot vacant-dot"></span>
+                  <span>Vacant Units</span>
+                  <strong>{{ pmsvacantpropertycount }}</strong>
+                </div>
+              </div>
+
+              <div class="occupancy-footer">
+                Total units:
+                <strong>{{ totalUnits }}</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- FINANCIAL PERFORMANCE -->
+        <div
+          v-if="hasPermission('reports.view')"
+          :class="hasPermission('units.view') ? 'col-lg-8' : 'col-lg-12'"
+        >
+          <div class="dashboard-panel h-100">
+            <div class="panel-heading">
+              <div>
+                <h5>Financial Performance</h5>
+                <span>
+                  Monthly revenue versus expenses · {{ currentYear }}
+                </span>
+              </div>
+              <i class="bi bi-graph-up-arrow"></i>
+            </div>
+
+            <div class="chart-container" v-if="hasFinancialData">
+              <LineChart
+                :chartData="lineChartData"
+                :chartOptions="lineChartOptions"
+              />
+            </div>
+
+            <div v-else class="empty-chart">
+              <i class="bi bi-bar-chart-line"></i>
+              <p>Financial performance data is not available yet.</p>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- STAKEHOLDER DIRECTORY -->
+      <div
+        v-if="hasAnyPermission(['landlords.view', 'tenants.view'])"
+        class="dashboard-panel mb-4"
+      >
+        <div class="panel-heading">
+          <div>
+            <h5>Stakeholder Directory</h5>
+            <span>Landlords and tenants under management</span>
+          </div>
+          <i class="bi bi-people"></i>
+        </div>
+
+        <div class="stakeholder-list">
+
+          <div
+            v-if="hasPermission('landlords.view')"
+            class="stakeholder-item"
+            @click="goLandlords"
+          >
+            <div class="metric-icon purple">
+              <i class="bi bi-person-badge"></i>
+            </div>
+            <div>
+              <strong>{{ landlordscount }}</strong>
+              <span>Registered Landlords</span>
+            </div>
+            <i class="bi bi-arrow-right ms-auto"></i>
+          </div>
+
+          <div
+            v-if="hasPermission('tenants.view')"
+            class="stakeholder-item"
+            @click="goTenants"
+          >
+            <div class="metric-icon teal">
+              <i class="bi bi-people"></i>
+            </div>
+            <div>
+              <strong>{{ tenantscount }}</strong>
+              <span>Registered Tenants</span>
+            </div>
+            <i class="bi bi-arrow-right ms-auto"></i>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- RECENT ACTIVITY -->
+      <div
+        v-if="hasPermission('activity.view')"
+        class="dashboard-panel"
+      >
+        <div class="panel-heading">
+          <div>
+            <h5>Recent Activity</h5>
+            <span>Monitor activity across the system</span>
+          </div>
+
+          <div class="activity-filter">
+            <router-link to="/activities">
+              View all activity
+            </router-link>
+          </div>
+        </div>
+
+        <div
+          v-if="dashboardactivities.length"
+          class="modern-activity"
+        >
+          <div
+            v-for="item in dashboardactivities"
+            :key="item.id"
+            class="modern-activity-item"
+          >
+            <div class="activity-indicator">
+              <i class="bi bi-activity"></i>
+            </div>
+
+            <div class="activity-description">
+              <p>{{ item.description }}</p>
+              <span>{{ getRelativeTime(item.created_at) }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div v-else class="empty-state">
+          <i class="bi bi-clock-history"></i>
+          <p>No recent activity available.</p>
+        </div>
+      </div>
+
     </section>
+
+    <!-- PERMISSION LOADING -->
+    <section
+      v-else-if="!permissionsLoaded"
+      class="section dashboard"
+    >
+      <div class="dashboard-panel text-center py-5">
+        <div class="spinner-border text-success" role="status">
+          <span class="visually-hidden">Loading...</span>
+        </div>
+        <p class="mt-3 mb-0 text-muted">
+          Loading your dashboard permissions...
+        </p>
+      </div>
+    </section>
+
+    <!-- NO DASHBOARD ACCESS -->
+    <section
+      v-else
+      class="section dashboard"
+    >
+      <div class="dashboard-panel text-center py-5">
+        <i class="bi bi-shield-lock fs-1 text-muted"></i>
+        <h5 class="mt-3">Dashboard access restricted</h5>
+        <p class="text-muted mb-0">
+          Your account does not currently have permission to view the dashboard.
+          Please contact your system administrator.
+        </p>
+      </div>
+    </section>
+
   </TheMaster>
 </template>
 
@@ -456,12 +453,18 @@ export default {
 
   data() {
     return {
+      // PERMISSIONS
+      permissions: [],
+      permissionsLoaded: false,
+
+      // USER
       currentYear: '',
       user: {},
       currentUser: {},
       current_user: '',
       current_user_id: null,
 
+      // DASHBOARD DATA
       properties: [],
       openproperties: [],
       closedproperties: [],
@@ -470,6 +473,7 @@ export default {
       dashboardactivities: [],
       userdashboardactivities: [],
 
+      // COUNTS
       pmsPropertyCount: 0,
       pmsvacantpropertycount: 0,
       pmsrentedpropertycount: 0,
@@ -485,6 +489,7 @@ export default {
       awaitingSettlingCount: 0,
       settledInvoicesCount: 0,
 
+      // MONTHLY REVENUE
       januaryrevenue: 0,
       februaryyearrevenue: 0,
       marchyearrevenue: 0,
@@ -498,6 +503,7 @@ export default {
       novemberyearrevenue: 0,
       decemberyearrevenue: 0,
 
+      // CHART DATA
       lineChartData: {
         labels: [],
         datasets: [
@@ -524,18 +530,22 @@ export default {
         ]
       },
 
+      // CHART OPTIONS
       lineChartOptions: {
         responsive: true,
         maintainAspectRatio: false,
+
         interaction: {
           intersect: false,
           mode: 'index'
         },
+
         plugins: {
           legend: {
             position: 'top',
             align: 'end'
           },
+
           tooltip: {
             callbacks: {
               label(context) {
@@ -545,18 +555,22 @@ export default {
             }
           }
         },
+
         scales: {
           y: {
             beginAtZero: true,
+
             ticks: {
               callback(value) {
                 return Number(value).toLocaleString();
               }
             },
+
             grid: {
               color: 'rgba(0,0,0,0.05)'
             }
           },
+
           x: {
             grid: {
               display: false
@@ -598,6 +612,58 @@ export default {
   },
 
   methods: {
+
+    // -----------------------------------------
+    // PERMISSION CHECKING
+    // -----------------------------------------
+
+    hasPermission(code) {
+      return this.permissions.includes(code);
+    },
+
+    hasAnyPermission(codes) {
+      return codes.some(code => this.hasPermission(code));
+    },
+
+    getUserPermissions() {
+      if (!this.current_user_id) {
+        this.permissions = [];
+        this.permissionsLoaded = true;
+        return Promise.resolve();
+      }
+
+      return axios.get('/api/userpermissions/' + this.current_user_id)
+        .then(response => {
+          const records = response.data.permissions || [];
+
+          this.permissions = records
+            .filter(item =>
+              Number(item.status) === 1 &&
+              item.permission &&
+              item.permission.code
+            )
+            .map(item => item.permission.code);
+
+          this.permissionsLoaded = true;
+        })
+        .catch(error => {
+          console.error('Permission loading failed:', error);
+
+          this.permissions = [];
+          this.permissionsLoaded = true;
+
+          Swal.fire({
+            icon: 'error',
+            title: 'Permission Error',
+            text: 'Unable to retrieve your access permissions.'
+          });
+        });
+    },
+
+    // -----------------------------------------
+    // NAVIGATION
+    // -----------------------------------------
+
     navigateTo(location) {
       this.$router.push(location);
     },
@@ -646,6 +712,10 @@ export default {
       this.$router.push('/vacantunits');
     },
 
+    // -----------------------------------------
+    // DATE AND TIME
+    // -----------------------------------------
+
     getCurrentYear() {
       this.currentYear = new Date().getFullYear();
     },
@@ -653,7 +723,9 @@ export default {
     getRelativeTime(createdAt) {
       const currentTime = new Date();
       const activityTime = new Date(createdAt);
-      const differenceInSeconds = (currentTime - activityTime) / 1000;
+
+      const differenceInSeconds =
+        (currentTime - activityTime) / 1000;
 
       if (differenceInSeconds < 60) {
         return `${Math.floor(differenceInSeconds)} seconds ago`;
@@ -682,26 +754,43 @@ export default {
       return `${Math.floor(differenceInWeeks)} weeks ago`;
     },
 
+    // -----------------------------------------
+    // DASHBOARD DATA
+    // -----------------------------------------
+
     loadLists() {
       axios.get('/api/dashboard')
         .then(response => {
-          const data = response.data.dashboard;
+          const data = response.data.dashboard || {};
 
           this.properties = data.properties || [];
           this.openproperties = data.openproperties || [];
           this.closedproperties = data.closedproperties || [];
           this.users = data.users || [];
 
-          this.pmsPropertyCount = Number(data.pmspropertycount || 0);
-          this.pmsvacantpropertycount = Number(data.pmsvacantpropertycount || 0);
-          this.pmsrentedpropertycount = Number(data.pmsrentedpropertycount || 0);
+          this.pmsPropertyCount =
+            Number(data.pmspropertycount || 0);
 
-          this.userscount = Number(data.userscount || 0);
-          this.landlordscount = Number(data.landlordscount || 0);
-          this.tenantscount = Number(data.tenantscount || 0);
+          this.pmsvacantpropertycount =
+            Number(data.pmsvacantpropertycount || 0);
 
-          this.vacatedTenantscount = Number(data.vacatedtenantscount || 0);
-          this.rentingTenantscount = Number(data.rentingtenantscount || 0);
+          this.pmsrentedpropertycount =
+            Number(data.pmsrentedpropertycount || 0);
+
+          this.userscount =
+            Number(data.userscount || 0);
+
+          this.landlordscount =
+            Number(data.landlordscount || 0);
+
+          this.tenantscount =
+            Number(data.tenantscount || 0);
+
+          this.vacatedTenantscount =
+            Number(data.vacatedtenantscount || 0);
+
+          this.rentingTenantscount =
+            Number(data.rentingtenantscount || 0);
 
           this.awaitingInvoicingCount =
             (data.allawaitinginvoicing || []).length;
@@ -712,11 +801,19 @@ export default {
           this.settledInvoicesCount =
             (data.settledinvoices || []).length;
 
-          this.lineChartData.labels = data.revenueMonths || [];
+          // FINANCIAL CHART
+          if (this.hasPermission('reports.view')) {
+            this.lineChartData.labels =
+              data.revenueMonths || [];
 
-          this.lineChartData.datasets[0].data = data.monthlyRevenue || [];
-          this.lineChartData.datasets[1].data = data.monthlyExpenses || [];
+            this.lineChartData.datasets[0].data =
+              data.monthlyRevenue || [];
 
+            this.lineChartData.datasets[1].data =
+              data.monthlyExpenses || [];
+          }
+
+          // LOG DASHBOARD VISIT
           const payload = {
             description: `${this.current_user} visited dashboard page`,
             user_id: this.current_user_id
@@ -724,7 +821,10 @@ export default {
 
           axios.post('/api/activity', payload)
             .catch(error => {
-              console.error('Dashboard activity logging failed:', error);
+              console.error(
+                'Dashboard activity logging failed:',
+                error
+              );
             });
         })
         .catch(error => {
@@ -738,26 +838,57 @@ export default {
         });
     },
 
+    // -----------------------------------------
+    // REPORTS
+    // -----------------------------------------
+
     getReports() {
       axios.get('/api/reports')
         .then(response => {
-          this.januaryrevenue = response.data.januaryrevenue;
-          this.februaryyearrevenue = response.data.februaryyearrevenue;
-          this.marchyearrevenue = response.data.marchyearrevenue;
-          this.aprilyearrevenue = response.data.aprilyearrevenue;
-          this.mayyearrevenue = response.data.mayyearrevenue;
-          this.juneyearrevenue = response.data.juneyearrevenue;
-          this.julyyearrevenue = response.data.julyyearrevenue;
-          this.augustyearrevenue = response.data.augustyearrevenue;
-          this.septemberyearrevenue = response.data.septemberyearrevenue;
-          this.octoberyearrevenue = response.data.octoberyearrevenue;
-          this.novemberyearrevenue = response.data.novemberyearrevenue;
-          this.decemberyearrevenue = response.data.decemberyearrevenue;
+          this.januaryrevenue =
+            response.data.januaryrevenue;
+
+          this.februaryyearrevenue =
+            response.data.februaryyearrevenue;
+
+          this.marchyearrevenue =
+            response.data.marchyearrevenue;
+
+          this.aprilyearrevenue =
+            response.data.aprilyearrevenue;
+
+          this.mayyearrevenue =
+            response.data.mayyearrevenue;
+
+          this.juneyearrevenue =
+            response.data.juneyearrevenue;
+
+          this.julyyearrevenue =
+            response.data.julyyearrevenue;
+
+          this.augustyearrevenue =
+            response.data.augustyearrevenue;
+
+          this.septemberyearrevenue =
+            response.data.septemberyearrevenue;
+
+          this.octoberyearrevenue =
+            response.data.octoberyearrevenue;
+
+          this.novemberyearrevenue =
+            response.data.novemberyearrevenue;
+
+          this.decemberyearrevenue =
+            response.data.decemberyearrevenue;
         })
         .catch(error => {
           console.error('Reports loading failed:', error);
         });
     },
+
+    // -----------------------------------------
+    // ACTIVITY
+    // -----------------------------------------
 
     getActivities() {
       axios.get('/api/dashboardactivities')
@@ -784,21 +915,53 @@ export default {
     }
   },
 
-  mounted() {
+  // -----------------------------------------
+  // INITIALIZATION
+  // -----------------------------------------
+
+  async mounted() {
     this.user = JSON.parse(localStorage.getItem('user')) || {};
     this.currentUser = this.user;
 
     this.current_user_id = this.currentUser.id;
+
     this.current_user =
       `${this.currentUser.first_name || ''} ${this.currentUser.last_name || ''}`.trim();
 
     this.getCurrentYear();
 
-    if (this.user.role_id == 1 || this.user.role_id == 2) {
+    // Always retrieve permissions before dashboard data.
+    await this.getUserPermissions();
+
+    // Stop if dashboard.view is not assigned.
+    if (!this.hasPermission('dashboard.view')) {
+      return;
+    }
+
+    // Load dashboard metrics if the user has at least
+    // one permission for a dashboard data section.
+    const canViewDashboardData = this.hasAnyPermission([
+      'properties.view',
+      'units.view',
+      'landlords.view',
+      'tenants.view',
+      'users.view',
+      'invoices.view',
+      'reports.view'
+    ]);
+
+    if (canViewDashboardData) {
       this.loadLists();
+    }
+
+    // Reports endpoint is loaded only for report viewers.
+    if (this.hasPermission('reports.view')) {
       this.getReports();
+    }
+
+    // Activity endpoint is loaded only for activity viewers.
+    if (this.hasPermission('activity.view')) {
       this.getActivities();
-      this.getUserActivities();
     }
   }
 };

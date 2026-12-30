@@ -11,12 +11,18 @@ class Permission extends Model
     use HasFactory;
 
     protected $fillable = [
+        'module',
         'code',
         'name',
     ];
 
     public function users()
     {
-        return $this->belongsToMany(User::class, 'user_permissions');
+        return $this->belongsToMany(
+            User::class,
+            'user_permissions',
+            'permission_id',
+            'user_id'
+        )->withPivot('status');
     }
 }

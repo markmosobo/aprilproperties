@@ -21,8 +21,10 @@ use App\Models\InvoiceAudit;
 use Illuminate\Support\Facades\DB;
 use App\Models\SmsReminder;
 use App\Models\SmsReceipt;
+use App\Models\PmsPayment;
 use App\Services\UwaziiSmsService;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Auth;
 
 class PmsStatementController extends Controller
 {
@@ -134,125 +136,166 @@ class PmsStatementController extends Controller
         }
     }
 
-    public function settle(Request $request, $id)
-    {
-        $pmsstatement = PmsStatement::findOrFail($id);
-
-        if ($pmsstatement) {
-            if($request->balance <= 0)
-            {
-                $pmsstatement->update([
-                    'paid' => $request->paid,
-                    'balance' => $request->balance,
-                    'paid_at' => $request->paid_at,
-                    'status' => 1,
-                ]);  
-                //update status on invoice
-                $invoice = Invoice::where('statement_id', $id)->first();
-                if($invoice)
-                {
-                    $invoice->update([
-                    'status' => 1, //means statement settled
-                    ]);
-                }              
-            }
-            else
-            {
-                $pmsstatement->update([
-                    'paid' => $request->paid,
-                    'paid_at' => $request->paid_at,
-                    'balance' => $request->balance,
-                    'status' => 0,
-                ]);
-            }    
-                
-
-            return response()->json([
-                'status' => true,
-                'message' => "Statement Settled successfully!",
-                'statement' => $pmsstatement
-            ], 200);
-        }
-    } 
-
-public function invoice(Request $request, $id)
+public function settle(Request $request, $id)
 {
     $validated = $request->validate([
-        'water_bill' => 'nullable|numeric|min:0',
-        'electricity_bill' => 'nullable|numeric|min:0',
+        'amount_paid' => 'required|numeric|gt:0',
+        'paid' => 'required|numeric|min:0',
+        'balance' => 'required|numeric',
+        'payment_method' => 'required|string|max:255',
+        'mpesa_code' => 'nullable|string|max:255',
+        'paid_at' => 'required|date',
+        'payment_date' => 'nullable|date',
+        'notes' => 'nullable|string',
     ]);
 
-    return DB::transaction(function () use ($validated, $id) {
+    try {
 
-        $pmsstatement = PmsStatement::where('id', $id)
-            ->lockForUpdate()
-            ->firstOrFail();
+        $statement = DB::transaction(function () use ($validated, $id) {
 
-        // Prevent invoicing a voided statement.
-        if ($pmsstatement->is_void) {
-            return response()->json([
-                'status' => false,
-                'message' => 'A voided statement cannot be invoiced.',
-            ], 422);
-        }
+            $pmsstatement = PmsStatement::where('id', $id)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        // Read the additional charges.
-        $waterBill = (float) ($validated['water_bill'] ?? 0);
+            // Do not accept payments against voided statements.
+            if ($pmsstatement->is_void) {
+                throw new \Exception('Cannot receive payment for a voided statement.');
+            }
 
-        // Electricity is applicable only to property ID 11.
-        $electricityBill = (int) $pmsstatement->pms_property_id === 11
-            ? (float) ($validated['electricity_bill'] ?? 0)
-            : 0;
+            // Record this individual transaction.
+            PmsPayment::create([
+                'statement_id' => $pmsstatement->id,
+                'amount_paid' => $validated['amount_paid'],
+                'payment_date' => $validated['payment_date']
+                    ?? $validated['paid_at'],
+                'payment_method' => $validated['payment_method'],
+                'mpesa_code' => $validated['mpesa_code'] ?? null,
+                'received_by' => Auth::id(),
+                'notes' => $validated['notes'] ?? null,
+            ]);
 
-        // Remove previously added utility charges to avoid double-counting.
-        $baseTotal = (float) $pmsstatement->total
-            - (float) ($pmsstatement->water_bill ?? 0)
-            - (float) ($pmsstatement->electricity_bill ?? 0);
+            // Update the statement's cumulative payment summary.
+            $pmsstatement->update([
+                'paid' => $validated['paid'],
+                'balance' => $validated['balance'],
+                'paid_at' => $validated['paid_at'],
+                'status' => $validated['balance'] <= 0 ? 1 : 0,
+            ]);
 
-        // Recalculate the invoice total.
-        $newTotal = $baseTotal + $waterBill + $electricityBill;
+            // Update associated invoice status.
+            $invoice = Invoice::where(
+                'statement_id',
+                $pmsstatement->id
+            )->first();
 
-        // Recalculate the outstanding balance using our agreed accounting structure.
-        $paid = (float) $pmsstatement->paid;
-        $arrears = (float) ($pmsstatement->prev_arrears ?? 0);
-        $overpayment = (float) ($pmsstatement->overpayment ?? 0);
+            if ($invoice) {
+                $invoice->update([
+                    'status' => $validated['balance'] <= 0 ? 1 : 0,
+                ]);
+            }
 
-        $newBalance = $newTotal + $arrears - $overpayment - $paid;
-
-        $newStatus = $newBalance <= 0 ? 1 : 0;
-
-        // Update the statement.
-        $pmsstatement->update([
-            'water_bill' => $waterBill,
-            'electricity_bill' => $electricityBill,
-            'total' => $newTotal,
-            'balance' => $newBalance,
-            'status' => $newStatus,
-        ]);
-
-        // Create or update the corresponding invoice.
-        Invoice::updateOrCreate(
-            ['statement_id' => $pmsstatement->id],
-            [
-                'ref_no' => $pmsstatement->ref_no,
-                'pms_property_id' => $pmsstatement->pms_property_id,
-                'pms_tenant_id' => $pmsstatement->pms_tenant_id,
-                'pms_unit_id' => $pmsstatement->pms_unit_id,
-                'details' => "Rent+Deposit - " . $pmsstatement->details,
-                'total' => $newTotal,
-                'status' => $newStatus,
-                'water_bill' => $waterBill,
-                'electricity_bill' => $electricityBill,
-            ]
-        );
+            return $pmsstatement->fresh()->load('payments.user');
+        });
 
         return response()->json([
             'status' => true,
-            'message' => 'Statement invoiced successfully.',
-            'statement' => $pmsstatement->fresh(),
+            'message' => 'Payment recorded successfully!',
+            'statement' => $statement,
         ], 200);
-    });
+
+    } catch (\Throwable $e) {
+
+        \Log::error('Statement settlement failed', [
+            'statement_id' => $id,
+            'error' => $e->getMessage(),
+        ]);
+
+        return response()->json([
+            'status' => false,
+            'message' => 'Unable to record payment.',
+            'error' => $e->getMessage(),
+        ], 500);
+    }
 }
+
+    public function invoice(Request $request, $id)
+    {
+        $validated = $request->validate([
+            'water_bill' => 'nullable|numeric|min:0',
+            'electricity_bill' => 'nullable|numeric|min:0',
+        ]);
+
+        return DB::transaction(function () use ($validated, $id) {
+
+            $pmsstatement = PmsStatement::where('id', $id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            // Prevent invoicing a voided statement.
+            if ($pmsstatement->is_void) {
+                return response()->json([
+                    'status' => false,
+                    'message' => 'A voided statement cannot be invoiced.',
+                ], 422);
+            }
+
+            // Read the additional charges.
+            $waterBill = (float) ($validated['water_bill'] ?? 0);
+
+            // Electricity is applicable only to property ID 11.
+            $electricityBill = (int) $pmsstatement->pms_property_id === 11
+                ? (float) ($validated['electricity_bill'] ?? 0)
+                : 0;
+
+            // Remove previously added utility charges to avoid double-counting.
+            $baseTotal = (float) $pmsstatement->total
+                - (float) ($pmsstatement->water_bill ?? 0)
+                - (float) ($pmsstatement->electricity_bill ?? 0);
+
+            // Recalculate the invoice total.
+            $newTotal = $baseTotal + $waterBill + $electricityBill;
+
+            // Recalculate the outstanding balance using our agreed accounting structure.
+            $paid = (float) $pmsstatement->paid;
+            $arrears = (float) ($pmsstatement->prev_arrears ?? 0);
+            $overpayment = (float) ($pmsstatement->overpayment ?? 0);
+
+            $newBalance = $newTotal + $arrears - $overpayment - $paid;
+
+            $newStatus = $newBalance <= 0 ? 1 : 0;
+
+            // Update the statement.
+            $pmsstatement->update([
+                'water_bill' => $waterBill,
+                'electricity_bill' => $electricityBill,
+                'total' => $newTotal,
+                'balance' => $newBalance,
+                'status' => $newStatus,
+            ]);
+
+            // Create or update the corresponding invoice.
+            Invoice::updateOrCreate(
+                ['statement_id' => $pmsstatement->id],
+                [
+                    'ref_no' => $pmsstatement->ref_no,
+                    'pms_property_id' => $pmsstatement->pms_property_id,
+                    'pms_tenant_id' => $pmsstatement->pms_tenant_id,
+                    'pms_unit_id' => $pmsstatement->pms_unit_id,
+                    'details' => "Rent+Deposit - " . $pmsstatement->details,
+                    'total' => $newTotal,
+                    'status' => $newStatus,
+                    'water_bill' => $waterBill,
+                    'electricity_bill' => $electricityBill,
+                ]
+            );
+
+            return response()->json([
+                'status' => true,
+                'message' => 'Statement invoiced successfully.',
+                'statement' => $pmsstatement->fresh(),
+            ], 200);
+        });
+    }
 
 
     public function single(Request $request, $id)
@@ -683,12 +726,12 @@ public function invoice(Request $request, $id)
     }
 
     private function resolveTenancy(
-        $tenantId,
-        $rentMonth,
-        $propertyId = null,
-        $unitId = null,
-        $tenancyId = null
-    ) {
+            $tenantId,
+            $rentMonth,
+            $propertyId = null,
+            $unitId = null,
+            $tenancyId = null
+        ) {
         try {
             $monthStart = Carbon::createFromFormat('!F Y', $rentMonth)
                 ->startOfMonth();
@@ -1110,8 +1153,6 @@ public function invoice(Request $request, $id)
         ]);
     }   
 
-
-
     public function replaceVoidedStatement(Request $request, $id)
     {
 
@@ -1311,247 +1352,321 @@ public function invoice(Request $request, $id)
         }
     }
 
+    public function monthlyRentStatement(Request $request)
+    {
+        $validated = $request->validate([
+            'from_month' => 'required|date_format:Y-m',
+            'to_month' => 'required|date_format:Y-m|after_or_equal:from_month',
+            'property_id' => 'nullable',
+        ]);
 
+        $fromMonth = \Carbon\Carbon::createFromFormat(
+            'Y-m',
+            $validated['from_month']
+        )->startOfMonth();
 
-public function monthlyRentStatement(Request $request)
-{
-    $validated = $request->validate([
-        'from_month' => 'required|date_format:Y-m',
-        'to_month' => 'required|date_format:Y-m|after_or_equal:from_month',
-        'property_id' => 'nullable',
-    ]);
+        $toMonth = \Carbon\Carbon::createFromFormat(
+            'Y-m',
+            $validated['to_month']
+        )->startOfMonth();
 
-    $fromMonth = \Carbon\Carbon::createFromFormat(
-        'Y-m',
-        $validated['from_month']
-    )->startOfMonth();
+        // Build month labels matching the existing database format.
+        $months = [];
 
-    $toMonth = \Carbon\Carbon::createFromFormat(
-        'Y-m',
-        $validated['to_month']
-    )->startOfMonth();
+        $cursor = $fromMonth->copy();
 
-    // Build month labels matching the existing database format.
-    $months = [];
+        while ($cursor->lte($toMonth)) {
+            $months[] = $cursor->format('F Y');
+            $cursor->addMonth();
+        }
 
-    $cursor = $fromMonth->copy();
+        $query = PmsStatement::with([
+            'property.landlord',
+            'tenant',
+            'unit',
+        ])
+        ->whereIn('rent_month', $months)
+        ->where(function ($query) {
+            $query->whereNull('is_void')
+                ->orWhere('is_void', false);
+        });
 
-    while ($cursor->lte($toMonth)) {
-        $months[] = $cursor->format('F Y');
-        $cursor->addMonth();
-    }
-
-    $query = PmsStatement::with([
-        'property.landlord',
-        'tenant',
-        'unit',
-    ])
-    ->whereIn('rent_month', $months)
-    ->where(function ($query) {
-        $query->whereNull('is_void')
-            ->orWhere('is_void', false);
-    });
-
-    if (
-        !empty($validated['property_id']) &&
-        $validated['property_id'] !== 'all'
-    ) {
-        $query->where(
-            'pms_property_id',
-            $validated['property_id']
-        );
-    }
-
-    $statements = $query
-        ->orderBy('pms_property_id')
-        ->orderBy('rent_month')
-        ->orderBy('id')
-        ->get();
-
-    // --------------------------------------------------
-    // PROPERTY BREAKDOWN
-    // --------------------------------------------------
-
-    $properties = $statements
-        ->groupBy('pms_property_id')
-        ->map(function ($items) {
-
-            $property = $items->first()->property;
-            $landlord = $property?->landlord;
-
-            // --------------------------------------------------
-            // COMMISSION CONFIGURATION
-            // Property settings take precedence.
-            // Landlord settings are the fallback.
-            // --------------------------------------------------
-
-            $propertyCommission = (float) (
-                $property->commission ?? 0
+        if (
+            !empty($validated['property_id']) &&
+            $validated['property_id'] !== 'all'
+        ) {
+            $query->where(
+                'pms_property_id',
+                $validated['property_id']
             );
+        }
 
-            $propertyFixedCommission = (float) (
-                $property->fixed_commission ?? 0
-            );
+        $statements = $query
+            ->orderBy('pms_property_id')
+            ->orderBy('rent_month')
+            ->orderBy('id')
+            ->get();
 
-            $landlordCommission = (float) (
-                $landlord->commission ?? 0
-            );
+        // --------------------------------------------------
+        // PROPERTY BREAKDOWN
+        // --------------------------------------------------
 
-            $landlordFixedCommission = (float) (
-                $landlord->fixed_commission ?? 0
-            );
+        $properties = $statements
+            ->groupBy('pms_property_id')
+            ->map(function ($items) {
 
-            $commissionRate = $propertyCommission > 0
-                ? $propertyCommission
-                : $landlordCommission;
+                $property = $items->first()->property;
+                $landlord = $property?->landlord;
 
-            $fixedCommission = $propertyFixedCommission > 0
-                ? $propertyFixedCommission
-                : $landlordFixedCommission;
+                // --------------------------------------------------
+                // COMMISSION CONFIGURATION
+                // Property settings take precedence.
+                // Landlord settings are the fallback.
+                // --------------------------------------------------
 
-            $commissionType = 'none';
-            $commissionAmount = 0;
+                $propertyCommission = (float) (
+                    $property->commission ?? 0
+                );
 
-            // --------------------------------------------------
-            // GROUP BY RENT MONTH
-            // This prevents fixed commission from being charged
-            // only once for the entire selected date range.
-            // --------------------------------------------------
+                $propertyFixedCommission = (float) (
+                    $property->fixed_commission ?? 0
+                );
 
-            $monthlyGroups = $items->groupBy('rent_month');
+                $landlordCommission = (float) (
+                    $landlord->commission ?? 0
+                );
 
-            foreach ($monthlyGroups as $monthItems) {
+                $landlordFixedCommission = (float) (
+                    $landlord->fixed_commission ?? 0
+                );
 
-                $monthlyRent = $monthItems->sum(function ($statement) {
+                $commissionRate = $propertyCommission > 0
+                    ? $propertyCommission
+                    : $landlordCommission;
+
+                $fixedCommission = $propertyFixedCommission > 0
+                    ? $propertyFixedCommission
+                    : $landlordFixedCommission;
+
+                $commissionType = 'none';
+                $commissionAmount = 0;
+
+                // --------------------------------------------------
+                // GROUP BY RENT MONTH
+                // This prevents fixed commission from being charged
+                // only once for the entire selected date range.
+                // --------------------------------------------------
+
+                $monthlyGroups = $items->groupBy('rent_month');
+
+                foreach ($monthlyGroups as $monthItems) {
+
+                    $monthlyRent = $monthItems->sum(function ($statement) {
+                        return (float) (
+                            $statement->unit?->monthly_rent ?? 0
+                        );
+                    });
+
+                    if ($commissionRate > 0) {
+
+                        $commissionAmount +=
+                            $monthlyRent * ($commissionRate / 100);
+
+                        $commissionType = 'percentage';
+
+                    } elseif ($fixedCommission > 0) {
+
+                        // One fixed commission per property per month.
+                        $commissionAmount += $fixedCommission;
+
+                        $commissionType = 'fixed';
+                    }
+                }
+
+                $commissionAmount = round($commissionAmount, 2);
+
+                // --------------------------------------------------
+                // PROPERTY FINANCIAL TOTALS
+                // --------------------------------------------------
+
+                $totalRent = $items->sum(function ($statement) {
                     return (float) (
                         $statement->unit?->monthly_rent ?? 0
                     );
                 });
 
-                if ($commissionRate > 0) {
+                $totalGarbage = $items->sum(function ($statement) {
+                    return (float) (
+                        $statement->unit?->garbage_fee ?? 0
+                    );
+                });
 
-                    $commissionAmount +=
-                        $monthlyRent * ($commissionRate / 100);
+                $totalSecurity = $items->sum(function ($statement) {
+                    return (float) (
+                        $statement->unit?->security_fee ?? 0
+                    );
+                });
 
-                    $commissionType = 'percentage';
+                $totalWater = $items->sum('water_bill');
+                $totalElectricity = $items->sum('electricity_bill');
 
-                } elseif ($fixedCommission > 0) {
+                $totalPaid = $items->sum('paid');
+                $totalDeposits = $items->sum('deposit');
 
-                    // One fixed commission per property per month.
-                    $commissionAmount += $fixedCommission;
+                $totalDue = $items->sum('total');
+                $totalArrears = $items->sum('prev_arrears');
+                $totalOverpayments = $items->sum('overpayment');
+                $totalBalance = $items->sum('balance');
 
-                    $commissionType = 'fixed';
-                }
-            }
+                // --------------------------------------------------
+                // TENANT STATEMENT DETAILS
+                // --------------------------------------------------
 
-            $commissionAmount = round($commissionAmount, 2);
+                $details = $items->values()->map(function ($statement) {
 
-            // --------------------------------------------------
-            // PROPERTY FINANCIAL TOTALS
-            // --------------------------------------------------
+                    return [
+                        'id' => $statement->id,
 
-            $totalRent = $items->sum(function ($statement) {
-                return (float) (
-                    $statement->unit?->monthly_rent ?? 0
-                );
-            });
+                        'unit_number' => $statement->unit_number
+                            ?? $statement->unit?->unit_number,
 
-            $totalGarbage = $items->sum(function ($statement) {
-                return (float) (
-                    $statement->unit?->garbage_fee ?? 0
-                );
-            });
+                        'tenant_name' => $statement->tenant
+                            ? trim(
+                                ($statement->tenant->first_name ?? '') . ' ' .
+                                ($statement->tenant->last_name ?? '')
+                            )
+                            : 'N/A',
 
-            $totalSecurity = $items->sum(function ($statement) {
-                return (float) (
-                    $statement->unit?->security_fee ?? 0
-                );
-            });
+                        'due' => (float) ($statement->total ?? 0),
 
-            $totalWater = $items->sum('water_bill');
-            $totalElectricity = $items->sum('electricity_bill');
+                        'rent' => (float) (
+                            $statement->unit?->monthly_rent ?? 0
+                        ),
 
-            $totalPaid = $items->sum('paid');
-            $totalDeposits = $items->sum('deposit');
+                        'garbage' => (float) (
+                            $statement->unit?->garbage_fee ?? 0
+                        ),
 
-            $totalDue = $items->sum('total');
-            $totalArrears = $items->sum('prev_arrears');
-            $totalOverpayments = $items->sum('overpayment');
-            $totalBalance = $items->sum('balance');
+                        'security' => (float) (
+                            $statement->unit?->security_fee ?? 0
+                        ),
 
-            // --------------------------------------------------
-            // TENANT STATEMENT DETAILS
-            // --------------------------------------------------
+                        'water' => (float) ($statement->water_bill ?? 0),
 
-            $details = $items->values()->map(function ($statement) {
+                        'electricity' => (float) (
+                            $statement->electricity_bill ?? 0
+                        ),
+
+                        'arrears' => (float) (
+                            $statement->prev_arrears ?? 0
+                        ),
+
+                        'deposit' => (float) (
+                            $statement->deposit ?? 0
+                        ),
+
+                        'overpayment' => (float) (
+                            $statement->overpayment ?? 0
+                        ),
+
+                        'paid' => (float) ($statement->paid ?? 0),
+
+                        'balance' => (float) (
+                            $statement->balance ?? 0
+                        ),
+
+                        'date' => $statement->paid_at,
+
+                        'status' => $statement->status,
+
+                        'rent_month' => $statement->rent_month,
+                    ];
+                });
 
                 return [
-                    'id' => $statement->id,
+                    'property' => $property,
 
-                    'unit_number' => $statement->unit_number
-                        ?? $statement->unit?->unit_number,
+                    'commission_rate' => $commissionRate,
+                    'fixed_commission' => $fixedCommission,
+                    'commission_type' => $commissionType,
+                    'commission_amount' => $commissionAmount,
 
-                    'tenant_name' => $statement->tenant
-                        ? trim(
-                            ($statement->tenant->first_name ?? '') . ' ' .
-                            ($statement->tenant->last_name ?? '')
-                        )
-                        : 'N/A',
+                    'total_due' => $totalDue,
+                    'total_charges' => $totalDue,
 
-                    'due' => (float) ($statement->total ?? 0),
+                    'total_rent' => $totalRent,
+                    'total_garbage' => $totalGarbage,
+                    'total_security' => $totalSecurity,
+                    'total_water' => $totalWater,
+                    'total_electricity' => $totalElectricity,
 
-                    'rent' => (float) (
-                        $statement->unit?->monthly_rent ?? 0
-                    ),
+                    'previous_arrears' => $totalArrears,
+                    'overpayments' => $totalOverpayments,
+                    'total_deposits' => $totalDeposits,
 
-                    'garbage' => (float) (
-                        $statement->unit?->garbage_fee ?? 0
-                    ),
+                    'total_paid' => $totalPaid,
+                    'total_balance' => $totalBalance,
 
-                    'security' => (float) (
-                        $statement->unit?->security_fee ?? 0
-                    ),
+                    'months_count' => $monthlyGroups->count(),
 
-                    'water' => (float) ($statement->water_bill ?? 0),
-
-                    'electricity' => (float) (
-                        $statement->electricity_bill ?? 0
-                    ),
-
-                    'arrears' => (float) (
-                        $statement->prev_arrears ?? 0
-                    ),
-
-                    'deposit' => (float) (
-                        $statement->deposit ?? 0
-                    ),
-
-                    'overpayment' => (float) (
-                        $statement->overpayment ?? 0
-                    ),
-
-                    'paid' => (float) ($statement->paid ?? 0),
-
-                    'balance' => (float) (
-                        $statement->balance ?? 0
-                    ),
-
-                    'date' => $statement->paid_at,
-
-                    'status' => $statement->status,
-
-                    'rent_month' => $statement->rent_month,
+                    'statements' => $details,
                 ];
-            });
+            })
+            ->values();
 
-            return [
-                'property' => $property,
+        // --------------------------------------------------
+        // PORTFOLIO TOTALS
+        // --------------------------------------------------
 
-                'commission_rate' => $commissionRate,
-                'fixed_commission' => $fixedCommission,
-                'commission_type' => $commissionType,
-                'commission_amount' => $commissionAmount,
+        $totalRent = $properties->sum('total_rent');
+        $totalGarbage = $properties->sum('total_garbage');
+        $totalSecurity = $properties->sum('total_security');
+        $totalWater = $properties->sum('total_water');
+        $totalElectricity = $properties->sum('total_electricity');
 
+        $totalCommission = $properties->sum('commission_amount');
+
+        $totalPaid = $properties->sum('total_paid');
+        $totalDeposits = $properties->sum('total_deposits');
+
+        $totalDue = $properties->sum('total_due');
+        $totalBalance = $properties->sum('total_balance');
+
+        // These remain placeholders until actual expense and
+        // housing levy records are connected to this report.
+        $expenses = 0;
+        $housingLevy = 0;
+
+        // --------------------------------------------------
+        // RECONCILIATION
+        // --------------------------------------------------
+
+        $netRentCollection = $totalPaid
+            - $totalCommission
+            - $totalDeposits
+            - $expenses
+            - $housingLevy
+            - $totalGarbage
+            - $totalWater
+            - $totalElectricity;
+
+        $availableProperties = \App\Models\PmsProperty::orderBy('name')
+        ->get(['id', 'name']);
+
+        return response()->json([
+            'status' => true,
+
+            'from_month' => $validated['from_month'],
+            'to_month' => $validated['to_month'],
+
+            'property_id' => $validated['property_id'] ?? 'all',
+
+            'months' => $months,
+            'available_properties' => $availableProperties,
+
+            'generated_at' => now()->format('d M Y, h:i A'),
+
+            'summary' => [
                 'total_due' => $totalDue,
                 'total_charges' => $totalDue,
 
@@ -1561,115 +1676,52 @@ public function monthlyRentStatement(Request $request)
                 'total_water' => $totalWater,
                 'total_electricity' => $totalElectricity,
 
-                'previous_arrears' => $totalArrears,
-                'overpayments' => $totalOverpayments,
-                'total_deposits' => $totalDeposits,
+                'previous_arrears' => $statements->sum('prev_arrears'),
+                'overpayments' => $statements->sum('overpayment'),
 
+                'total_deposits' => $totalDeposits,
                 'total_paid' => $totalPaid,
                 'total_balance' => $totalBalance,
 
-                'months_count' => $monthlyGroups->count(),
+                'total_commission' => $totalCommission,
 
-                'statements' => $details,
-            ];
-        })
-        ->values();
+                'properties_count' => $properties->count(),
+                'statements_count' => $statements->count(),
+                'months_count' => count($months),
+            ],
 
-    // --------------------------------------------------
-    // PORTFOLIO TOTALS
-    // --------------------------------------------------
+            'reconciliation' => [
+                'total_collections' => $totalPaid,
+                'commission_on_rent_billed' => $totalCommission,
+                'deposits_received' => $totalDeposits,
 
-    $totalRent = $properties->sum('total_rent');
-    $totalGarbage = $properties->sum('total_garbage');
-    $totalSecurity = $properties->sum('total_security');
-    $totalWater = $properties->sum('total_water');
-    $totalElectricity = $properties->sum('total_electricity');
+                'expenses' => $expenses,
+                'housing_levy' => $housingLevy,
 
-    $totalCommission = $properties->sum('commission_amount');
+                'pay_garbage' => $totalGarbage,
+                'pay_water' => $totalWater,
+                'pay_electricity' => $totalElectricity,
 
-    $totalPaid = $properties->sum('total_paid');
-    $totalDeposits = $properties->sum('total_deposits');
+                'net_rent_collection' => $netRentCollection,
+            ],
 
-    $totalDue = $properties->sum('total_due');
-    $totalBalance = $properties->sum('total_balance');
+            'properties' => $properties,
+        ]);
+    }
 
-    // These remain placeholders until actual expense and
-    // housing levy records are connected to this report.
-    $expenses = 0;
-    $housingLevy = 0;
-
-    // --------------------------------------------------
-    // RECONCILIATION
-    // --------------------------------------------------
-
-    $netRentCollection = $totalPaid
-        - $totalCommission
-        - $totalDeposits
-        - $expenses
-        - $housingLevy
-        - $totalGarbage
-        - $totalWater
-        - $totalElectricity;
-
-    $availableProperties = \App\Models\PmsProperty::orderBy('name')
-    ->get(['id', 'name']);
+    public function paymentHistory($id)
+{
+    $statement = PmsStatement::with([
+        'payments' => function ($query) {
+            $query->orderBy('payment_date', 'desc')
+                  ->orderBy('id', 'desc');
+        }
+    ])->findOrFail($id);
 
     return response()->json([
         'status' => true,
-
-        'from_month' => $validated['from_month'],
-        'to_month' => $validated['to_month'],
-
-        'property_id' => $validated['property_id'] ?? 'all',
-
-        'months' => $months,
-        'available_properties' => $availableProperties,
-
-        'generated_at' => now()->format('d M Y, h:i A'),
-
-        'summary' => [
-            'total_due' => $totalDue,
-            'total_charges' => $totalDue,
-
-            'total_rent' => $totalRent,
-            'total_garbage' => $totalGarbage,
-            'total_security' => $totalSecurity,
-            'total_water' => $totalWater,
-            'total_electricity' => $totalElectricity,
-
-            'previous_arrears' => $statements->sum('prev_arrears'),
-            'overpayments' => $statements->sum('overpayment'),
-
-            'total_deposits' => $totalDeposits,
-            'total_paid' => $totalPaid,
-            'total_balance' => $totalBalance,
-
-            'total_commission' => $totalCommission,
-
-            'properties_count' => $properties->count(),
-            'statements_count' => $statements->count(),
-            'months_count' => count($months),
-        ],
-
-        'reconciliation' => [
-            'total_collections' => $totalPaid,
-            'commission_on_rent_billed' => $totalCommission,
-            'deposits_received' => $totalDeposits,
-
-            'expenses' => $expenses,
-            'housing_levy' => $housingLevy,
-
-            'pay_garbage' => $totalGarbage,
-            'pay_water' => $totalWater,
-            'pay_electricity' => $totalElectricity,
-
-            'net_rent_collection' => $netRentCollection,
-        ],
-
-        'properties' => $properties,
+        'payments' => $statement->payments
     ]);
 }
-
-
 
 }
