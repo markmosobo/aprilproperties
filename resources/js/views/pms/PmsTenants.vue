@@ -10,8 +10,8 @@
 
               <!-- PAGE TITLE -->
               <h5 class="card-title">
-                All Tenants
-                <span>| Tenants under April management</span>
+                <!-- All Tenants
+                <span>| Tenants under April management</span> -->
               </h5>
 
               <!-- SEARCH AND ACTIONS -->
@@ -214,13 +214,13 @@
       Compose Bulk SMS
     </button>
 
-    <button
-      type="button"
-      class="btn btn-sm btn-outline-secondary"
-      @click="selectedTenantIds = []"
-    >
-      Clear Selection
-    </button>
+<button
+  type="button"
+  class="btn btn-sm btn-outline-secondary"
+  @click="clearTenantSelection"
+>
+  Clear Selection
+</button>
   </div>
 </div>                
               </div>
@@ -1838,103 +1838,201 @@
           </div>
         </div>   
         
-        <!-- BULK CUSTOM SMS MODAL -->
-        <div
-          class="modal fade"
-          id="BulkSmsModal"
-          tabindex="-1"
-          aria-labelledby="BulkSmsModalLabel"
-          aria-hidden="true"
-        >
-          <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content">
+<!-- BULK CUSTOM SMS MODAL -->
+<div
+  class="modal fade"
+  id="BulkSmsModal"
+  tabindex="-1"
+  aria-labelledby="BulkSmsModalLabel"
+  aria-hidden="true"
+>
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content">
 
-              <div class="modal-header">
-                <h5 class="modal-title" id="BulkSmsModalLabel">
-                  <i class="fas fa-sms text-success me-2"></i>
-                  Bulk SMS
-                </h5>
+      <div class="modal-header">
+        <h5 class="modal-title" id="BulkSmsModalLabel">
+          <i class="fas fa-sms text-success me-2"></i>
+          Bulk SMS
+        </h5>
 
-                <button
-                  type="button"
-                  class="btn-close"
-                  data-bs-dismiss="modal"
-                  aria-label="Close"
-                ></button>
-              </div>
+        <button
+          type="button"
+          class="btn-close"
+          data-bs-dismiss="modal"
+          aria-label="Close"
+          :disabled="sendingBulkSms"
+        ></button>
+      </div>
 
-              <div class="modal-body">
+      <div class="modal-body">
 
-                <div class="alert alert-info">
-                  <strong>{{ selectedSmsTenants.length }} recipients selected</strong>
-                  <div class="small">
-                    Only selected tenants with registered phone numbers will receive this message.
-                  </div>
+        <!-- RECIPIENT SUMMARY -->
+        <div class="alert alert-info">
+          <strong>
+            {{ selectedSmsTenants.length }}
+            recipient(s) selected
+          </strong>
+
+          <div class="small">
+            Only selected tenants with registered phone numbers will receive this message.
+          </div>
+        </div>
+
+        <!-- SELECTED RECIPIENTS -->
+        <div class="mb-3">
+
+          <div class="d-flex justify-content-between align-items-center mb-2">
+
+            <label class="form-label fw-semibold mb-0">
+              Selected Recipients
+            </label>
+
+            <button
+              type="button"
+              class="btn btn-sm btn-outline-danger"
+              :disabled="sendingBulkSms || selectedSmsTenants.length === 0"
+              @click="clearTenantSelection"
+            >
+              <i class="bi bi-trash me-1"></i>
+              Remove All
+            </button>
+
+          </div>
+
+          <div
+            class="border rounded p-2"
+            style="max-height: 220px; overflow-y: auto;"
+          >
+
+            <div
+              v-for="tenant in selectedSmsTenants"
+              :key="tenant.id"
+              class="d-flex justify-content-between align-items-center border-bottom py-2"
+            >
+
+              <div class="me-2">
+
+                <div class="fw-semibold">
+                  {{ tenant.first_name }}
+                  {{ tenant.middle_name }}
+                  {{ tenant.last_name }}
                 </div>
 
-                <div class="mb-3">
-                  <label for="bulkSmsMessage" class="form-label">
-                    Message
-                  </label>
+                <small class="text-muted">
+                  {{ tenant.phone_number }}
+                </small>
 
-                  <textarea
-                    id="bulkSmsMessage"
-                    class="form-control"
-                    rows="5"
-                    v-model="bulkSmsMessage"
-                    maxlength="1000"
-                    placeholder="Type your message here..."
-                    :disabled="sendingBulkSms"
-                  ></textarea>
-
-                  <small class="text-muted">
-                    {{ bulkSmsMessage.length }} / 1000 characters
-                  </small>
-                </div>
-
-                <div class="alert alert-warning mb-0">
-                  Please verify your message and recipient count before sending.
-                  SMS charges may apply to every recipient.
+                <div class="small text-muted">
+                  {{ tenant.property?.name || 'N/A' }}
+                  -
+                  {{ tenant.unit?.unit_number || 'N/A' }}
                 </div>
 
               </div>
 
-              <div class="modal-footer">
-
-                <button
-                  type="button"
-                  class="btn btn-secondary"
-                  data-bs-dismiss="modal"
-                  :disabled="sendingBulkSms"
-                >
-                  Cancel
-                </button>
-
-                <button
-                  type="button"
-                  class="btn btn-success"
-                  @click="sendBulkSms"
-                  :disabled="
-                    sendingBulkSms ||
-                    !bulkSmsMessage.trim() ||
-                    selectedSmsTenants.length === 0
-                  "
-                >
-                  <span
-                    v-if="sendingBulkSms"
-                    class="spinner-border spinner-border-sm me-2"
-                  ></span>
-
-                  <i v-else class="fas fa-paper-plane me-2"></i>
-
-                  {{ sendingBulkSms ? 'Sending...' : 'Send to Selected Tenants' }}
-                </button>
-
-              </div>
+              <button
+                type="button"
+                class="btn btn-sm btn-outline-danger rounded-circle flex-shrink-0"
+                title="Remove recipient"
+                aria-label="Remove recipient"
+                :disabled="sendingBulkSms"
+                @click="removeBulkSmsRecipient(tenant.id)"
+              >
+                <i class="bi bi-x-lg"></i>
+              </button>
 
             </div>
+
+            <!-- EMPTY RECIPIENT LIST -->
+            <div
+              v-if="selectedSmsTenants.length === 0"
+              class="text-center text-muted py-3"
+            >
+              <i class="bi bi-people fs-4 d-block mb-1"></i>
+              No recipients selected.
+            </div>
+
           </div>
-        </div>        
+
+          <small class="text-muted">
+            Use the X button to remove an individual tenant.
+            Removed tenants can be selected again from the tenants table.
+          </small>
+
+        </div>
+
+        <!-- MESSAGE -->
+        <div class="mb-3">
+
+          <label for="bulkSmsMessage" class="form-label">
+            Message
+          </label>
+
+          <textarea
+            id="bulkSmsMessage"
+            class="form-control"
+            rows="5"
+            v-model="bulkSmsMessage"
+            maxlength="1000"
+            placeholder="Type your message here..."
+            :disabled="sendingBulkSms"
+          ></textarea>
+
+          <small class="text-muted">
+            {{ bulkSmsMessage.length }} / 1000 characters
+          </small>
+
+        </div>
+
+        <!-- WARNING -->
+        <div class="alert alert-warning mb-0">
+          Please verify your message and recipient count before sending.
+          SMS charges may apply to every recipient.
+        </div>
+
+      </div>
+
+      <div class="modal-footer">
+
+        <button
+          type="button"
+          class="btn btn-secondary"
+          data-bs-dismiss="modal"
+          :disabled="sendingBulkSms"
+        >
+          Cancel
+        </button>
+
+        <button
+          type="button"
+          class="btn btn-success"
+          @click="sendBulkSms"
+          :disabled="
+            sendingBulkSms ||
+            !bulkSmsMessage.trim() ||
+            selectedSmsTenants.length === 0
+          "
+        >
+
+          <span
+            v-if="sendingBulkSms"
+            class="spinner-border spinner-border-sm me-2"
+          ></span>
+
+          <i
+            v-else
+            class="fas fa-paper-plane me-2"
+          ></i>
+
+          {{ sendingBulkSms ? 'Sending...' : 'Send to Selected Tenants' }}
+
+        </button>
+
+      </div>
+
+    </div>
+  </div>
+</div>      
 
       </div>
     </section>
@@ -2331,10 +2429,9 @@ toggleAllSmsTenants(checked) {
 
 },
 
-
 openBulkSms() {
 
-  if (this.selectedTenantIds.length === 0) {
+  if (this.selectedSmsTenants.length === 0) {
 
     Swal.fire(
       "No Recipients",
@@ -2354,7 +2451,225 @@ openBulkSms() {
 
   modal.show();
 
-},  
+}, 
+// =====================================
+// REMOVE BULK SMS RECIPIENT
+// =====================================
+
+removeBulkSmsRecipient(tenantId) {
+
+  const id = String(tenantId);
+
+  if (this.sendingBulkSms) return;
+
+  // Remove tenant ID from the selected IDs.
+  this.selectedTenantIds =
+    this.selectedTenantIds.filter(
+      selectedId => String(selectedId) !== id
+    );
+
+  // Remove tenant from the SMS recipient list.
+  this.selectedSmsTenants =
+    this.selectedSmsTenants.filter(
+      tenant => String(tenant.id) !== id
+    );
+
+  toast.fire({
+    icon: "success",
+    title: "Tenant removed from recipients."
+  });
+
+},
+
+
+// =====================================
+// CLEAR ALL TENANT SELECTIONS
+// =====================================
+
+clearTenantSelection() {
+
+  if (this.sendingBulkSms) return;
+
+  // Clear both arrays to keep selection state synchronized.
+  this.selectedTenantIds = [];
+
+  this.selectedSmsTenants = [];
+
+  toast.fire({
+    icon: "success",
+    title: "Recipient selection cleared."
+  });
+
+},
+// =====================================
+// SEND BULK SMS
+// Uses the existing individual tenant SMS endpoint
+// =====================================
+
+async sendBulkSms() {
+
+  if (this.sendingBulkSms) return;
+
+  const message = String(this.bulkSmsMessage || "").trim();
+
+  if (!message) {
+    Swal.fire(
+      "Message Required",
+      "Please type a message before sending.",
+      "warning"
+    );
+    return;
+  }
+
+  // Keep only valid selected recipients.
+  const recipients = this.selectedSmsTenants.filter(tenant =>
+    this.selectedTenantIds.includes(String(tenant.id)) &&
+    String(tenant.phone_number || "").trim()
+  );
+
+  if (recipients.length === 0) {
+    Swal.fire(
+      "No Recipients",
+      "Please select at least one tenant with a registered phone number.",
+      "warning"
+    );
+    return;
+  }
+
+  const confirmation = await Swal.fire({
+    title: "Confirm Bulk SMS?",
+    html: `
+      <p>You are about to send this message to
+      <strong>${recipients.length} tenant(s)</strong>.</p>
+      <p class="text-muted small mb-0">
+        SMS charges may apply to every recipient.
+      </p>
+    `,
+    icon: "question",
+    showCancelButton: true,
+    confirmButtonColor: "#006400",
+    cancelButtonColor: "#6c757d",
+    confirmButtonText: "Yes, Send SMS"
+  });
+
+  if (!confirmation.isConfirmed) return;
+
+  this.sendingBulkSms = true;
+
+  let successful = [];
+  let failed = [];
+
+  try {
+
+    // Send sequentially to avoid firing many requests simultaneously.
+    for (const tenant of recipients) {
+
+      try {
+
+        await axios.post(
+          `/api/pmstenant/${tenant.id}/send-custom-sms`,
+          { message }
+        );
+
+        successful.push(tenant);
+
+      } catch (error) {
+
+        console.error(
+          `Bulk SMS failed for tenant ${tenant.id}:`,
+          error
+        );
+
+        failed.push({
+          tenant,
+          reason:
+            error.response?.data?.message ||
+            "SMS delivery request failed."
+        });
+
+      }
+
+    }
+
+    // Remove successful recipients from the selection.
+    const successfulIds = successful.map(
+      tenant => String(tenant.id)
+    );
+
+    this.selectedTenantIds =
+      this.selectedTenantIds.filter(
+        id => !successfulIds.includes(String(id))
+      );
+
+    this.selectedSmsTenants =
+      this.selectedSmsTenants.filter(
+        tenant => !successfulIds.includes(String(tenant.id))
+      );
+
+    // All messages were submitted successfully.
+    if (failed.length === 0) {
+
+      Swal.fire({
+        title: "Bulk SMS Completed",
+        html: `
+          <div class="text-success mb-2">
+            <strong>${successful.length} SMS request(s) submitted successfully.</strong>
+          </div>
+          <div class="small text-muted">
+            All selected recipients have been processed.
+          </div>
+        `,
+        icon: "success"
+      });
+
+      const modalElement = document.getElementById("BulkSmsModal");
+      const modal = bootstrap.Modal.getInstance(modalElement);
+
+      modal?.hide();
+
+      this.bulkSmsMessage = "";
+
+    } else {
+
+      // Keep failed recipients selected for retry.
+      Swal.fire({
+        title: "Bulk SMS Partially Completed",
+        html: `
+          <div class="text-success mb-2">
+            <strong>${successful.length}</strong> SMS request(s) submitted successfully.
+          </div>
+
+          <div class="text-danger mb-2">
+            <strong>${failed.length}</strong> SMS request(s) failed.
+          </div>
+
+          <p class="small text-muted mb-0">
+            Failed recipients remain selected in the recipient list.
+            You can retry after checking their details.
+          </p>
+        `,
+        icon: "warning"
+      });
+
+    }
+
+  } catch (error) {
+
+    console.error("Bulk SMS processing failed:", error);
+
+    Swal.fire(
+      "Bulk SMS Failed",
+      "An unexpected error occurred while processing the recipients.",
+      "error"
+    );
+
+  } finally {
+
+    this.sendingBulkSms = false;
+
+  }
+
+},
     // =====================================
     // TRANSFER TENANCY
     // =====================================

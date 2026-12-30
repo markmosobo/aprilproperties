@@ -52,7 +52,9 @@
                     </div>
     
                     <div class="card-body pb-0">
-                      <h5 class="card-title">Settled Invoices <span>| {{statements.length}} settled invoices</span></h5>
+                      <h5 class="card-title">
+                        <!-- Settled Invoices <span>| {{statements.length}} settled invoices</span> -->
+                      </h5>
                         <p class="card-text">
                             <div class="row">
                               <div class="col d-flex">

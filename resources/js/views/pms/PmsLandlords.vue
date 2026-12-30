@@ -6,218 +6,270 @@
         <div class="col-12">
           <div class="card top-selling overflow-auto">
             <div class="card-body pb-0">
-              <h5 class="card-title">
-                All Landlords
-                <span>| Landlords with agreements at April Properties</span>
-              </h5>
+              <h5 class="card-title"></h5>
 
+              <!-- ADD LANDLORD -->
               <div class="row mb-3">
                 <div class="col d-flex">
                   <button
                     v-if="addLandlordPermission"
                     type="button"
-                    class="btn btn-sm btn-primary rounded-pill"
+                    class="btn btn-sm btn-primary rounded-pill mb-2"
                     style="background-color: darkgreen; border-color: darkgreen;"
                     @click="addLandlord"
                   >
                     Add Landlord
                   </button>
                 </div>
+              </div>
 
-                <div class="col-auto d-flex justify-content-end">
-                  <div class="btn-group" role="group">
+              <!-- LANDLORD SEARCH -->
+              <div class="row mb-3 align-items-center">
+                <div class="col-md-6 col-lg-5">
+                  <div class="input-group">
+                    <span class="input-group-text bg-white">
+                      <i class="bi bi-search"></i>
+                    </span>
+
+                    <input
+                      type="search"
+                      v-model.trim="searchQuery"
+                      class="form-control"
+                      placeholder="Search name, company, email, phone..."
+                    />
+
                     <button
+                      v-if="searchQuery"
                       type="button"
-                      class="btn btn-sm btn-primary rounded-pill dropdown-toggle"
-                      style="background-color: darkgreen; border-color: darkgreen;"
-                      data-bs-toggle="dropdown"
-                      aria-expanded="false"
+                      class="btn btn-outline-secondary"
+                      @click="searchQuery = ''"
                     >
-                      <i class="ri-add-line"></i>
+                      <i class="bi bi-x-lg"></i>
                     </button>
-
-                    <div class="dropdown-menu">
-                      <a
-                        @click.prevent="navigateTo('/managedproperties')"
-                        class="dropdown-item"
-                        href="#"
-                      >
-                        <i class="ri-building-fill me-2"></i>Properties
-                      </a>
-
-                      <a
-                        @click.prevent="navigateTo('/pmslandlords')"
-                        class="dropdown-item"
-                        href="#"
-                      >
-                        <i class="ri-user-fill me-2"></i>Landlords
-                      </a>
-
-                      <a
-                        @click.prevent="navigateTo('/pmstenants')"
-                        class="dropdown-item"
-                        href="#"
-                      >
-                        <i class="ri-user-fill me-2"></i>Tenants
-                      </a>
-                    </div>
                   </div>
+
+                  <small class="text-muted">
+                    Showing {{ filteredLandlords.length }}
+                    of {{ landlords.length }} landlords
+                  </small>
                 </div>
               </div>
 
-              <!-- Bulk SMS Toolbar -->
-              <div class="row mb-3 align-items-center">
-                <div class="col-md-8">
-                  <div v-if="selectedLandlordIds.length > 0"
-                      class="alert alert-success py-2 mb-0 d-flex align-items-center justify-content-between">
+              <!-- BULK SMS INSTRUCTIONS AND TOOLBAR -->
+              <div class="card border-success mb-3">
+                <div class="card-body py-3">
+                  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
 
-                    <span>
-                      <strong>{{ selectedLandlordIds.length }}</strong>
-                      landlord(s) selected
-                    </span>
+                    <div class="flex-grow-1">
+                      <h6 class="mb-1">
+                        <i class="fas fa-sms text-success me-2"></i>
+                        Select Landlords to Send a Bulk SMS
+                      </h6>
 
-                    <div>
+                      <small class="text-muted">
+                        Tick the checkbox beside each landlord you want to receive
+                        your message. You can select individual landlords or use
+                        the checkbox at the top of the table to select all visible
+                        landlords with phone numbers.
+                      </small>
+
+                      <div class="mt-2">
+                        <span class="badge bg-success">
+                          {{ selectedLandlordIds.length }}
+                          landlord(s) selected
+                        </span>
+
+                        <span class="badge bg-secondary ms-1">
+                          {{ smsEligibleLandlords.length }}
+                          eligible in current search
+                        </span>
+                      </div>
+                    </div>
+
+                    <div class="d-flex flex-wrap gap-2">
                       <button
                         type="button"
-                        class="btn btn-sm btn-success me-2"
+                        class="btn btn-success"
+                        :disabled="selectedLandlordIds.length === 0"
                         @click="openBulkSms"
                       >
-                        <i class="fas fa-sms me-1"></i>
+                        <i class="fas fa-paper-plane me-2"></i>
                         Send Bulk SMS
                       </button>
 
                       <button
+                        v-if="selectedLandlordIds.length > 0"
                         type="button"
-                        class="btn btn-sm btn-outline-secondary"
+                        class="btn btn-outline-secondary"
                         @click="clearLandlordSelection"
                       >
+                        <i class="fas fa-times me-1"></i>
                         Clear Selection
                       </button>
                     </div>
+
                   </div>
                 </div>
               </div>
 
+              <!-- LOADING -->
               <div v-show="initializing" class="text-center my-4">
                 <div class="spinner-border text-primary" role="status">
                   <span class="visually-hidden">Loading...</span>
                 </div>
               </div>
 
-              <table
-                id="AlllandlordsTable"
-                class="table table-borderless"
-                v-show="!initializing"
-              >
-                <thead>
-                  <tr>
-                    <th scope="col" style="width: 40px;">
-                      <input
-                        type="checkbox"
-                        class="form-check-input"
-                        :checked="allSmsLandlordsSelected"
-                        :disabled="smsEligibleLandlords.length === 0"
-                        @change="toggleAllSmsLandlords($event.target.checked)"
-                      />
-                    </th>
-                    <th scope="col">Landlord</th>
-                    <th scope="col">Type</th>
-                    <th scope="col">Email Address</th>
-                    <th scope="col">Phone No.</th>
-                    <th scope="col">Commission</th>
-                    <th scope="col">Action</th>
-                  </tr>
-                </thead>
+              <!-- LANDLORD TABLE -->
+              <div class="table-responsive" v-show="!initializing">
+                <table class="table table-borderless table-hover align-middle">
+                  <thead>
+                    <tr>
+                      <th style="width: 40px;">
+                        <input
+                          type="checkbox"
+                          class="form-check-input"
+                          aria-label="Select all visible landlords with phone numbers"
+                          title="Select all visible landlords with phone numbers"
+                          :checked="allSmsLandlordsSelected"
+                          :disabled="smsEligibleLandlords.length === 0"
+                          @change="toggleAllSmsLandlords($event.target.checked)"
+                        />
+                      </th>
 
-                <tbody>
-                  <tr v-for="landlord in landlords" :key="landlord.id">
-                    <td>
-                      <input
-                        type="checkbox"
-                        class="form-check-input"
-                        :checked="selectedLandlordIds.includes(String(landlord.id))"
-                        :disabled="!landlord.phone_no"
-                        @change="toggleLandlordSelection(landlord, $event.target.checked)"
-                      />
-                    </td>                    
-                    <td>{{ landlordDisplayName(landlord) }}</td>
+                      <th>Landlord</th>
+                      <th>Type</th>
+                      <th>Email Address</th>
+                      <th>Phone No.</th>
+                      <th>Commission</th>
+                      <th>Action</th>
+                    </tr>
+                  </thead>
 
-                    <td>
-                      <span class="badge bg-secondary">
-                        {{ landlord.landlord_type || 'individual' }}
-                      </span>
-                    </td>
+                  <tbody>
+                    <tr
+                      v-for="landlord in filteredLandlords"
+                      :key="landlord.id"
+                    >
+                      <td>
+                        <input
+                          type="checkbox"
+                          class="form-check-input"
+                          :aria-label="'Select ' + landlordDisplayName(landlord)"
+                          :title="landlord.phone_no
+                            ? 'Select this landlord for bulk SMS'
+                            : 'This landlord has no phone number'"
+                          :checked="selectedLandlordIds.includes(String(landlord.id))"
+                          :disabled="!String(landlord.phone_no || '').trim()"
+                          @change="toggleLandlordSelection(landlord, $event.target.checked)"
+                        />
+                      </td>
 
-                    <td>{{ landlord.email || 'N/A' }}</td>
-                    <td>{{ landlord.phone_no || 'N/A' }}</td>
-                    <td>{{ commissionDisplay(landlord) }}</td>
+                      <td>
+                        <strong>{{ landlordDisplayName(landlord) }}</strong>
+                      </td>
 
-                    <td>
-                      <div class="btn-group" role="group">
-                        <button
-                          type="button"
-                          class="btn btn-sm btn-primary rounded-pill dropdown-toggle"
-                          style="background-color: darkgreen; border-color: darkgreen;"
-                          data-bs-toggle="dropdown"
-                        >
-                          Action
-                        </button>
+                      <td>
+                        <span class="badge bg-secondary">
+                          {{ landlord.landlord_type || 'individual' }}
+                        </span>
+                      </td>
 
-                        <div class="dropdown-menu">
-                          <a
-                            @click.prevent="viewLandlord(landlord)"
-                            class="dropdown-item"
-                            href="#"
+                      <td>{{ landlord.email || 'N/A' }}</td>
+                      <td>{{ landlord.phone_no || 'N/A' }}</td>
+                      <td>{{ commissionDisplay(landlord) }}</td>
+
+                      <td>
+                        <div class="btn-group" role="group">
+                          <button
+                            type="button"
+                            class="btn btn-sm btn-primary rounded-pill dropdown-toggle"
+                            style="background-color: darkgreen; border-color: darkgreen;"
+                            data-bs-toggle="dropdown"
                           >
-                            <i class="ri-eye-fill me-2"></i>View
-                          </a>
+                            Action
+                          </button>
 
-                          <a
-                            @click.prevent="navigateTo('/pmslandlordproperties/' + landlord.id)"
-                            class="dropdown-item"
-                            href="#"
-                          >
-                            <i class="ri-building-fill me-2"></i>View Properties
-                          </a>
+                          <div class="dropdown-menu">
+                            <a
+                              @click.prevent="viewLandlord(landlord)"
+                              class="dropdown-item"
+                              href="#"
+                            >
+                              <i class="ri-eye-fill me-2"></i>View
+                            </a>
 
-                          <a
-                            v-if="editLandlordPermission"
-                            @click.prevent="editLandlord(landlord)"
-                            class="dropdown-item"
-                            href="#"
-                          >
-                            <i class="ri-pencil-fill me-2"></i>Edit
-                          </a>
+                            <a
+                              @click.prevent="navigateTo('/pmslandlordproperties/' + landlord.id)"
+                              class="dropdown-item"
+                              href="#"
+                            >
+                              <i class="ri-building-fill me-2"></i>View Properties
+                            </a>
 
-                          <a
-                            @click.prevent="openCustomSms(landlord)"
-                            class="dropdown-item"
-                            href="#"
-                          >
-                            <i class="fas fa-sms me-2 text-success"></i>
-                            Send Custom SMS
-                          </a>                          
+                            <a
+                              v-if="editLandlordPermission"
+                              @click.prevent="editLandlord(landlord)"
+                              class="dropdown-item"
+                              href="#"
+                            >
+                              <i class="ri-pencil-fill me-2"></i>Edit
+                            </a>
 
-                          <a
-                            v-if="deleteLandlordPermission"
-                            @click.prevent="deleteLandlord(landlord.id)"
-                            class="dropdown-item"
-                            href="#"
-                          >
-                            <i class="ri-delete-bin-line me-2"></i>Delete
-                          </a>
+                            <a
+                              @click.prevent="openCustomSms(landlord)"
+                              class="dropdown-item"
+                              href="#"
+                            >
+                              <i class="fas fa-sms me-2 text-success"></i>
+                              Send Custom SMS
+                            </a>
+
+                            <a
+                              v-if="deleteLandlordPermission"
+                              @click.prevent="deleteLandlord(landlord.id)"
+                              class="dropdown-item"
+                              href="#"
+                            >
+                              <i class="ri-delete-bin-line me-2"></i>Delete
+                            </a>
+                          </div>
                         </div>
-                      </div>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
+                      </td>
+                    </tr>
+
+                    <tr v-if="filteredLandlords.length === 0">
+                      <td colspan="7" class="text-center py-5">
+                        <i class="bi bi-search fs-2 text-muted"></i>
+
+                        <p class="mt-2 mb-1 fw-semibold">
+                          No landlords found
+                        </p>
+
+                        <small class="text-muted">
+                          Try another search term.
+                        </small>
+
+                        <div v-if="searchQuery" class="mt-2">
+                          <button
+                            type="button"
+                            class="btn btn-sm btn-outline-success"
+                            @click="searchQuery = ''"
+                          >
+                            Clear Search
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
             </div>
           </div>
         </div>
       </div>
 
-      <!-- View Landlord Profile Modal -->
+      <!-- VIEW LANDLORD PROFILE MODAL -->
       <div
         class="modal fade"
         id="viewLandlordModal"
@@ -254,16 +306,13 @@
 
               <div v-else>
 
-                <!-- Overview -->
+                <!-- OVERVIEW -->
                 <div class="row mb-4">
 
                   <div class="col-md-4">
                     <div class="card bg-light border-0">
                       <div class="card-body">
-                        <small class="text-muted">
-                          LANDLORD TYPE
-                        </small>
-
+                        <small class="text-muted">LANDLORD TYPE</small>
                         <h5 class="text-capitalize mb-0">
                           {{ viewData.landlord_type || 'Individual' }}
                         </h5>
@@ -274,10 +323,7 @@
                   <div class="col-md-4">
                     <div class="card bg-light border-0">
                       <div class="card-body">
-                        <small class="text-muted">
-                          PROPERTIES
-                        </small>
-
+                        <small class="text-muted">PROPERTIES</small>
                         <h4 class="mb-0">
                           {{ viewProperties.length }}
                         </h4>
@@ -288,10 +334,7 @@
                   <div class="col-md-4">
                     <div class="card bg-light border-0">
                       <div class="card-body">
-                        <small class="text-muted">
-                          TOTAL UNITS
-                        </small>
-
+                        <small class="text-muted">TOTAL UNITS</small>
                         <h4 class="mb-0">
                           {{ viewTotalUnits }}
                         </h4>
@@ -301,9 +344,8 @@
 
                 </div>
 
-                <!-- Personal / Company Details -->
+                <!-- LANDLORD INFORMATION -->
                 <div class="card mb-4">
-
                   <div class="card-header bg-white">
                     <h6 class="mb-0">Landlord Information</h6>
                   </div>
@@ -314,27 +356,21 @@
                       <template v-if="viewData.landlord_type === 'company'">
 
                         <div class="col-md-6 mb-3">
-                          <label class="text-muted small">
-                            Company Name
-                          </label>
+                          <label class="text-muted small">Company Name</label>
                           <div class="fw-semibold">
                             {{ viewData.company_name || '—' }}
                           </div>
                         </div>
 
                         <div class="col-md-6 mb-3">
-                          <label class="text-muted small">
-                            Registration Number
-                          </label>
+                          <label class="text-muted small">Registration Number</label>
                           <div class="fw-semibold">
                             {{ viewData.registration_number || '—' }}
                           </div>
                         </div>
 
                         <div class="col-md-6 mb-3">
-                          <label class="text-muted small">
-                            Contact Person
-                          </label>
+                          <label class="text-muted small">Contact Person</label>
                           <div class="fw-semibold">
                             {{ viewData.contact_person || '—' }}
                           </div>
@@ -345,27 +381,21 @@
                       <template v-else>
 
                         <div class="col-md-6 mb-3">
-                          <label class="text-muted small">
-                            First Name
-                          </label>
+                          <label class="text-muted small">First Name</label>
                           <div class="fw-semibold">
                             {{ viewData.first_name || '—' }}
                           </div>
                         </div>
 
                         <div class="col-md-6 mb-3">
-                          <label class="text-muted small">
-                            Last Name
-                          </label>
+                          <label class="text-muted small">Last Name</label>
                           <div class="fw-semibold">
                             {{ viewData.last_name || '—' }}
                           </div>
                         </div>
 
                         <div class="col-md-6 mb-3">
-                          <label class="text-muted small">
-                            National ID (NID)
-                          </label>
+                          <label class="text-muted small">National ID (NID)</label>
                           <div class="fw-semibold">
                             {{ viewData.nid || '—' }}
                           </div>
@@ -374,36 +404,28 @@
                       </template>
 
                       <div class="col-md-6 mb-3">
-                        <label class="text-muted small">
-                          Email
-                        </label>
+                        <label class="text-muted small">Email</label>
                         <div class="fw-semibold">
                           {{ viewData.email || '—' }}
                         </div>
                       </div>
 
                       <div class="col-md-6 mb-3">
-                        <label class="text-muted small">
-                          Phone Number
-                        </label>
+                        <label class="text-muted small">Phone Number</label>
                         <div class="fw-semibold">
                           {{ viewData.phone_no || '—' }}
                         </div>
                       </div>
 
                       <div class="col-md-6 mb-3">
-                        <label class="text-muted small">
-                          Postal Address
-                        </label>
+                        <label class="text-muted small">Postal Address</label>
                         <div class="fw-semibold">
                           {{ viewData.postal_address || '—' }}
                         </div>
                       </div>
 
                       <div class="col-md-6 mb-3">
-                        <label class="text-muted small">
-                          Physical Address
-                        </label>
+                        <label class="text-muted small">Physical Address</label>
                         <div class="fw-semibold">
                           {{ viewData.physical_address || viewData.address || '—' }}
                         </div>
@@ -413,9 +435,8 @@
                   </div>
                 </div>
 
-                <!-- Commission -->
+                <!-- COMMISSION -->
                 <div class="card mb-4">
-
                   <div class="card-header bg-white">
                     <h6 class="mb-0">Commission Arrangement</h6>
                   </div>
@@ -424,10 +445,7 @@
                     <div class="row">
 
                       <div class="col-md-6">
-                        <label class="text-muted small">
-                          Percentage Commission
-                        </label>
-
+                        <label class="text-muted small">Percentage Commission</label>
                         <h5>
                           {{ viewData.commission !== null &&
                              viewData.commission !== undefined &&
@@ -438,10 +456,7 @@
                       </div>
 
                       <div class="col-md-6">
-                        <label class="text-muted small">
-                          Fixed Commission
-                        </label>
-
+                        <label class="text-muted small">Fixed Commission</label>
                         <h5>
                           {{ viewData.fixed_commission !== null &&
                              viewData.fixed_commission !== undefined &&
@@ -455,9 +470,8 @@
                   </div>
                 </div>
 
-                <!-- Properties -->
+                <!-- ASSOCIATED PROPERTIES -->
                 <div class="card mb-4">
-
                   <div class="card-header bg-white d-flex justify-content-between">
                     <h6 class="mb-0">Associated Properties</h6>
 
@@ -507,30 +521,19 @@
                       <div class="row mb-3">
 
                         <div class="col-md-4">
-                          <small class="text-muted">
-                            Total Units
-                          </small>
-
-                          <h6>
-                            {{ (property.units || []).length }}
-                          </h6>
+                          <small class="text-muted">Total Units</small>
+                          <h6>{{ (property.units || []).length }}</h6>
                         </div>
 
                         <div class="col-md-4">
-                          <small class="text-muted">
-                            Occupied Units
-                          </small>
-
+                          <small class="text-muted">Occupied Units</small>
                           <h6 class="text-success">
                             {{ occupiedUnits(property) }}
                           </h6>
                         </div>
 
                         <div class="col-md-4">
-                          <small class="text-muted">
-                            Vacant Units
-                          </small>
-
+                          <small class="text-muted">Vacant Units</small>
                           <h6 class="text-warning">
                             {{ vacantUnits(property) }}
                           </h6>
@@ -543,7 +546,6 @@
                         class="table-responsive"
                       >
                         <table class="table table-sm table-bordered mb-0">
-
                           <thead class="table-light">
                             <tr>
                               <th>Unit</th>
@@ -564,9 +566,7 @@
                                    'Unit #' + unit.id }}
                               </td>
 
-                              <td>
-                                {{ unit.status || 'Not specified' }}
-                              </td>
+                              <td>{{ unit.status || 'Not specified' }}</td>
 
                               <td>
                                 {{ unit.monthly_rent !== null &&
@@ -576,16 +576,14 @@
                               </td>
                             </tr>
                           </tbody>
-
                         </table>
                       </div>
 
                     </div>
-
                   </div>
                 </div>
 
-                <!-- Audit Information -->
+                <!-- AUDIT INFORMATION -->
                 <div class="text-muted small">
                   Created: {{ formatViewDate(viewData.created_at) }}
                   |
@@ -609,7 +607,7 @@
         </div>
       </div>
 
-      <!-- Add Landlord Modal -->
+      <!-- ADD LANDLORD MODAL -->
       <div
         class="modal fade"
         id="AddLandlordModal"
@@ -619,6 +617,7 @@
       >
         <div class="modal-dialog modal-lg">
           <div class="modal-content">
+
             <div class="modal-header">
               <h5 class="modal-title" id="AddLandlordModalLabel">
                 Add Landlord
@@ -633,6 +632,7 @@
 
             <div class="modal-body">
               <div class="row g-3">
+
                 <div class="col-md-6">
                   <label class="form-label">Landlord Type *</label>
                   <select
@@ -777,6 +777,7 @@
                     placeholder="Fixed Amount"
                   />
                 </div>
+
               </div>
             </div>
 
@@ -799,11 +800,12 @@
                 {{ submitting ? 'Saving...' : 'Save Landlord' }}
               </button>
             </div>
+
           </div>
         </div>
       </div>
 
-      <!-- Edit Landlord Modal -->
+      <!-- EDIT LANDLORD MODAL -->
       <div
         class="modal fade"
         id="EditLandlordModal"
@@ -813,6 +815,7 @@
       >
         <div class="modal-dialog modal-lg">
           <div class="modal-content">
+
             <div class="modal-header">
               <h5 class="modal-title" id="EditLandlordModalLabel">
                 Edit Landlord
@@ -827,6 +830,7 @@
 
             <div class="modal-body">
               <div class="row g-3">
+
                 <div class="col-md-6">
                   <label class="form-label">Landlord Type *</label>
                   <select
@@ -971,6 +975,7 @@
                     placeholder="Fixed Amount"
                   />
                 </div>
+
               </div>
             </div>
 
@@ -993,11 +998,12 @@
                 {{ submitting ? 'Updating...' : 'Save Changes' }}
               </button>
             </div>
+
           </div>
         </div>
       </div>
 
-      <!-- Individual Custom SMS Modal -->
+      <!-- INDIVIDUAL CUSTOM SMS MODAL -->
       <div
         class="modal fade"
         id="LandlordCustomSmsModal"
@@ -1061,7 +1067,7 @@
               <button
                 type="button"
                 class="btn btn-success"
-                :disabled="sendingCustomSms || !customSmsMessage.trim() || !customSmsLandlord.phone_no"
+                :disabled="sendingCustomSms || !customSmsMessage.trim() || !String(customSmsLandlord.phone_no || '').trim()"
                 @click="sendCustomSms"
               >
                 {{ sendingCustomSms ? 'Sending...' : 'Send SMS' }}
@@ -1072,7 +1078,7 @@
         </div>
       </div>
 
-      <!-- Bulk SMS Modal -->
+      <!-- BULK SMS MODAL -->
       <div
         class="modal fade"
         id="LandlordBulkSmsModal"
@@ -1100,22 +1106,52 @@
                 landlord(s).
               </div>
 
-              <div class="mb-3">
-                <label class="form-label fw-semibold">
-                  Selected Recipients
-                </label>
+<div class="mb-3">
+  <label class="form-label fw-semibold">
+    Selected Recipients
+    <span class="badge bg-success ms-1">
+      {{ selectedSmsLandlords.length }}
+    </span>
+  </label>
 
-                <div class="border rounded p-2" style="max-height: 180px; overflow-y: auto;">
-                  <div
-                    v-for="landlord in selectedSmsLandlords"
-                    :key="landlord.id"
-                    class="d-flex justify-content-between border-bottom py-2"
-                  >
-                    <span>{{ landlordDisplayName(landlord) }}</span>
-                    <small class="text-muted">{{ landlord.phone_no }}</small>
-                  </div>
-                </div>
-              </div>
+  <div
+    class="border rounded p-2"
+    style="max-height: 220px; overflow-y: auto;"
+  >
+    <div
+      v-for="landlord in selectedSmsLandlords"
+      :key="landlord.id"
+      class="d-flex justify-content-between align-items-center border-bottom py-2"
+    >
+      <div>
+        <div class="fw-semibold">
+          {{ landlordDisplayName(landlord) }}
+        </div>
+        <small class="text-muted">
+          {{ landlord.phone_no }}
+        </small>
+      </div>
+
+      <button
+        type="button"
+        class="btn btn-sm btn-outline-danger rounded-circle"
+        title="Remove this recipient"
+        aria-label="Remove this recipient"
+        :disabled="sendingBulkSms"
+        @click="removeBulkSmsRecipient(landlord.id)"
+      >
+        <i class="bi bi-x-lg"></i>
+      </button>
+    </div>
+
+    <div
+      v-if="selectedSmsLandlords.length === 0"
+      class="text-center text-muted py-3"
+    >
+      No recipients selected.
+    </div>
+  </div>
+</div>
 
               <div class="mb-3">
                 <label class="form-label">SMS Message</label>
@@ -1166,10 +1202,6 @@
 import TheMaster from "@/components/dashboard/TheMaster.vue";
 import axios from "axios";
 import Swal from "sweetalert2";
-import "jquery/dist/jquery.min.js";
-import "datatables.net-dt/js/dataTables.dataTables";
-import "datatables.net-dt/css/jquery.dataTables.min.css";
-import $ from "jquery";
 
 const toast = Swal.mixin({
   toast: true,
@@ -1202,6 +1234,9 @@ export default {
 
   data() {
     return {
+      // Search
+      searchQuery: "",
+
       // Individual SMS
       customSmsLandlord: {},
       customSmsMessage: "",
@@ -1211,7 +1246,8 @@ export default {
       selectedLandlordIds: [],
       selectedSmsLandlords: [],
       bulkSmsMessage: "",
-      sendingBulkSms: false,      
+      sendingBulkSms: false,
+
       // Landlord profile
       viewData: {},
       viewProperties: [],
@@ -1244,12 +1280,50 @@ export default {
   },
 
   computed: {
+    // LANDLORD SEARCH
+    filteredLandlords() {
+      const query = String(this.searchQuery || "")
+        .trim()
+        .toLowerCase();
+
+      if (!query) {
+        return this.landlords;
+      }
+
+      return this.landlords.filter(landlord => {
+        const searchableFields = [
+          this.landlordDisplayName(landlord),
+          landlord.first_name,
+          landlord.last_name,
+          landlord.company_name,
+          landlord.contact_person,
+          landlord.email,
+          landlord.phone_no,
+          landlord.landlord_type,
+          landlord.nid,
+          landlord.registration_number,
+          landlord.postal_address,
+          landlord.physical_address,
+          landlord.address,
+          this.commissionDisplay(landlord),
+        ];
+
+        return searchableFields.some(value =>
+          String(value || "")
+            .toLowerCase()
+            .includes(query)
+        );
+      });
+    },
+
+    // LANDLORDS ELIGIBLE FOR SMS IN CURRENT SEARCH
     smsEligibleLandlords() {
-      return this.landlords.filter(landlord =>
+      return this.filteredLandlords.filter(landlord =>
         !!String(landlord.phone_no || "").trim()
       );
     },
 
+    // HEADER CHECKBOX STATE
     allSmsLandlordsSelected() {
       return (
         this.smsEligibleLandlords.length > 0 &&
@@ -1257,7 +1331,9 @@ export default {
           this.selectedLandlordIds.includes(String(landlord.id))
         )
       );
-    },    
+    },
+
+    // LANDLORD PROFILE
     viewTotalUnits() {
       return this.viewProperties.reduce((total, property) => {
         const units = Array.isArray(property.units)
@@ -1271,17 +1347,33 @@ export default {
 
   methods: {
     // --------------------------------------------------
-    // LANDLORD SMS MANAGEMENT
+    // LANDLORD SMS SELECTION
     // --------------------------------------------------
 
-    // Select or deselect an individual landlord.
     toggleLandlordSelection(landlord, checked) {
       const id = String(landlord.id);
+      const hasPhone = !!String(landlord.phone_no || "").trim();
 
       if (checked) {
+        if (!hasPhone) return;
+
         if (!this.selectedLandlordIds.includes(id)) {
           this.selectedLandlordIds.push(id);
+        }
+
+        // Keep the recipient list synchronized.
+        const existingIndex = this.selectedSmsLandlords.findIndex(
+          item => String(item.id) === id
+        );
+
+        if (existingIndex === -1) {
           this.selectedSmsLandlords.push({ ...landlord });
+        } else {
+          this.selectedSmsLandlords.splice(
+            existingIndex,
+            1,
+            { ...landlord }
+          );
         }
       } else {
         this.selectedLandlordIds =
@@ -1294,7 +1386,7 @@ export default {
       }
     },
 
-    // Select or deselect all landlords with phone numbers.
+    // Select or deselect all visible landlords with phone numbers.
     toggleAllSmsLandlords(checked) {
       if (checked) {
         this.smsEligibleLandlords.forEach(landlord => {
@@ -1302,23 +1394,53 @@ export default {
 
           if (!this.selectedLandlordIds.includes(id)) {
             this.selectedLandlordIds.push(id);
+          }
+
+          const existingIndex = this.selectedSmsLandlords.findIndex(
+            item => String(item.id) === id
+          );
+
+          if (existingIndex === -1) {
             this.selectedSmsLandlords.push({ ...landlord });
+          } else {
+            this.selectedSmsLandlords.splice(
+              existingIndex,
+              1,
+              { ...landlord }
+            );
           }
         });
       } else {
-        this.clearLandlordSelection();
+        // Only deselect currently visible eligible landlords.
+        const visibleIds = new Set(
+          this.smsEligibleLandlords.map(landlord =>
+            String(landlord.id)
+          )
+        );
+
+        this.selectedLandlordIds =
+          this.selectedLandlordIds.filter(
+            id => !visibleIds.has(id)
+          );
+
+        this.selectedSmsLandlords =
+          this.selectedSmsLandlords.filter(
+            landlord => !visibleIds.has(String(landlord.id))
+          );
       }
     },
 
-    // Clear all selected landlords.
     clearLandlordSelection() {
       this.selectedLandlordIds = [];
       this.selectedSmsLandlords = [];
     },
 
-    // Open individual SMS modal.
+    // --------------------------------------------------
+    // INDIVIDUAL SMS
+    // --------------------------------------------------
+
     openCustomSms(landlord) {
-      if (!landlord.phone_no) {
+      if (!String(landlord.phone_no || "").trim()) {
         toast.fire({
           icon: "warning",
           title: "This landlord has no registered phone number.",
@@ -1332,7 +1454,6 @@ export default {
       this.showModal("LandlordCustomSmsModal");
     },
 
-    // Send individual custom SMS.
     async sendCustomSms() {
       if (this.sendingCustomSms) return;
 
@@ -1343,6 +1464,14 @@ export default {
         toast.fire({
           icon: "warning",
           title: "Please enter an SMS message.",
+        });
+        return;
+      }
+
+      if (!String(landlord.phone_no || "").trim()) {
+        toast.fire({
+          icon: "warning",
+          title: "This landlord has no registered phone number.",
         });
         return;
       }
@@ -1391,7 +1520,10 @@ export default {
       }
     },
 
-    // Open bulk SMS modal.
+    // --------------------------------------------------
+    // BULK SMS
+    // --------------------------------------------------
+
     openBulkSms() {
       if (!this.selectedLandlordIds.length) {
         toast.fire({
@@ -1406,7 +1538,6 @@ export default {
       this.showModal("LandlordBulkSmsModal");
     },
 
-    // Submit bulk SMS.
     async sendBulkSms() {
       if (this.sendingBulkSms) return;
 
@@ -1420,9 +1551,24 @@ export default {
         return;
       }
 
+      // Verify selected recipients still have phone numbers.
+      const validRecipients = this.selectedSmsLandlords.filter(
+        landlord =>
+          this.selectedLandlordIds.includes(String(landlord.id)) &&
+          String(landlord.phone_no || "").trim()
+      );
+
+      if (!validRecipients.length) {
+        toast.fire({
+          icon: "warning",
+          title: "No selected landlords have valid phone numbers.",
+        });
+        return;
+      }
+
       const confirmation = await Swal.fire({
         title: "Send Bulk SMS?",
-        text: `You are about to send an SMS to ${this.selectedLandlordIds.length} landlord(s).`,
+        text: `You are about to send an SMS to ${validRecipients.length} landlord(s).`,
         icon: "question",
         showCancelButton: true,
         confirmButtonColor: "#006400",
@@ -1438,7 +1584,9 @@ export default {
         const response = await axios.post(
           "/api/pmslandlords/send-bulk-sms",
           {
-            landlord_ids: this.selectedLandlordIds.map(Number),
+            landlord_ids: validRecipients.map(landlord =>
+              Number(landlord.id)
+            ),
             message,
           }
         );
@@ -1464,13 +1612,13 @@ export default {
           title: "Bulk SMS Processing Complete",
           html: `
             <div class="text-start">
-              <p><strong>Selected:</strong> ${summary.selected ?? 0}</p>
+              <p><strong>Selected:</strong> ${summary.selected ?? validRecipients.length}</p>
               <p class="text-success"><strong>Submitted:</strong> ${summary.sent ?? 0}</p>
               <p class="text-danger"><strong>Failed:</strong> ${summary.failed ?? 0}</p>
               <p class="text-warning"><strong>Skipped:</strong> ${summary.skipped ?? 0}</p>
             </div>
           `,
-          icon: summary.failed > 0 ? "warning" : "success",
+          icon: Number(summary.failed || 0) > 0 ? "warning" : "success",
           confirmButtonColor: "#006400",
         });
 
@@ -1489,6 +1637,28 @@ export default {
         this.sendingBulkSms = false;
       }
     },
+
+removeBulkSmsRecipient(landlordId) {
+  const id = String(landlordId);
+
+  // Remove from selected IDs.
+  this.selectedLandlordIds =
+    this.selectedLandlordIds.filter(
+      selectedId => String(selectedId) !== id
+    );
+
+  // Remove from the modal recipient list.
+  this.selectedSmsLandlords =
+    this.selectedSmsLandlords.filter(
+      landlord => String(landlord.id) !== id
+    );
+
+  toast.fire({
+    icon: "success",
+    title: "Recipient removed.",
+  });
+},
+
     // --------------------------------------------------
     // LANDLORD DISPLAY
     // --------------------------------------------------
@@ -1608,11 +1778,9 @@ export default {
       this.viewProperties = [];
       this.viewLoading = true;
 
-      // Display the existing profile modal.
       this.showModal("viewLandlordModal");
 
       try {
-        // First retrieve the landlord's profile.
         const profileResponse = await axios.get(
           `/api/landlord/${landlord.id}`
         );
@@ -1624,7 +1792,6 @@ export default {
           this.viewData = profileResponse.data.landlord;
         }
 
-        // Then retrieve the landlord's properties and units.
         const propertyResponse = await axios.get(
           `/api/landlordproperty/${landlord.id}`
         );
@@ -1673,9 +1840,7 @@ export default {
         ...emptyLandlord(),
         ...landlord,
 
-        landlord_type:
-          landlord.landlord_type || "individual",
-
+        landlord_type: landlord.landlord_type || "individual",
         nid: landlord.nid || "",
 
         physical_address:
@@ -1862,7 +2027,6 @@ export default {
       return {
         landlord_type: landlord.landlord_type,
 
-        // Individual details
         first_name: isCompany
           ? null
           : landlord.first_name || null,
@@ -1875,7 +2039,6 @@ export default {
           ? null
           : landlord.nid || null,
 
-        // Company details
         company_name: isCompany
           ? landlord.company_name || null
           : null,
@@ -1888,17 +2051,13 @@ export default {
           ? landlord.registration_number || null
           : null,
 
-        // Shared contact details
         email: landlord.email || null,
         phone_no: landlord.phone_no || null,
         postal_address: landlord.postal_address || null,
 
         physical_address: physicalAddress,
-
-        // Retain compatibility with the existing address field.
         address: physicalAddress,
 
-        // Commission
         commission:
           landlord.commission === "" ||
           landlord.commission === null ||
@@ -2152,61 +2311,35 @@ export default {
     },
 
     // --------------------------------------------------
-    // DATATABLE MANAGEMENT
-    // --------------------------------------------------
-
-    destroyLandlordsTable() {
-      if (
-        $.fn.DataTable &&
-        $.fn.DataTable.isDataTable("#AlllandlordsTable")
-      ) {
-        $("#AlllandlordsTable")
-          .DataTable()
-          .destroy();
-      }
-    },
-
-    initializeLandlordsTable() {
-      if (!this.landlords.length) return;
-
-      this.destroyLandlordsTable();
-
-      $("#AlllandlordsTable").DataTable({
-        pageLength: 10,
-        order: [],
-        responsive: true,
-        autoWidth: false,
-      });
-    },
-
-    // --------------------------------------------------
     // LOAD LANDLORD RECORDS
     // --------------------------------------------------
 
     async loadLists() {
       this.initializing = true;
 
-      this.destroyLandlordsTable();
-
       try {
-        const response = await axios.get(
-          "/api/landlords"
-        );
+        const response = await axios.get("/api/landlords");
 
         this.landlords =
           response.data.landlords || [];
 
-        const existingIds = new Set(
-          this.landlords.map(landlord => String(landlord.id))
+        // Retain only selected landlords that still exist
+        // and still have a registered phone number.
+        const selectedIds = new Set(
+          this.selectedLandlordIds.map(id => String(id))
         );
 
-        this.selectedLandlordIds =
-          this.selectedLandlordIds.filter(id => existingIds.has(id));
+        this.selectedSmsLandlords = this.landlords.filter(
+          landlord =>
+            selectedIds.has(String(landlord.id)) &&
+            !!String(landlord.phone_no || "").trim()
+        );
 
-        this.selectedSmsLandlords =
-          this.selectedSmsLandlords.filter(landlord =>
-            existingIds.has(String(landlord.id))
-          );  
+        // Rebuild IDs from the refreshed recipient records.
+        this.selectedLandlordIds =
+          this.selectedSmsLandlords.map(landlord =>
+            String(landlord.id)
+          );
 
         this.logActivity(
           `${this.current_user} visited landlords page`
@@ -2224,12 +2357,7 @@ export default {
         });
 
       } finally {
-        // Show the table before initializing DataTables.
         this.initializing = false;
-
-        await this.$nextTick();
-
-        this.initializeLandlordsTable();
       }
     },
   },
@@ -2266,14 +2394,6 @@ export default {
 
       this.initializing = false;
     }
-  },
-
-  // --------------------------------------------------
-  // COMPONENT CLEANUP
-  // --------------------------------------------------
-
-  beforeUnmount() {
-    this.destroyLandlordsTable();
   },
 };
 </script>

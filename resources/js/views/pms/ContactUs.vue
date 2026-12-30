@@ -1,641 +1,607 @@
+
 <template>
-    <TheMaster>
-        <section class="section dashboard">
-          <div class="row">
-    
-                <!-- Top Selling -->
-                <div class="col-12">
-                  <div class="card top-selling overflow-auto">
-    
-                    <div class="filter">
-                      <!--                       <a class="icon" href="#" data-bs-toggle="dropdown"><i class="bi bi-three-dots"></i></a>
-                      <ul class="dropdown-menu dropdown-menu-end dropdown-menu-arrow">
-                        <li class="dropdown-header text-start">
-                          <h6>Filter</h6>
-                        </li>
-    
-                        <li><a class="dropdown-item" href="#">Today</a></li>
-                        <li><a class="dropdown-item" href="#">This Month</a></li>
-                        <li><a class="dropdown-item" href="#">This Year</a></li>
-                      </ul> -->
-                    </div>
-    
-                    <div class="card-body pb-0">
-                      <h5 class="card-title">Contact Information<span>| Contact information for April Properties</span></h5>
-                      <p class="card-text">
-                         <div class="row">
-                          <div class="col d-flex">
-                   
-                            <router-link to="#" custom v-slot="{ href, navigate, isActive }">
-                                <a
-                                  :href="href"
-                                  :class="{ active: isActive }"
-                                  class="btn btn-sm btn-primary rounded-pill"
-                                  style="background-color: darkgreen; border-color: darkgreen;"
-                                  @click="openModal"
-                                >
-                                  Add Contact Info
-                                </a>
-                            </router-link>
- 
-                            </div>
-                          <div class="col-auto d-flex justify-content-end">
-                          <div class="btn-group" role="group">
-                              <button id="btnGroupDrop1" type="button" style="background-color: darkgreen; border-color: darkgreen;" class="btn btn-sm btn-primary rounded-pill dropdown-toggle" data-toggle="dropdown" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-                                <i class="ri-add-line"></i>
-                              </button>
-                              <div class="dropdown-menu" aria-labelledby="btnGroupDrop1">
-                                     <a @click="navigateTo('/managedproperties' )" class="dropdown-item" href="#"><i class="ri-building-fill mr-2"></i>Properties</a>                                     
-                                    <a @click="navigateTo('/pmslandlords' )" class="dropdown-item" href="#"><i class="ri-user-fill mr-2"></i>Landlords</a>
-                                    <a @click="navigateTo('/pmstenants' )" class="dropdown-item" href="#"><i class="ri-user-fill mr-2"></i>Tenants</a>
-                                </div>
-                              </div>
-                            </div>
-                        </div>  
-            
-                      </p>
-    
-                      <table id="AllPropertiesTable" class="table table-borderless">
-                        <thead>
-                          <tr>
-                            <th scope="col">Primary Phone</th>
-                            <th scope="col">Secondary Phone</th>
-                            <th scope="col">Email Address</th>
-                            <th scope="col">Physical Address</th>
-                            <th scope="col">Action</th>
-                          </tr>
-                        </thead>
-                        <!-- Spinner shown while data is initializing -->
-                        <tbody v-if="initializing">
-                          <tr>
-                            <td colspan="7" class="text-center">
-                              <div class="spinner-border text-primary" role="status">
-                                <span class="visually-hidden">Loading...</span>
-                              </div>
-                            </td>
-                          </tr>
-                        </tbody>
-                        <tbody v-else>
-                          <tr v-for="contact in contacts" :key="contact.id">
-                            <td>{{contact.phone ?? "N/A"}}</td>
-                            <td>{{contact.phone_2 ?? "N/A"}}</td>
-                            <td>{{contact.email ?? "N/A"}}</td>
-                            <td>{{contact.address ?? "N/A"}}</td>
-                            <td>
-                              <div class="btn-group" role="group">
-                                  <button id="btnGroupDrop1" type="button" style="background-color: darkgreen; border-color: darkgreen;" class="btn btn-sm btn-primary rounded-pill dropdown-toggle" data-toggle="dropdown" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-                                  Action
-                                  </button>
-                                  <div class="dropdown-menu" aria-labelledby="btnGroupDrop1" style="">
-                                  <a class="dropdown-item" @click="viewContact(contact)" href="#"><i class="ri-eye-fill mr-2"></i>View</a>
-                                  <a @click="editContact(contact)" class="dropdown-item" href="#"><i class="ri-pencil-fill mr-2"></i>Edit</a>
-                                  <a v-if="contact.id !== 2" @click="deleteContact(contact.id)" class="dropdown-item" href="#"><i class="ri-delete-bin-line mr-2"></i>Delete</a>
-                                  </div>
-                              </div>
-                            </td>
-                          </tr>
-                        </tbody>
-                      </table>
-                      <!--show total tenants-->
-                        <div><strong>Contacts: {{contacts.length}}</strong></div>
-                    </div>
+  <TheMaster>
+    <section class="section dashboard company-contact-page">
+      <div class="pagetitle">
+        <h1>Company Contact Information</h1>
+        <p class="text-muted mb-0">
+          Manage the official contact details displayed for April Properties Ltd.
+        </p>
+      </div>
 
-                    <!-- Modal -->
-                    <div class="modal fade" id="viewContactModal" tabindex="-1" aria-labelledby="viewContactModalLabel" aria-hidden="true">
-                      <div class="modal-dialog">
-                        <div class="modal-content">
-                          <div class="modal-header">
-                            <h5 class="modal-title" id="viewContactModalLabel">View Contact</h5>
-                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                          </div>
-                          <div class="modal-body">
-                            <p v-if="selectedContact">
-                              <strong>Primary Phone:</strong> {{ selectedContact.phone }}
-                            </p>
-                            <p v-if="selectedContact">
-                              <strong>Secondary Phone:</strong> {{ selectedContact.phone_2 }}
-                            </p>
-                            <p v-else>
-                              <strong>Secondary Phone:</strong> N/A
-                            </p>
-                            <p v-if="selectedContact.email">
-                              <strong>Email Address:</strong> {{ selectedContact.email }}
-                            </p>
-                            <p v-else>
-                              
-                            </p>
-                            <p v-if="selectedContact.address">
-                              <strong>Physical Address:</strong> {{ selectedContact.address }}
-                            </p>
-                            <p v-else>
-                              
-                            </p>
-
-                            
-                          </div>
-                          <div class="modal-footer">
-                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-
-                    <!-- Add ContactModal -->
-                    <div class="modal fade" id="addContactModal" tabindex="-1" role="dialog" aria-labelledby="addContactModalLabel" aria-hidden="true">
-                      <div class="modal-dialog" role="document">
-                        <div class="modal-content">
-                          <div class="modal-header">
-                            <h5 class="modal-title" id="addContactModalLabel">Create Contact</h5>
-                            <button type="button" class="close" data-dismiss="modal" aria-label="Close" @click="closeModal">
-                              <span aria-hidden="true">&times;</span>
-                            </button>
-                          </div>
-                          <div class="modal-body">
-                            <!-- Modal body content -->
-                            <div class="modal-body">
-                              <p>
-                                <strong>Primary Phone:*</strong>
-                                <input type="text" id="phone" name="phone" v-model="form.phone" class="form-control">
-                                <div class="invalid-feedback" v-if="!form.phone">Please enter phone no!</div>
-                              </p> 
-                              <p>
-                                <strong>Secondary Phone:</strong>
-                                <input type="text" name="phone_2" v-model="form.phone_2" class="form-control">
-                              </p>
-
-                              <p>
-                                <strong>Email Address:</strong>
-                                <input type="text" id="email" name="email" v-model="form.email" class="form-control">
-                                <div class="invalid-feedback" v-if="!form.email">Please enter email address!</div>
-                              </p>
-
-                              <p>
-                                <strong>Physical Address:</strong>
-                                <textarea type="text" id="address" rows="2" name="address" v-model="form.address" class="form-control"/>
-                                <div class="invalid-feedback" v-if="!form.address">Please enter address!</div>
-                              </p>
-
-                            </div>
-                          </div>
-                          <div class="modal-footer">
-                            <button type="button" class="btn btn-secondary" data-dismiss="modal" @click="closeModal">Close</button>
-                            <!-- Additional buttons or actions -->
-                            <button type="button" @click="createContact" class="btn btn-primary" style="background-color: darkgreen; border-color: darkgreen;">Save</button>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-
-                    <!--Edit Contact Modal -->
-                    <div class="modal fade" id="EditContactModal" tabindex="-1" aria-labelledby="EditContactModalLabel" aria-hidden="true">
-                      <div class="modal-dialog">
-                        <div class="modal-content">
-                          <div class="modal-header">
-                            <h5 class="modal-title" id="EditContactModalLabel">Edit Contact</h5>
-                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                          </div>
-                          <div class="modal-body">
-                            <p>#{{selectedContact.id}}</p>
-                              <p>
-                                <strong>Primary Phone:</strong>
-                                <input type="text" id="edit_phone" name="edit_phone" v-model="form.phone" class="form-control">
-                                <div class="invalid-feedback" v-if="!form.phone">Please enter phone!</div>
-                              </p> 
-                              <p>
-                                <strong>Secondary Phone:*</strong>
-                                <input type="text" name="phone_2" v-model="form.phone_2" class="form-control">
-                                <div v-if="errors.phone_2" class="text-danger">{{ errors.phone_2 }}</div>
-                              </p>
-
-                              <p>
-                                <strong>Email Address:</strong>
-                                <input type="text" id="edit_email" name="edit_email" v-model="form.email" class="form-control">
-                                <div class="invalid-feedback" v-if="!form.email">Please enter email address!</div>
-                              </p>
-
-                              <p>
-                                <strong>Physical Address:</strong>
-                                <input type="text" id="edit_address" name="edit_address" v-model="form.address" class="form-control">
-                                <div class="invalid-feedback" v-if="!form.address">Please enter address!</div>
-                              </p>           
-
-                          </div>
-                          <div class="modal-footer">
-                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-                            <button type="button" style="background-color: darkgreen; border-color: darkgreen;" class="btn btn-primary" @click.prevent="confirmEditContact">Save changes</button>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-    
+      <div class="row mt-4">
+        <div class="col-12 col-xl-9">
+          <div class="card contact-card">
+            <div class="card-body">
+              <div class="d-flex align-items-center justify-content-between flex-wrap gap-3 mb-4">
+                <div class="d-flex align-items-center gap-3">
+                  <div class="contact-icon">
+                    <i class="bi bi-building"></i>
                   </div>
-                </div><!-- End Top Selling -->
-    
+
+                  <div>
+                    <h5 class="card-title mb-0">Official Contact Details</h5>
+                    <small class="text-muted">
+                      April Properties Ltd. company information
+                    </small>
+                  </div>
+                </div>
+
+                <span
+                  v-if="!loading && contactId"
+                  class="status-label"
+                >
+                  <i class="bi bi-check-circle-fill me-1"></i>
+                  Company Profile
+                </span>
+              </div>
+
+              <div v-if="loading" class="loading-state">
+                <div class="spinner-border text-success" role="status"></div>
+                <p class="text-muted mt-3 mb-0">
+                  Loading company contact information...
+                </p>
+              </div>
+
+              <div v-else-if="loadError" class="alert alert-danger">
+                <i class="bi bi-exclamation-triangle me-2"></i>
+                {{ loadError }}
+                <button
+                  type="button"
+                  class="btn btn-sm btn-outline-danger ms-3"
+                  @click="loadContact"
+                >
+                  Retry
+                </button>
+              </div>
+
+              <div v-else-if="!contactId" class="alert alert-warning">
+                <i class="bi bi-exclamation-circle me-2"></i>
+                The official company contact record could not be found.
+                Please contact the system administrator.
+              </div>
+
+              <form v-else @submit.prevent="saveContact">
+                <div class="row">
+                  <div class="col-md-6 mb-4">
+                    <label for="companyPhone" class="form-label">
+                      Primary Phone Number
+                    </label>
+
+                    <div class="input-group">
+                      <span class="input-group-text">
+                        <i class="bi bi-telephone"></i>
+                      </span>
+
+                      <input
+                        id="companyPhone"
+                        v-model.trim="form.phone"
+                        type="text"
+                        class="form-control"
+                        placeholder="e.g. 07XXXXXXXX"
+                        :readonly="!canEdit"
+                        required
+                      />
+                    </div>
+                  </div>
+
+                  <div class="col-md-6 mb-4">
+                    <label for="companyPhone2" class="form-label">
+                      Secondary Phone Number
+                      <span class="text-muted fw-normal">(Optional)</span>
+                    </label>
+
+                    <div class="input-group">
+                      <span class="input-group-text">
+                        <i class="bi bi-telephone-plus"></i>
+                      </span>
+
+                      <input
+                        id="companyPhone2"
+                        v-model.trim="form.phone_2"
+                        type="text"
+                        class="form-control"
+                        placeholder="Alternative phone number"
+                        :readonly="!canEdit"
+                      />
+                    </div>
+                  </div>
+
+                  <div class="col-md-6 mb-4">
+                    <label for="companyEmail" class="form-label">
+                      Official Email Address
+                    </label>
+
+                    <div class="input-group">
+                      <span class="input-group-text">
+                        <i class="bi bi-envelope"></i>
+                      </span>
+
+                      <input
+                        id="companyEmail"
+                        v-model.trim="form.email"
+                        type="email"
+                        class="form-control"
+                        placeholder="company@example.com"
+                        :readonly="!canEdit"
+                        required
+                      />
+                    </div>
+                  </div>
+
+                  <div class="col-12 mb-4">
+                    <label for="companyAddress" class="form-label">
+                      Physical / Postal Address
+                    </label>
+
+                    <div class="input-group">
+                      <span class="input-group-text align-items-start pt-2">
+                        <i class="bi bi-geo-alt"></i>
+                      </span>
+
+                      <textarea
+                        id="companyAddress"
+                        v-model.trim="form.address"
+                        class="form-control"
+                        rows="3"
+                        placeholder="Enter the official company address"
+                        :readonly="!canEdit"
+                        required
+                      ></textarea>
+                    </div>
+                  </div>
+                </div>
+
+                <div
+                  v-if="!canEdit"
+                  class="alert alert-info mb-0"
+                >
+                  <i class="bi bi-lock me-2"></i>
+                  You have view-only access to this information.
+                </div>
+
+                <div
+                  v-else
+                  class="d-flex justify-content-end align-items-center flex-wrap gap-2 border-top pt-4"
+                >
+                  <button
+                    type="button"
+                    class="btn btn-light"
+                    :disabled="saving"
+                    @click="resetForm"
+                  >
+                    <i class="bi bi-arrow-counterclockwise me-1"></i>
+                    Reset
+                  </button>
+
+                  <button
+                    type="submit"
+                    class="btn btn-success save-button"
+                    :disabled="saving || !hasChanges"
+                  >
+                    <span
+                      v-if="saving"
+                      class="spinner-border spinner-border-sm me-2"
+                    ></span>
+
+                    <i
+                      v-else
+                      class="bi bi-check-circle me-1"
+                    ></i>
+
+                    {{ saving ? 'Saving Changes...' : 'Save Changes' }}
+                  </button>
+                </div>
+              </form>
+            </div>
           </div>
-        </section>
-    </TheMaster>
-    </template>
-    
-    <script>
-     import TheMaster from "@/components/dashboard/TheMaster.vue";
-     import axios from "axios";
-    import Swal from 'sweetalert2';
-    import "jquery/dist/jquery.min.js";
-    import "datatables.net-dt/js/dataTables.dataTables";
-    import "datatables.net-dt/css/jquery.dataTables.min.css";
-    import $ from "jquery";
-    
-    const toast = Swal.mixin({
-        toast: true,
-        position: 'top-end',
-        showConfirmButton: false,
-        timer: 3000
-    });
-    
-    window.toast = toast;
-    
-    export default {
-      data(){
-        return {
-          contacts: [],
-          categories: [],
-          user: [],
-          addTenantPermission: '',
-          editTenantPermission: '',
-          deleteTenantPermission: '',
-          vacateTenantPermission: '',
-          selectedContact: {},
+        </div>
 
-          form: {
-            phone : '',
-            phone_2: '',
-            email: '',
-            address: ''
-          },
-          errors: {
-            phone : '',
-            phone_2: '',
-            email: '',
-            address: ''
-          },
-          initializing: true
-        }
+        <div class="col-12 col-xl-3">
+          <div class="card information-card">
+            <div class="card-body">
+              <div class="information-icon">
+                <i class="bi bi-info-circle"></i>
+              </div>
+
+              <h6 class="fw-bold mt-3">About this section</h6>
+
+              <p class="text-muted small mb-3">
+                These are the official company contact details. Changes made
+                here update the existing company record.
+              </p>
+
+              <hr />
+
+              <div class="small text-muted">
+                <div class="mb-2">
+                  <i class="bi bi-shield-check me-2 text-success"></i>
+                  Existing company record
+                </div>
+
+                <div class="mb-2">
+                  <i class="bi bi-pencil-square me-2 text-success"></i>
+                  Updates only
+                </div>
+
+                <div>
+                  <i class="bi bi-person-lock me-2 text-success"></i>
+                  Permission-controlled editing
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </TheMaster>
+</template>
+
+<script>
+import axios from 'axios';
+import Swal from 'sweetalert2';
+import TheMaster from "@/components/dashboard/TheMaster.vue";
+
+export default {
+  name: 'CompanyContactInformation',
+  components: {
+    TheMaster
+  },
+  data() {
+    return {
+      loading: false,
+      saving: false,
+      loadError: '',
+
+      // The official April Properties contact record.
+      contactId: null,
+
+      current_user: null,
+      current_user_id: null,
+      canEdit: false,
+
+      form: {
+        phone: '',
+        phone_2: '',
+        email: '',
+        address: ''
       },
-      methods: {
-        getPhoto()
-        {
-            return "/storage/properties/";
-        },
-        navigateTo(location){
-            this.$router.push(location)
-        },
-        viewContact(contact) {
-          this.selectedContact = contact;
 
-          const modal = new bootstrap.Modal(document.getElementById('viewContactModal'));
-          modal.show();
-        },
-        openModal() {
-          //reset form 
-          this.form.phone_2 = '';
-          this.form.phone = '';
-          this.form.email = '';
-          this.form.address = '';
-          //reset error
-          this.errors.phone_2 = '';
-          this.errors.phone = '';
-          this.errors.email = '';
-          this.errors.address = '';
-          const modal = new bootstrap.Modal(document.getElementById('addContactModal'));
-          modal.show();
-        },
-        closeModal() {
-          // $('#addPaymentModal').modal('hide'); // Hide the modal using jQuery
-          const modal = bootstrap.Modal.getInstance(document.getElementById('addContactModal'));
-          modal.hide();
-        },
-        createContact() {
-          if (this.validateForm()) {        
+      originalForm: {
+        phone: '',
+        phone_2: '',
+        email: '',
+        address: ''
+      }
+    };
+  },
 
-            this.createContactForm(); 
-          }           
-        },
-        async createContactForm() {
+  computed: {
+    hasChanges() {
+      return (
+        this.form.phone !== this.originalForm.phone ||
+        this.form.phone_2 !== this.originalForm.phone_2 ||
+        this.form.email !== this.originalForm.email ||
+        this.form.address !== this.originalForm.address
+      );
+    }
+  },
+
+  async mounted() {
+    this.initializeUser();
+    await this.loadPermissions();
+    await this.loadContact();
+  },
+
+  methods: {
+    initializeUser() {
+      try {
+        const storedUser = localStorage.getItem('user');
+
+        if (storedUser) {
+          this.current_user = JSON.parse(storedUser);
+          this.current_user_id = this.current_user?.id || null;
+        }
+      } catch (error) {
+        console.error('Unable to read logged-in user:', error);
+      }
+    },
+
+    async loadPermissions() {
+      if (!this.current_user_id) {
+        this.canEdit = false;
+        return;
+      }
+
+      try {
+        const response = await axios.get(
+          `/api/userpermissions/${this.current_user_id}`
+        );
+
+        const data = response.data;
+
+        // Support the permission response structures used by the application.
+        const permissions =
+          data.permissions ||
+          data.userpermissions ||
+          data.lists?.permissions ||
+          data.lists?.userpermissions ||
+          [];
+
+        this.canEdit = Array.isArray(permissions) &&
+          permissions.some(permission => {
+            const permissionId =
+              typeof permission === 'object'
+                ? Number(permission.permission_id ?? permission.id)
+                : Number(permission);
+
+            return permissionId === 7;
+          });
+
+      } catch (error) {
+        console.error('Unable to load user permissions:', error);
+        this.canEdit = false;
+      }
+    },
+
+async loadContact() {
+  this.loading = true;
+  this.loadError = '';
+
+  try {
+    const response = await axios.get('/api/lists/contacts');
+
+    const contacts = response.data?.lists?.contacts || [];
+
+    // The existing April Properties company contact record is ID 1.
+    const companyContact = contacts.find(
+      contact => Number(contact.id) === 1
+    );
+
+    if (!companyContact) {
+      this.contactId = null;
+      this.loadError = 'The April Properties Ltd. company contact record could not be found.';
+      return;
+    }
+
+    this.contactId = companyContact.id;
+
+    this.form = {
+      phone: companyContact.phone || '',
+      phone_2: companyContact.phone_2 || '',
+      email: companyContact.email || '',
+      address: companyContact.address || ''
+    };
+
+    this.originalForm = { ...this.form };
+
+  } catch (error) {
+    console.error('Unable to load company contact information:', error);
+
+    this.loadError =
+      error.response?.data?.message ||
+      'Unable to load company contact information. Please try again.';
+  } finally {
+    this.loading = false;
+  }
+},
+
+    resetForm() {
+      this.form = { ...this.originalForm };
+    },
+
+    async saveContact() {
+      if (!this.canEdit || !this.contactId || this.saving) {
+        return;
+      }
+
+      if (!this.form.phone || !this.form.email || !this.form.address) {
+        Swal.fire(
+          'Missing Information',
+          'Please provide the primary phone number, email address and company address.',
+          'warning'
+        );
+        return;
+      }
+
+      const confirmation = await Swal.fire({
+        title: 'Save Changes?',
+        text: 'Are you sure you want to update the company contact information?',
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonText: 'Yes, Save Changes',
+        cancelButtonText: 'Cancel',
+        confirmButtonColor: '#176b45'
+      });
+
+      if (!confirmation.isConfirmed) {
+        return;
+      }
+
+      this.saving = true;
+
+      try {
+        const payload = {
+          phone: this.form.phone,
+          phone_2: this.form.phone_2,
+          email: this.form.email,
+          address: this.form.address
+        };
+
+        await axios.put(
+          `/api/contact/${this.contactId}`,
+          payload
+        );
+
+        this.originalForm = { ...this.form };
+
+        // Record the update in the existing activity log.
+        if (this.current_user_id) {
           try {
-            
-            // Make the API call to create a contact and wait for the response
-            const response = await axios.post("/api/contacts", this.form);
-            this.successMessage = 'Contact created!';
-            this.createdContactId = response.data.contact.id;
-
-            // Show success notification
-            toast.fire('Success!', 'Contact created!', 'success');
-
-            // Register activity after contact creation
-            const activityPayload = {
-              description: `${this.current_user} added contact ID ${this.createdContactId}`,
-              user_id: this.current_user_id,
-            };
-
-            // Await the activity logging request to ensure it happens after contact creation
-            const activityResponse = await axios.post('api/activity', activityPayload);
-            console.log(activityResponse);
-
-          } catch (error) {
-            console.error(error);
-
-            // Handle the error appropriately
-            toast.fire('Error!', error.response?.data?.message || 'An error occurred.', 'error');
-
-          } finally {
-            // Hide loading spinner
-            this.loading = false;
-
-            // Close the modal
-            const modal = bootstrap.Modal.getInstance(document.getElementById('addContactModal'));
-            modal.hide();
-
-            // Reset form
-            this.form.phone_2 = '';
-            this.form.phone = '';
-            this.form.email = '';
-            this.form.address = '';
-
-            // Reload the contact list
-            this.loadLists();
-          }
-        },
-        validateForm() {
-          let isValid = true;
-          if (!this.form.phone) {
-              isValid = false;
-              document.getElementById('phone').classList.add('is-invalid');
-          } else {
-              document.getElementById('phone').classList.remove('is-invalid');
-          }
-          if (!this.form.email) {
-              isValid = false;
-              document.getElementById('email').classList.add('is-invalid');
-          } else {
-              document.getElementById('email').classList.remove('is-invalid');
-          }
-          if (!this.form.address) {
-              isValid = false;
-              document.getElementById('address').classList.add('is-invalid');
-          } else {
-              document.getElementById('address').classList.remove('is-invalid');
-          }
-          return isValid;
-        },
-        editContact(contact)
-        {
-          this.selectedContact = contact;
-          this.form.phone = this.selectedContact.phone;
-          this.form.phone_2 = this.selectedContact.phone_2;
-          this.form.email = this.selectedContact.email;
-          this.form.address = this.selectedContact.address;
-
-          // Show the modal after fetching data
-            const modal = new bootstrap.Modal(document.getElementById('EditContactModal'));
-            modal.show();
-        },
-        confirmEditContact()
-        {
-          if (this.validateFormChanges()) {        
-
-          this.confirmEditContactChanges(); 
-          }    
-        },
-        validateFormChanges() {
-          let isValid = true;
-          if (!this.form.phone) {
-              isValid = false;
-              document.getElementById('edit_phone').classList.add('is-invalid');
-          } else {
-              document.getElementById('edit_phone').classList.remove('is-invalid');
-          }
-          if (!this.form.email) {
-              isValid = false;
-              document.getElementById('edit_email').classList.add('is-invalid');
-          } else {
-              document.getElementById('edit_email').classList.remove('is-invalid');
-          }
-          if (!this.form.address) {
-              isValid = false;
-              document.getElementById('edit_address').classList.add('is-invalid');
-          } else {
-              document.getElementById('edit_address').classList.remove('is-invalid');
-          }
-          return isValid;
-        },
-        async confirmEditContactChanges() {
-          if (this.selectedContact && this.selectedContact.id) {
-            // Implement your logic to edit contact here
-            console.log("Editing contact with contact ID:", this.selectedContact.id);
-            await this.saveEditContact();
-
-            // Close the modal after 
-            const modal = bootstrap.Modal.getInstance(document.getElementById('EditContactModal'));
-            modal.hide();
-            this.loadLists()
-          }
-        },
-        saveEditContact() {
-            return new Promise((resolve, reject) => {
-                let payload; // Define payload variable outside the if-else blocks
-
-                  payload = {
-                      phone: this.form.phone,
-                      phone_2: this.form.phone_2,
-                      email: this.form.email,
-                      address: this.form.address,
-                  };
-               
-
-                axios.put("/api/contact/" + this.selectedContact.id, payload)
-                    .then(response => {
-                        console.log(response);
-                         toast.fire(
-                              'Success!',
-                              'Contact updated!',
-                              'success'
-                          );
-
-                         // Register activity after contact edit
-                          const activityPayload = {
-                            description: `${this.current_user} updated contact ID ${this.selectedContact.id}`,
-                            user_id: this.current_user_id,
-                          };
-                          axios.post('api/activity', activityPayload).then((response) => {
-                            console.log(response)
-                          })
-
-                        resolve(); // Resolve the promise when settleTenant completes successfully
-                    })
-                    .catch(error => {
-                        console.log(error);
-                        reject(error); // Reject the promise if there's an error
-                    });
+            await axios.post('/api/activity', {
+              description: 'Updated company contact information',
+              user_id: this.current_user_id
             });
-        },
-        deleteContact(id){
-                Swal.fire({
-                  title: 'Are you sure?',
-                  text: "You won't be able to revert this!",
-                  icon: 'warning',
-                  showCancelButton: true,
-                  confirmButtonColor: '#006400',
-                  cancelButtonColor: '#FFA500',
-                  confirmButtonText: 'Yes, delete it!'
-                }).then((result) => {
-                  if (result.isConfirmed) { 
-                  //send request to the server
-                  axios.delete('/api/contact/'+id).then(() => {
-                  toast.fire(
-                    'Deleted!',
-                    'Contact has been deleted.',
-                    'success'
-                  )
-
-                  // Register activity after contact deletion
-                  const activityPayload = {
-                    description: `${this.current_user} deleted contact ID ${id}`,
-                    user_id: this.current_user_id,
-                  };
-                  axios.post('api/activity', activityPayload).then((response) => {
-                    console.log(response)
-                  })
-
-                  this.loadLists();
-                  }).catch(() => {
-                    Swal.fire(
-                    'Failed!',
-                    'There was something wrong.',
-                    'warning'
-                  )
-                  }); 
-                  }else if(result.isDenied) {
-                    console.log('cancelled')
-                  }
-                                   
-                })
-        },
-        getUserPermissions(id) {
-          axios.get('api/userpermissions/' + id)
-            .then((response) => {
-              this.permissions = response.data.permissions;
-              console.log(this.permissions)
-
-              // Define the permission id you want to check for
-              const requiredAddPermissionId = 6;
-              const requiredEditPermissionId = 7;
-              const requiredDeletePermissionId = 8;
-              const requiredVacatePermissionId = 9;
-              const requiredStatus = 1;
-
-              // Check if the user has the required permissions
-              const hasAddPermission = this.permissions.some(permission => 
-                permission.permission_id === requiredAddPermissionId && permission.status === requiredStatus);
-
-              const hasEditPermission = this.permissions.some(permission => 
-                permission.permission_id === requiredEditPermissionId && permission.status === requiredStatus);
-
-              const hasDeletePermission = this.permissions.some(permission => 
-                permission.permission_id === requiredDeletePermissionId && permission.status === requiredStatus);
-
-              const hasVacatePermission = this.permissions.some(permission => 
-                permission.permission_id === requiredVacatePermissionId && permission.status === requiredStatus);
-
-              if (hasAddPermission) {
-                // User has the required permission, allow them to view things
-                this.addTenantPermission = true;
-                console.log(`User has permission: ${this.addTenantPermission}`);
-              } else {
-                // User does not have the required permission
-                this.addTenantPermission = false;
-                console.log('User does not have the required permission');
-              }
-
-              if (hasEditPermission) {
-                // User has the required permission, allow them to view things
-                this.editTenantPermission = true;
-                console.log(`User has permission: ${this.editTenantPermission}`);
-              } else {
-                // User does not have the required permission
-                this.editTenantPermission = false;
-                console.log('User does not have the required permission');
-              }
-
-              if (hasDeletePermission) {
-                // User has the required permission, allow them to view things
-                this.deleteTenantPermission = true;
-                console.log(`User has permission: ${this.deleteTenantPermission}`);
-              } else {
-                // User does not have the required permission
-                this.deleteTenantPermission = false;
-                console.log('User does not have the required permission');
-              }
-
-              if (hasVacatePermission) {
-                // User has the required permission, allow them to view things
-                this.vacateTenantPermission = true;
-                console.log(`User has permission: ${this.vacateTenantPermission}`);
-              } else {
-                // User does not have the required permission
-                this.vacateTenantPermission = false;
-                console.log('User does not have the required permission');
-              }
-
-              })
-              .catch(error => {
-                console.error('Error fetching permissions:', error);
-                this.vacateTenantPermission = false;
-              });
-        },
-        loadLists() {
-          this.initializing = true; // Start spinner
-          axios.get('api/lists/contacts')
-            .then((response) => {
-              this.contacts = response.data.lists.contacts;
-
-              // Register activity after contacts visit
-              const payload = {
-                description: `${this.current_user} visited contacts page`,
-                user_id: this.current_user_id,
-              };
-
-              axios.post('/api/activity', payload).then((response) => {
-                console.log(response)
-              })
-
-              setTimeout(() => {
-                $("#AllPropertiesTable").DataTable();
-              }, 10);
-            })
-            .catch((error) => {
-              console.error('Error fetching user list:', error);
-            })
-            .finally(() => {
-              this.initializing = false; // Stop spinner
-            });
+          } catch (activityError) {
+            console.error('Activity logging failed:', activityError);
+          }
         }
-      },
-      components : {
-          TheMaster,
-      },
-      mounted(){
-        this.loadLists();
-        this.user = localStorage.getItem('user');
-        this.user = JSON.parse(this.user);
-        this.userId = this.user.id;
-        this.getUserPermissions(this.userId);
-        this.currentUser = JSON.parse(localStorage.getItem('user')) || {};
-        this.current_user_id = this.currentUser.id;
-        this.current_user = this.currentUser.first_name + " " + this.currentUser.last_name;
 
+        await Swal.fire({
+          title: 'Updated Successfully',
+          text: 'Company contact information has been updated.',
+          icon: 'success',
+          confirmButtonColor: '#176b45'
+        });
+
+      } catch (error) {
+        console.error('Company contact update failed:', error);
+
+        Swal.fire({
+          title: 'Update Failed',
+          text:
+            error.response?.data?.message ||
+            'Unable to update company contact information. Please try again.',
+          icon: 'error',
+          confirmButtonColor: '#176b45'
+        });
+
+      } finally {
+        this.saving = false;
       }
     }
-    </script>
-    
-    
-    
+  }
+};
+</script>
+
+<style scoped>
+.company-contact-page .pagetitle {
+  padding-bottom: 5px;
+}
+
+.company-contact-page .pagetitle h1 {
+  font-size: 25px;
+  font-weight: 700;
+  color: #263b32;
+}
+
+.contact-card,
+.information-card {
+  border: 0;
+  border-radius: 12px;
+  box-shadow: 0 2px 18px rgba(0, 0, 0, 0.055);
+}
+
+.contact-card .card-body {
+  padding: 26px;
+}
+
+.contact-icon,
+.information-icon {
+  width: 46px;
+  height: 46px;
+  border-radius: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #e9f3ed;
+  color: #176b45;
+  font-size: 21px;
+}
+
+.status-label {
+  display: inline-flex;
+  align-items: center;
+  padding: 7px 12px;
+  border-radius: 20px;
+  background: #e9f3ed;
+  color: #176b45;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.form-label {
+  color: #34483e;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+.form-control,
+.input-group-text {
+  min-height: 43px;
+  border-color: #dfe7e2;
+  font-size: 13px;
+}
+
+.input-group-text {
+  background: #f7faf8;
+  color: #547361;
+}
+
+textarea.form-control {
+  min-height: 95px;
+}
+
+.form-control:focus {
+  border-color: #6b9c7e;
+  box-shadow: 0 0 0 0.15rem rgba(23, 107, 69, 0.10);
+}
+
+.form-control[readonly] {
+  background: #f8faf9;
+  color: #58675f;
+  cursor: default;
+}
+
+.save-button {
+  background: #176b45;
+  border-color: #176b45;
+  padding: 9px 20px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.save-button:hover,
+.save-button:focus {
+  background: #125638;
+  border-color: #125638;
+}
+
+.save-button:disabled {
+  background: #7b9b89;
+  border-color: #7b9b89;
+}
+
+.information-card .card-body {
+  padding: 22px;
+}
+
+.information-icon {
+  width: 40px;
+  height: 40px;
+  font-size: 18px;
+}
+
+.information-card p {
+  line-height: 1.7;
+}
+
+.loading-state {
+  min-height: 230px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+@media (max-width: 767px) {
+  .contact-card .card-body {
+    padding: 18px;
+  }
+
+  .company-contact-page .pagetitle h1 {
+    font-size: 21px;
+  }
+}
+</style>

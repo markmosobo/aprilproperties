@@ -21,7 +21,9 @@
                     </div>
     
                     <div class="card-body pb-0">
-                      <h5 class="card-title">All Managed Properties <span>| Properties under management</span></h5>
+                      <h5 class="card-title">
+                        <!-- All Managed Properties <span>| Properties under management</span> -->
+                      </h5>
                       <p class="card-text">
                         <div class="row">
                           <div class="col d-flex">
@@ -53,64 +55,216 @@
                         </div>  
             
                       </p>
-    
-                      <table id="AllPropertiesTable" class="table table-borderless">
-                        <thead>
-                          <tr>
-                            <!--<th scope="col">Preview</th>-->
-                            <th scope="col">Name</th>
-                            <th scope="col">Landlord</th>
-                            <th scope="col">Number of Units</th>
-                            <th scope="col">Action</th>
-                          </tr>
-                        </thead>
-                        <!-- Spinner shown while data is initializing -->
-                        <tbody v-if="initializing">
-                          <tr>
-                            <td colspan="7" class="text-center">
-                              <div class="spinner-border text-primary" role="status">
-                                <span class="visually-hidden">Loading...</span>
-                              </div>
-                            </td>
-                          </tr>
-                        </tbody>
-                        <tbody v-else>
-                          <tr v-for="property in properties" :key="property.id">
-                            <!--<th scope="row"><a href="#">
-                              <img :src="getPhoto() + property.images[0].name" />
-                            </a></th>-->
-                            <!-- <td>{{property["images"][0]["name"]}}</td> -->
-                            <td>{{property.name}}</td>
-                            <td>{{property.landlord.first_name}} {{property.landlord.last_name}}</td>
-                            <td>{{property.units.length}}</td>
-                            <td>
-                              <div class="btn-group" role="group">
-                                  <button id="btnGroupDrop1" type="button" style="background-color: darkgreen; border-color: darkgreen;" class="btn btn-sm btn-primary rounded-pill dropdown-toggle" data-toggle="dropdown" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-                                  Action
-                                  </button>
-                                  <div class="dropdown-menu" aria-labelledby="btnGroupDrop1" style="">
-                                  <a @click="viewProperty(property)" class="dropdown-item" href="#"><i class="ri-eye-fill mr-2"></i>View</a>                                            
-                                  <a @click="navigateTo('/pmsunits/'+property.id )" class="dropdown-item" href="#"><i class="ri-eye-fill mr-2"></i>View Units</a>
-                                  <!-- <a @click="navigateTo('/pmspropertystatements/'+property.id )" class="dropdown-item" href="#"><i class="ri-eye-fill mr-2"></i>View Invoices</a> -->
-                                  <a @click="navigateTo('/propertyawaitinginvoicing/'+property.id)" class="dropdown-item" href="#">
-                                    <i class="ri-file-list-2-fill mr-2"></i>Awaiting Invoicing
-                                  </a>
-                                  <a @click="navigateTo('/propertyinvoicestosettle/'+property.id)" class="dropdown-item" href="#">
-                                    <i class="ri-file-edit-fill mr-2"></i>Invoices to Settle
-                                  </a>
-                                 <!--  <a @click="navigateTo('/propertysettledinvoices/'+property.id)" class="dropdown-item" href="#">
-                                    <i class="ri-bank-card-fill mr-2"></i>Settled Invoices
-                                  </a> -->
- 
-                                  <a v-if="editPropertyPermission" @click="editProperty(property)" class="dropdown-item" href="#"><i class="ri-pencil-fill mr-2"></i>Edit</a>
-                                  <a v-if="deletePropertyPermission" @click="deleteProperty(property.id)" class="dropdown-item" href="#"><i class="ri-delete-bin-line mr-2"></i>Delete</a>
-                                 
-                                  </div>
-                              </div>
-                            </td>
-                          </tr>
-                        </tbody>
-                      </table>
+
+<div class="row mb-3 align-items-center">
+  <!-- Search -->
+  <div class="col-md-6 mb-2 mb-md-0">
+    <input
+      type="text"
+      class="form-control"
+      v-model="searchTerm"
+      @input="currentPage = 1"
+      placeholder="Search property or landlord..."
+    />
+  </div>
+
+  <!-- Page size -->
+  <div class="col-md-6 d-flex justify-content-md-end align-items-center">
+    <label class="me-2 mb-0">Show</label>
+
+    <select
+      class="form-select form-select-sm"
+      style="width: 85px;"
+      v-model.number="pageSize"
+      @change="currentPage = 1"
+    >
+      <option :value="10">10</option>
+      <option :value="25">25</option>
+      <option :value="50">50</option>
+      <option :value="100">100</option>
+    </select>
+
+    <span class="ms-2">entries</span>
+  </div>
+</div>
+
+<table id="AllPropertiesTable" class="table table-borderless align-middle">
+  <thead>
+    <tr>
+      <th scope="col">Name</th>
+      <th scope="col">Landlord</th>
+      <th scope="col">Number of Units</th>
+      <th scope="col">Action</th>
+    </tr>
+  </thead>
+
+  <!-- Loading -->
+  <tbody v-if="initializing">
+    <tr>
+      <td colspan="4" class="text-center py-4">
+        <div class="spinner-border text-primary" role="status">
+          <span class="visually-hidden">Loading...</span>
+        </div>
+      </td>
+    </tr>
+  </tbody>
+
+  <!-- No matching records -->
+  <tbody v-else-if="filteredProperties.length === 0">
+    <tr>
+      <td colspan="4" class="text-center py-4 text-muted">
+        {{ searchTerm ? 'No matching properties found.' : 'No properties found.' }}
+      </td>
+    </tr>
+  </tbody>
+
+  <!-- Property records -->
+  <tbody v-else>
+    <tr v-for="property in paginatedProperties" :key="property.id">
+
+      <td>{{ property.name }}</td>
+
+      <td>
+        {{ property.landlord?.first_name || '' }}
+        {{ property.landlord?.last_name || '' }}
+      </td>
+
+      <td>{{ property.units?.length || 0 }}</td>
+
+      <td>
+        <div class="btn-group" role="group">
+          <button
+            type="button"
+            style="background-color: darkgreen; border-color: darkgreen;"
+            class="btn btn-sm btn-primary rounded-pill dropdown-toggle"
+            data-bs-toggle="dropdown"
+            aria-expanded="false"
+          >
+            Action
+          </button>
+
+          <div class="dropdown-menu">
+
+            <a
+              @click.prevent="viewProperty(property)"
+              class="dropdown-item"
+              href="#"
+            >
+              <i class="ri-eye-fill mr-2"></i> View
+            </a>
+
+            <a
+              @click.prevent="navigateTo('/pmsunits/' + property.id)"
+              class="dropdown-item"
+              href="#"
+            >
+              <i class="ri-building-fill mr-2"></i> View Units
+            </a>
+
+            <!-- <a
+              @click.prevent="navigateTo('/pmstenants?property_id=' + property.id)"
+              class="dropdown-item"
+              href="#"
+            >
+              <i class="ri-user-search-line mr-2"></i> View Tenants
+            </a> -->
+
+            <a
+              @click.prevent="navigateTo('/propertyawaitinginvoicing/' + property.id)"
+              class="dropdown-item"
+              href="#"
+            >
+              <i class="ri-file-list-2-fill mr-2"></i> Awaiting Invoicing
+            </a>
+
+            <a
+              @click.prevent="navigateTo('/propertyinvoicestosettle/' + property.id)"
+              class="dropdown-item"
+              href="#"
+            >
+              <i class="ri-file-edit-fill mr-2"></i> Invoices to Settle
+            </a>
+
+            <a
+              v-if="editPropertyPermission"
+              @click.prevent="editProperty(property)"
+              class="dropdown-item"
+              href="#"
+            >
+              <i class="ri-pencil-fill mr-2"></i> Edit
+            </a>
+
+            <a
+              v-if="deletePropertyPermission"
+              @click.prevent="deleteProperty(property.id)"
+              class="dropdown-item"
+              href="#"
+            >
+              <i class="ri-delete-bin-line mr-2"></i> Delete
+            </a>
+
+          </div>
+        </div>
+      </td>
+
+    </tr>
+  </tbody>
+</table>
+
+<div
+  v-if="!initializing && filteredProperties.length > 0"
+  class="row align-items-center mt-3 mb-3"
+>
+  <div class="col-md-6 text-muted mb-2 mb-md-0">
+    Showing {{ paginationStart }} to {{ paginationEnd }}
+    of {{ filteredProperties.length }} properties
+  </div>
+
+  <div class="col-md-6">
+    <nav aria-label="Properties pagination">
+      <ul class="pagination pagination-sm justify-content-md-end mb-0">
+
+        <li class="page-item" :class="{ disabled: currentPage === 1 }">
+          <button
+            class="page-link"
+            :disabled="currentPage === 1"
+            @click="goToPage(currentPage - 1)"
+          >
+            Previous
+          </button>
+        </li>
+
+        <li
+          v-for="page in visiblePages"
+          :key="page"
+          class="page-item"
+          :class="{ active: currentPage === page }"
+        >
+          <button
+            class="page-link"
+            @click="goToPage(page)"
+            :style="currentPage === page
+              ? 'background-color: darkgreen; border-color: darkgreen;'
+              : ''"
+          >
+            {{ page }}
+          </button>
+        </li>
+
+        <li class="page-item" :class="{ disabled: currentPage === totalPages }">
+          <button
+            class="page-link"
+            :disabled="currentPage === totalPages"
+            @click="goToPage(currentPage + 1)"
+          >
+            Next
+          </button>
+        </li>
+
+      </ul>
+    </nav>
+  </div>
+</div>
     
                     </div>
     
@@ -524,10 +678,7 @@
      import TheMaster from "@/components/dashboard/TheMaster.vue";
      import axios from "axios";
     import Swal from 'sweetalert2';
-    import "jquery/dist/jquery.min.js";
-    import "datatables.net-dt/js/dataTables.dataTables";
-    import "datatables.net-dt/css/jquery.dataTables.min.css";
-    import $ from "jquery";
+
     
     const toast = Swal.mixin({
         toast: true,
@@ -541,6 +692,9 @@
     export default {
       data(){
         return {
+searchTerm: '',
+currentPage: 1,
+pageSize: 10,          
           properties: [],
           categories: [],
           propertytypes: [],
@@ -566,7 +720,80 @@
 
         }
       },
+computed: {
+  filteredProperties() {
+    const query = this.searchTerm.trim().toLowerCase();
+
+    if (!query) {
+      return this.properties;
+    }
+
+    return this.properties.filter(property => {
+      const propertyName = property.name || '';
+
+      const landlordFirstName = property.landlord?.first_name || '';
+      const landlordLastName = property.landlord?.last_name || '';
+
+      const landlordName = `${landlordFirstName} ${landlordLastName}`;
+
+      return (
+        propertyName.toLowerCase().includes(query) ||
+        landlordName.toLowerCase().includes(query)
+      );
+    });
+  },
+
+  totalPages() {
+    return Math.max(
+      1,
+      Math.ceil(this.filteredProperties.length / this.pageSize)
+    );
+  },
+
+  paginatedProperties() {
+    const start = (this.currentPage - 1) * this.pageSize;
+
+    return this.filteredProperties.slice(
+      start,
+      start + this.pageSize
+    );
+  },
+
+  paginationStart() {
+    return this.filteredProperties.length === 0
+      ? 0
+      : (this.currentPage - 1) * this.pageSize + 1;
+  },
+
+  paginationEnd() {
+    return Math.min(
+      this.currentPage * this.pageSize,
+      this.filteredProperties.length
+    );
+  },
+
+  visiblePages() {
+    const start = Math.max(
+      1,
+      Math.min(this.currentPage - 2, this.totalPages - 4)
+    );
+
+    const end = Math.min(this.totalPages, start + 4);
+
+    return Array.from(
+      { length: end - start + 1 },
+      (_, index) => start + index
+    );
+  }
+},      
       methods: {
+goToPage(page) {
+  if (page < 1 || page > this.totalPages) {
+    return;
+  }
+
+  this.currentPage = page;
+},        
         filterLandlords() {
           const query = this.searchQuery.toLowerCase();
           this.filteredLandlords = this.landlords.filter(landlord => {
@@ -980,35 +1207,40 @@
                 console.error('Error fetching permissions:', error);
               });
         },
-        loadLists() {
-          this.initializing = true; // Start spinner
-          axios.get('api/lists/properties')
-            .then((response) => {
-              this.properties = response.data.pmsproperties;
-              this.landlords = response.data.landlords;
-              this.filteredLandlords = this.landlords;
+async loadLists() {
+  this.initializing = true;
 
-              // Register activity after properties retrieval
-              const payload = {
-                description: `${this.current_user} viewed properties page`,
-                user_id: this.current_user_id,
-              };
+  try {
+    const response = await axios.get('api/lists/properties');
 
-              axios.post('/api/activity', payload).then((response) => {
-                console.log(response)
-              })
+    this.properties = response.data.pmsproperties || [];
+    this.landlords = response.data.landlords || [];
+    this.filteredLandlords = this.landlords;
 
-              setTimeout(() => {
-                $("#AllPropertiesTable").DataTable();
-              }, 10);
-            })
-            .catch((error) => {
-              console.error('Error fetching user list:', error);
-            })
-            .finally(() => {
-              this.initializing = false; // Stop spinner
-            });
-        }
+    this.currentPage = 1;
+
+    const payload = {
+      description: `${this.current_user} viewed properties page`,
+      user_id: this.current_user_id,
+    };
+
+    axios.post('/api/activity', payload).catch(error => {
+      console.error('Activity logging error:', error);
+    });
+
+  } catch (error) {
+    console.error('Error fetching properties:', error);
+
+    toast.fire(
+      'Error!',
+      'Unable to load properties.',
+      'error'
+    );
+
+  } finally {
+    this.initializing = false;
+  }
+}
       },
       components : {
           TheMaster,

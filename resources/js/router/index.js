@@ -119,7 +119,7 @@ import SettleStatement from '../views/pms/SettleStatement.vue'
 import InvoiceStatement from '../views/pms/InvoiceStatement.vue'
 import MonthlyRentStatement from '../views/pms/MonthlyRentStatement.vue'
 
-import AwaitingInvoicing from '../views/pms/AwaitingInvoicing.vue'
+import DraftInvoices from '../views/pms/DraftInvoices.vue'
 import LastMonthAwaitingInvoicing from '../views/pms/LastMonthAwaitingInvoicing.vue'
 import LastNinetyAwaitingInvoicing from '../views/pms/LastNinetyAwaitingInvoicing.vue'
 import QuarterAwaitingInvoicing from '../views/pms/QuarterAwaitingInvoicing.vue'
@@ -879,9 +879,9 @@ const routes = [
         beforeEnter : guardMyroute,
     },
     {
-        path:'/awaitinginvoicing',
-        name: 'awaitinginvoicing',
-        component: AwaitingInvoicing,
+        path:'/draft-invoices',
+        name: 'draft-invoices',
+        component: DraftInvoices,
         beforeEnter : guardMyroute,
     },
     {

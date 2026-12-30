@@ -344,8 +344,7 @@ class ListController extends Controller
 
             $awaitinginvoicing = PmsStatement::latest()
             ->where(function ($query) {
-                $query->whereNull('water_bill')
-                    ->orWhere('water_bill', 0);
+                $query->whereNull('water_bill');
             })
             ->where('status', 0)
             ->whereMonth('created_at', Carbon::now()->month)
@@ -503,16 +502,54 @@ class ListController extends Controller
         ]);
     }
 
-    public function rentedUnits()
-    {
-        $rentedunits = PmsUnit::where('status', 1)
-            ->with('property')
-            ->get();
+public function rentedUnits()
+{
+    $rentedunits = PmsUnit::where('status', 1)
+        ->with([
+            'property:id,name,landlord_id,paybill_number,account_number'
+        ])
+        ->orderBy('pms_property_id')
+        ->orderBy('unit_number')
+        ->get()
+        ->map(function ($unit) {
+            return [
+                'id' => $unit->id,
+                'unit_number' => $unit->unit_number,
+                'type' => $unit->type,
 
-        return response()->json([
-            'rentedunits' => $rentedunits,
-        ]);
-    }
+                // Property details
+                'property_id' => $unit->pms_property_id,
+                'property_name' => $unit->property?->name,
+
+                // Financial details
+                'monthly_rent' => (float) $unit->monthly_rent,
+                'deposit' => (float) $unit->deposit,
+                'garbage_fee' => (float) $unit->garbage_fee,
+                'security_fee' => (float) $unit->security_fee,
+
+                // Payment details
+                'paybill_number' => $unit->paybill_number
+                    ?: $unit->property?->paybill_number,
+
+                'account_number' => $unit->account_number
+                    ?: $unit->property?->account_number,
+
+                // Utility details
+                'water_meter' => $unit->water_meter,
+                'electricity_meter' => $unit->electricity_meter,
+
+                // Status
+                'status' => $unit->status,
+                'status_label' => 'Rented',
+            ];
+        });
+
+    return response()->json([
+        'success' => true,
+        'total' => $rentedunits->count(),
+        'rentedunits' => $rentedunits,
+    ]);
+}
 
     public function vacantUnits()
     {
@@ -828,5 +865,46 @@ public function tenantDuplicates()
         return response()->json([
             'activities' => $activities,
         ]);
-    }    
+    }   
+    
+public function tickets()
+{
+    $tickets = Itsupport::select([
+            'id',
+            'title',
+            'content',
+            'status',
+            'image_path',
+            'created_by',
+            'created_at',
+        ])
+        ->with('author:id,first_name,last_name')
+        ->latest('id')
+        ->get();
+
+    return response()->json([
+        'tickets' => $tickets
+    ]);
+}
+
+public function userTickets($id)
+{
+    $tickets = Itsupport::select([
+            'id',
+            'title',
+            'content',
+            'status',
+            'image_path',
+            'created_by',
+            'created_at',
+        ])
+        ->where('created_by', $id)
+        ->with('author:id,first_name,last_name')
+        ->latest('id')
+        ->get();
+
+    return response()->json([
+        'usertickets' => $tickets
+    ]);
+}    
 }

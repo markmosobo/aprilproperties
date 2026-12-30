@@ -9,8 +9,8 @@
 
                     <div class="card-body pb-0">
                       <h5 class="card-title">
-                        Issued Invoices 
-                        <span v-if="statements.length">| {{statements.length}} invoices to settle</span>
+                        <!-- Issued Invoices 
+                        <span v-if="statements.length">| {{statements.length}} invoices to settle</span> -->
                       </h5>
                       <div class="row mb-3">
                           <div class="col-md-6">
@@ -947,7 +947,7 @@ import $ from "jquery";
 import moment from 'moment';
 import jsPDF from 'jspdf';
 import * as XLSX from 'xlsx';
-import aprilLogo from '@/assets/img/apex-logo.png';
+import aprilLogo from '@/assets/img/april-logo.jpeg';
 
 const toast = Swal.mixin({
     toast: true,
@@ -3065,7 +3065,7 @@ export default {
 
         const response = await axios(config);
         this.authorizationCode = response.data.data.authorization_code; // Save authorizationCode into this.authorizationCode
-        console.log(this.authorizationCode);
+        // console.log(this.authorizationCode);
       } catch (error) {
         console.log(error);
       }
@@ -3089,7 +3089,7 @@ export default {
 
         const response = await axios(config);
         this.accessToken = response.data.data.access_token; // Save accessToken into this.accessToken
-        console.log(this.accessToken);
+        // console.log(this.accessToken);
       } catch (error) {
         console.log(error);
       }
@@ -3603,94 +3603,94 @@ export default {
 
       return this.statements.reduce((total, statement) => total + (statement[property] || 0), 0);
     },
-async sendSmsActivity(statement, type, message, subject = '') {
-    try {
-        const response = await axios.post(
-            `/api/pmsstatement/${statement.id}/send-sms`,
-            {
-                type,
-                subject,
-                message,
+    async sendSmsActivity(statement, type, message, subject = '') {
+        try {
+            const response = await axios.post(
+                `/api/pmsstatement/${statement.id}/send-sms`,
+                {
+                    type,
+                    subject,
+                    message,
+                }
+            );
+
+            if (!response.data.status) {
+                throw new Error(response.data.message || 'SMS failed.');
             }
-        );
 
-        if (!response.data.status) {
-            throw new Error(response.data.message || 'SMS failed.');
+            toast.fire({
+                icon: 'success',
+                title: response.data.message,
+            });
+
+            // Refresh counts using the existing paginated endpoint.
+            await this.loadLists(this.currentPage);
+
+            return true;
+
+        } catch (error) {
+            const message =
+                error.response?.data?.message ||
+                error.message ||
+                'Unable to send SMS.';
+
+            Swal.fire({
+                icon: 'error',
+                title: 'SMS not sent',
+                text: message,
+            });
+
+            return false;
         }
-
-        toast.fire({
-            icon: 'success',
-            title: response.data.message,
-        });
-
-        // Refresh counts using the existing paginated endpoint.
-        await this.loadLists(this.currentPage);
-
-        return true;
-
-    } catch (error) {
-        const message =
-            error.response?.data?.message ||
-            error.message ||
-            'Unable to send SMS.';
-
-        Swal.fire({
-            icon: 'error',
-            title: 'SMS not sent',
-            text: message,
-        });
-
-        return false;
-    }
-},    
+    },    
   },
   components : {
       TheMaster,
   },
   computed:
   {
-eligibleSmsStatements() {
-    return this.statements.filter(statement =>
-        this.isEligibleForSmsReminder(statement)
-    );
-},
+    eligibleSmsStatements() {
+        return this.statements.filter(statement =>
+            this.isEligibleForSmsReminder(statement)
+        );
+    },
 
-allEligibleSmsSelected() {
-    return this.eligibleSmsStatements.length > 0 &&
-        this.eligibleSmsStatements.every(statement =>
+    allEligibleSmsSelected() {
+        return this.eligibleSmsStatements.length > 0 &&
+            this.eligibleSmsStatements.every(statement =>
+                this.selectedSmsReminderIds.includes(statement.id)
+            );
+    },
+
+    someEligibleSmsSelected() {
+        return this.eligibleSmsStatements.some(statement =>
             this.selectedSmsReminderIds.includes(statement.id)
         );
-},
+    },
 
-someEligibleSmsSelected() {
-    return this.eligibleSmsStatements.some(statement =>
-        this.selectedSmsReminderIds.includes(statement.id)
-    );
-},
+    bulkSmsPreviews() {
+        return this.bulkSmsRecipients.map(statement => {
+            const tenant = statement.tenant || {};
 
-bulkSmsPreviews() {
-    return this.bulkSmsRecipients.map(statement => {
-        const tenant = statement.tenant || {};
+            const name = `${tenant.first_name || ''} ${tenant.last_name || ''}`.trim();
 
-        const name = `${tenant.first_name || ''} ${tenant.last_name || ''}`.trim();
+            const dueDate = this.calculateDueDate(statement.rent_month) || 'the due date';
 
-        const dueDate = this.calculateDueDate(statement.rent_month) || 'the due date';
+            const message = this.bulkSmsTemplate
+                .replace(/\{name\}/g, name)
+                .replace(/\{month\}/g, statement.rent_month || 'current month')
+                .replace(/\{balance\}/g, this.formatNumber(statement.balance))
+                .replace(/\{dueDate\}/g, dueDate);
 
-        const message = this.bulkSmsTemplate
-            .replace(/\{name\}/g, name)
-            .replace(/\{month\}/g, statement.rent_month || 'current month')
-            .replace(/\{balance\}/g, this.formatNumber(statement.balance))
-            .replace(/\{dueDate\}/g, dueDate);
-
-        return {
-            id: statement.id,
-            name,
-            phone: tenant.phone_number,
-            balance: this.formatNumber(statement.balance),
-            message
-        };
-    });
-},    
+            return {
+                id: statement.id,
+                name,
+                phone: tenant.phone_number,
+                balance: this.formatNumber(statement.balance),
+                message
+            };
+        });
+    },    
     // Computed property to calculate total due
     totalDue() {
       return this.calculateTotal('total');

@@ -98,9 +98,9 @@
                     <div class="card-body pb-0">
                       <h5 class="card-title">
                         Draft Invoices
-                        <span v-if="statements.length">
+                        <!-- <span v-if="statements.length">
                           | {{ statements.length }} awaiting invoicing
-                        </span>
+                        </span> -->
                       </h5>
 
                       <div class="row mb-3 align-items-center">

@@ -435,6 +435,8 @@ Route::get('/lists/month-activities', [ListController::class, 'monthActivities']
 Route::get('/lists/last-month-activities', [ListController::class, 'lastMonthActivities']);
 Route::get('/lists/year-activities', [ListController::class, 'yearActivities']);
 Route::get('/lists/last-year-activities', [ListController::class, 'lastYearActivities']);
+Route::get('/tickets', [ListController::class, 'tickets']);
+Route::get('/usertickets/{id}', [ListController::class, 'userTickets']);
 
 Route::get(
     '/tenants/{id}/tenancies',

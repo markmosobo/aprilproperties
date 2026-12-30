@@ -18,7 +18,9 @@
             </div>
 
             <div class="card-body pb-0">
-              <h5 class="card-title">All Permissions <span>| User rights and privileges</span></h5>
+              <h5 class="card-title">
+                <!-- All Permissions <span>| User rights and privileges</span> -->
+              </h5>
               <p class="card-text">
                 <router-link to="#" custom v-slot="{ href, navigate, isActive }">
                   <a

@@ -1,582 +1,573 @@
+
 <template>
-    <!-- ======= Sidebar ======= -->
-  <aside id="sidebar" class="sidebar">
+  <aside id="sidebar" class="sidebar modern-sidebar">
 
     <ul class="sidebar-nav" id="sidebar-nav">
 
-      <li class="nav-item">
-        <router-link to="/dashboard" custom v-slot="{ href, navigate, isActive }">
-                  <a
-                    :href="href"
-                    :class="{ active: isActive }"
-                    class="nav-link"
-                    @click="navigate"
-                  >
-          <i class="bi bi-grid"></i>
-          <span>Dashboard</span>
-        </a>
-        </router-link>
-      </li>
-      <li>
-        <router-link to="/contactus" custom v-slot="{ href, navigate, isActive }">
-          <a
-            :href="href"
-            :class="{ active: isActive }"
-            class="nav-link"
-            @click="navigate"
+      <template
+        v-for="section in navigationSections"
+        :key="section.title"
+      >
+
+        <li class="nav-heading">
+          {{ section.title }}
+        </li>
+
+        <li
+          v-for="item in section.items"
+          :key="item.to"
+          class="nav-item"
+        >
+
+          <router-link
+            :to="item.to"
+            custom
+            v-slot="{ href, navigate, isActive }"
           >
-            <i class="bi bi-person-lines-fill"></i>
-            <span>Contact Info</span>
-          </a>
-        </router-link>
-      </li>
 
-      <li>
-        <router-link to="/payments" custom v-slot="{ href, navigate, isActive }">
-          <a
-            :href="href"
-            :class="{ active: isActive }"
-            class="nav-link"
-            @click="navigate"
-          >
-            <i class="bi bi-credit-card-fill"></i>
-            <span>Payment Info</span>
-          </a>
-        </router-link>
-      </li>
-      <!-- End Dashboard Nav -->
+            <a
+              :href="href"
+              class="nav-link modern-nav-link"
+              :class="{ active: isActive }"
+              :aria-current="isActive ? 'page' : null"
+              @click="navigate"
+            >
 
-      <li v-show="user.role_id == 1 || user.role_id == 2" class="nav-heading">Property Management</li>
-      <li v-show="user.role_id == 1" class="nav-item">
-        <a class="nav-link collapsed" data-bs-target="#users-nav" data-bs-toggle="collapse" href="#">
-          <i class="bi bi-people"></i><span>Manage Users</span><i class="bi bi-chevron-down ms-auto"></i>
-        </a>
-        <ul id="users-nav" class="nav-content collapse " data-bs-parent="#sidebar-nav">
-          <li>
-            <router-link to="/all-users" custom v-slot="{ href, navigate, isActive }">
-                <a
-                  :href="href"
-                  :class="{ active: isActive }"
-                  class="nav-link"
-                  @click="navigate"
-                >
-              <i class="bi bi-circle"></i><span>All Users</span>
-              </a>
-            </router-link>
-          </li>  
-          <li>
-            <router-link to="/roles" custom v-slot="{ href, navigate, isActive }">
-                <a
-                  :href="href"
-                  :class="{ active: isActive }"
-                  class="nav-link"
-                  @click="navigate"
-                >
-              <i class="bi bi-circle"></i><span>Roles</span>
-              </a>
-            </router-link>
-          </li>
-          <li>
-            <router-link to="/permissions" custom v-slot="{ href, navigate, isActive }">
-                <a
-                  :href="href"
-                  :class="{ active: isActive }"
-                  class="nav-link"
-                  @click="navigate"
-                >
-              <i class="bi bi-circle"></i><span>Permissions</span>
-              </a>
-            </router-link>
-          </li>                          
-        </ul>
-      </li>
-      <li v-show="user.role_id == 1 || user.role_id == 2" class="nav-item">
-        <a class="nav-link collapsed" data-bs-target="#land-nav" data-bs-toggle="collapse" href="#">
-          <i class="bi bi-people"></i><span>Manage Landlords</span><i class="bi bi-chevron-down ms-auto"></i>
-        </a>
-        <ul id="land-nav" class="nav-content collapse " data-bs-parent="#sidebar-nav">
-          
-          <li>
-              <router-link to="/pmslandlords" custom v-slot="{ href, navigate, isActive }">
-                <a
-                  :href="href"
-                  :class="{ active: isActive }"
-                  class="nav-link"
-                  @click="navigate"
-                >
-                <i class="bi bi-circle"></i><span>All Landlords</span>
-                </a>
-              </router-link>
-          </li>
+              <i :class="item.icon"></i>
 
-        </ul>
-      </li>
-      <!-- End Icons Nav -->
+              <span>{{ item.label }}</span>
 
-      <li v-show="user.role_id == 1 || user.role_id == 2" class="nav-item">
-        <a class="nav-link collapsed" data-bs-target="#icons-nav" data-bs-toggle="collapse" href="#">
-          <i class="bi bi-building"></i><span>Manage Properties</span><i class="bi bi-chevron-down ms-auto"></i>
-        </a>
-        <ul id="icons-nav" class="nav-content collapse " data-bs-parent="#sidebar-nav">
-          <li>
-              <router-link to="/managedproperties" custom v-slot="{ href, navigate, isActive }">
-                <a
-                  :href="href"
-                  :class="{ active: isActive }"
-                  class="nav-link"
-                  @click="navigate"
-                >
-                <i class="bi bi-circle"></i><span>All Properties</span>
-                </a>
-              </router-link>
-          </li>
-          <li>
-              <router-link to="/rentedunits" custom v-slot="{ href, navigate, isActive }">
-                <a
-                  :href="href"
-                  :class="{ active: isActive }"
-                  class="nav-link"
-                  @click="navigate"
-                >
-                <i class="bi bi-circle"></i><span>Rented Units</span>
-                </a>
-              </router-link>
-          </li>
-          <li>
-              <router-link to="/vacantunits" custom v-slot="{ href, navigate, isActive }">
-                <a
-                  :href="href"
-                  :class="{ active: isActive }"
-                  class="nav-link"
-                  @click="navigate"
-                >
-                <i class="bi bi-circle"></i><span>Vacant Units</span>
-                </a>
-              </router-link>
-          </li>
-        </ul>
-      </li>
-      <!-- End Icons Nav -->
+              <i
+                v-if="isActive"
+                class="bi bi-chevron-right ms-auto active-indicator"
+              ></i>
 
-
-      <li v-show="user.role_id == 1 || user.role_id == 2" class="nav-item">
-        <a class="nav-link collapsed" data-bs-target="#tenants-nav" data-bs-toggle="collapse" href="#">
-          <i class="bi bi-people"></i><span>Manage Tenants</span><i class="bi bi-chevron-down ms-auto"></i>
-        </a>
-        <ul id="tenants-nav" class="nav-content collapse " data-bs-parent="#sidebar-nav">
-          <li>
-            <router-link to="/pmstenants" custom v-slot="{ href, navigate, isActive }">
-              <a
-                :href="href"
-                :class="{ active: isActive }"
-                class="nav-link"
-                @click="navigate"
-              >          
-              <i class="bi bi-circle"></i><span>All Tenants</span>
             </a>
-            </router-link>
-          </li>
-          <!-- <li>
-            <router-link to="/pmsrentingtenants" custom v-slot="{ href, navigate, isActive }">
-              <a
-                :href="href"
-                :class="{ active: isActive }"
-                class="nav-link"
-                @click="navigate"
-              >          
-              <i class="bi bi-circle"></i><span>Renting Tenants</span>
-            </a>
-            </router-link>
-          </li>
-          <li>
-            <router-link to="/pmsvacatedtenants" custom v-slot="{ href, navigate, isActive }">
-              <a
-                :href="href"
-                :class="{ active: isActive }"
-                class="nav-link"
-                @click="navigate"
-              >          
-              <i class="bi bi-circle"></i><span>Vacated Tenants</span>
-            </a>
-            </router-link>
-          </li> -->
 
-        </ul>
-      </li><!-- End Tenants Nav -->
+          </router-link>
 
-      <li v-show="user.role_id == 1 || user.role_id == 2" class="nav-item">
-        <a class="nav-link collapsed" data-bs-target="#expenses-nav" data-bs-toggle="collapse" href="#">
-          <i class="bi bi-coin"></i><span>Manage Expenses</span><i class="bi bi-chevron-down ms-auto"></i>
-        </a>
-        <ul id="expenses-nav" class="nav-content collapse " data-bs-parent="#sidebar-nav">
-          <li>
-            <router-link to="/pmsexpenses" custom v-slot="{ href, navigate, isActive }">
-              <a
-                :href="href"
-                :class="{ active: isActive }"
-                class="nav-link"
-                @click="navigate"
-              >          
-              <i class="bi bi-circle"></i><span>All Expenses</span>
-            </a>
-            </router-link>
-          </li>
-        </ul>
-      </li>
-      <!-- End Expenses Nav -->
+        </li>
 
-      <li v-show="user.role_id == 1 || user.role_id == 2" class="nav-item">
-        <a class="nav-link collapsed" data-bs-target="#invoices-nav" data-bs-toggle="collapse" href="#">
-          <i class="bi bi-file-earmark-text"></i><span>Manage Invoices</span><i class="bi bi-chevron-down ms-auto"></i>
-        </a>
-        <ul id="invoices-nav" class="nav-content collapse " data-bs-parent="#sidebar-nav">
-          <li>
-            <router-link to="/awaitinginvoicing" custom v-slot="{ href, navigate, isActive }">
-              <a
-                :href="href"
-                :class="{ active: isActive }"
-                class="nav-link"
-                @click="navigate"
-              >          
-              <i class="bi bi-circle"></i><span>Draft Invoices</span>
-            </a>
-            </router-link>
-          </li>
-         <li>
-            <router-link to="/invoicestosettle" custom v-slot="{ href, navigate, isActive }">
-              <a
-                :href="href"
-                :class="{ active: isActive }"
-                class="nav-link"
-                @click="navigate"
-              >          
-              <i class="bi bi-circle"></i><span>Issued Invoices</span>
-            </a>
-            </router-link>
-          </li> 
-         <li>
-            <router-link to="/settledinvoices" custom v-slot="{ href, navigate, isActive }">
-              <a
-                :href="href"
-                :class="{ active: isActive }"
-                class="nav-link"
-                @click="navigate"
-              >          
-              <i class="bi bi-circle"></i><span>Settled Invoices</span>
-            </a>
-            </router-link>
-          </li>    
-        </ul>
-      </li>
-
-      <!-- Property Reports -->
-      <li v-show="user.role_id == 1 || user.role_id == 2"
-          class="nav-heading">
-        Property Reports
-      </li>
-
-      <li v-show="user.role_id == 1 || user.role_id == 2"
-          class="nav-item">
-
-        <router-link to="/monthlyrentstatement"
-                    custom
-                    v-slot="{ href, navigate, isActive }">
-          <a
-            :href="href"
-            :class="{ active: isActive }"
-            class="nav-link"
-            @click="navigate"
-          >
-            <i class="bi bi-file-earmark-spreadsheet"></i>
-            <span>Monthly Rent Statement</span>
-          </a>
-        </router-link>
-
-      </li>
-
-      <!-- <li v-show="user.role_id == 1 || user.role_id == 2" class="nav-heading">Website Management</li>
-      <li v-show="user.role_id == 3" class="nav-heading">Profile Management</li>
-
-      <li class="nav-item">
-        <a class="nav-link collapsed" data-bs-target="#listing-nav" data-bs-toggle="collapse" href="#">
-          <i class="bi bi-building"></i><span>Manage Listings</span><i class="bi bi-chevron-down ms-auto"></i>
-        </a>
-        <ul id="listing-nav" class="nav-content collapse " data-bs-parent="#sidebar-nav">
-          
-          <li>
-              <router-link to="/all-listings" custom v-slot="{ href, navigate, isActive }">
-                <a
-                  :href="href"
-                  :class="{ active: isActive }"
-                  class="nav-link"
-                  @click="navigate"
-                >
-                <i class="bi bi-circle"></i><span>All Listings</span>
-                </a>
-              </router-link>
-          </li>
-        </ul>
-      </li>
-
-      <li v-show="user.role_id == 1 || user.role_id == 2" class="nav-item">
-        <a class="nav-link collapsed" data-bs-target="#blogs-nav" data-bs-toggle="collapse" href="#">
-          <i class="bi bi-chat"></i><span>Manage Blogs</span><i class="bi bi-chevron-down ms-auto"></i>
-        </a>
-        <ul id="blogs-nav" class="nav-content collapse " data-bs-parent="#sidebar-nav">
-          
-          <li>
-              <router-link to="/all-blogs" custom v-slot="{ href, navigate, isActive }">
-                <a
-                  :href="href"
-                  :class="{ active: isActive }"
-                  class="nav-link"
-                  @click="navigate"
-                >
-                <i class="bi bi-circle"></i><span>All Blogs</span>
-                </a>
-              </router-link>
-          </li>
-        </ul>
-      </li>
-
-      <li v-show="user.role_id == 1" class="nav-item">
-        <a class="nav-link collapsed" data-bs-target="#users-nav" data-bs-toggle="collapse" href="#">
-          <i class="bi bi-people"></i><span>Manage Users</span><i class="bi bi-chevron-down ms-auto"></i>
-        </a>
-        <ul id="users-nav" class="nav-content collapse " data-bs-parent="#sidebar-nav">
-          <li>
-            <router-link to="/all-users" custom v-slot="{ href, navigate, isActive }">
-                <a
-                  :href="href"
-                  :class="{ active: isActive }"
-                  class="nav-link"
-                  @click="navigate"
-                >
-              <i class="bi bi-circle"></i><span>All Users</span>
-              </a>
-            </router-link>
-          </li>  
-          <li>
-            <router-link to="/roles" custom v-slot="{ href, navigate, isActive }">
-                <a
-                  :href="href"
-                  :class="{ active: isActive }"
-                  class="nav-link"
-                  @click="navigate"
-                >
-              <i class="bi bi-circle"></i><span>Roles</span>
-              </a>
-            </router-link>
-          </li>
-          <li>
-            <router-link to="/permissions" custom v-slot="{ href, navigate, isActive }">
-                <a
-                  :href="href"
-                  :class="{ active: isActive }"
-                  class="nav-link"
-                  @click="navigate"
-                >
-              <i class="bi bi-circle"></i><span>Permissions</span>
-              </a>
-            </router-link>
-          </li>                          
-        </ul>
-      </li>
-      <li v-show="user.role_id == 1 || user.role_id == 2" class="nav-item">
-        <a class="nav-link collapsed" data-bs-target="#sms-nav" data-bs-toggle="collapse" href="#">
-          <i class="bi bi-people"></i><span>Manage About Info</span><i class="bi bi-chevron-down ms-auto"></i>
-        </a>
-        <ul id="sms-nav" class="nav-content collapse " data-bs-parent="#sidebar-nav">
-          <li>
-            <router-link to="/all-abouts" custom v-slot="{ href, navigate, isActive }">
-                <a
-                  :href="href"
-                  :class="{ active: isActive }"
-                  class="nav-link"
-                  @click="navigate"
-                >
-              <i class="bi bi-circle"></i><span>About Us Info</span>
-              </a>
-            </router-link>
-            </li>  
-          <li>
-            <router-link to="/contactus" custom v-slot="{ href, navigate, isActive }">
-                <a
-                  :href="href"
-                  :class="{ active: isActive }"
-                  class="nav-link"
-                  @click="navigate"
-                >
-              <i class="bi bi-circle"></i><span>Contact Info</span>
-              </a>
-            </router-link>
-            </li>
-            <li>
-            <router-link to="/payments" custom v-slot="{ href, navigate, isActive }">
-                <a
-                  :href="href"
-                  :class="{ active: isActive }"
-                  class="nav-link"
-                  @click="navigate"
-                >
-              <i class="bi bi-circle"></i><span>Payment Info</span>
-              </a>
-            </router-link>
-            </li>  
-            <li>
-            <router-link to="/all-history" custom v-slot="{ href, navigate, isActive }">
-                <a
-                  :href="href"
-                  :class="{ active: isActive }"
-                  class="nav-link"
-                  @click="navigate"
-                >
-              <i class="bi bi-circle"></i><span>History</span>
-              </a>
-            </router-link>
-            </li>  
-            <li>
-            <router-link to="/all-testimonials" custom v-slot="{ href, navigate, isActive }">
-                <a
-                  :href="href"
-                  :class="{ active: isActive }"
-                  class="nav-link"
-                  @click="navigate"
-                >
-              <i class="bi bi-circle"></i><span>Testimonials</span>
-              </a>
-            </router-link>
-            </li>  
-            <li>
-            <router-link to="/all-team" custom v-slot="{ href, navigate, isActive }">
-                <a
-                  :href="href"
-                  :class="{ active: isActive }"
-                  class="nav-link"
-                  @click="navigate"
-                >
-              <i class="bi bi-circle"></i><span>Our Team</span>
-              </a>
-            </router-link>
-            </li>  
-            <li>
-            <router-link to="/all-missions" custom v-slot="{ href, navigate, isActive }">
-                <a
-                  :href="href"
-                  :class="{ active: isActive }"
-                  class="nav-link"
-                  @click="navigate"
-                >
-              <i class="bi bi-circle"></i><span>Mission & Vision</span>
-              </a>
-            </router-link>
-            </li>    
-            <li>
-            <router-link to="/all-values" custom v-slot="{ href, navigate, isActive }">
-                <a
-                  :href="href"
-                  :class="{ active: isActive }"
-                  class="nav-link"
-                  @click="navigate"
-                >
-              <i class="bi bi-circle"></i><span>Our Values</span>
-              </a>
-            </router-link>
-            </li>    
-            <li>
-            <router-link to="/all-awards" custom v-slot="{ href, navigate, isActive }">
-                <a
-                  :href="href"
-                  :class="{ active: isActive }"
-                  class="nav-link"
-                  @click="navigate"
-                >
-              <i class="bi bi-circle"></i><span>Awards</span>
-              </a>
-            </router-link>
-            </li> 
-            <li>
-            <router-link to="/all-partners" custom v-slot="{ href, navigate, isActive }">
-                <a
-                  :href="href"
-                  :class="{ active: isActive }"
-                  class="nav-link"
-                  @click="navigate"
-                >
-              <i class="bi bi-circle"></i><span>Partnerships</span>
-              </a>
-            </router-link>
-            </li>      
-            <li>
-            <router-link to="/all-faqs" custom v-slot="{ href, navigate, isActive }">
-                <a
-                  :href="href"
-                  :class="{ active: isActive }"
-                  class="nav-link"
-                  @click="navigate"
-                >
-              <i class="bi bi-circle"></i><span>FAQs</span>
-              </a>
-            </router-link>
-            </li>                       
-        </ul>
-      </li>
-
-      <li v-show="user.role_id == 1 || user.role_id == 2" class="nav-item">
-        <a class="nav-link collapsed" data-bs-target="#message-nav" data-bs-toggle="collapse" href="#">
-          <i class="bi bi-chat"></i><span>Manage Messages</span><i class="bi bi-chevron-down ms-auto"></i>
-        </a>
-        <ul id="message-nav" class="nav-content collapse " data-bs-parent="#sidebar-nav">
-          
-          <li>
-              <router-link to="/all-contact-messages" custom v-slot="{ href, navigate, isActive }">
-                <a
-                  :href="href"
-                  :class="{ active: isActive }"
-                  class="nav-link"
-                  @click="navigate"
-                >
-                <i class="bi bi-circle"></i><span>All Messages</span>
-                </a>
-              </router-link>
-          </li>
-        </ul>
-      </li>
-
-      <li class="nav-item">
-        <router-link to="/itsupport" custom v-slot="{ href, navigate, isActive }">
-          <a
-            :href="href"
-            class="nav-link"
-            @click="navigate"
-          >
-          <i class="bi bi-headset"></i>
-          <span>IT Support</span>
-        </a>
-        </router-link>
-      </li> -->
+      </template>
 
     </ul>
 
-  </aside><!-- End Sidebar-->
+  </aside>
 </template>
 
 <script>
 export default {
-  name: 'TheSidebar',
-  data(){
+
+  name: "TheSidebar",
+
+  data() {
     return {
-      user: []
-    }
+      user: null
+    };
   },
-  mounted(){
-    this.user = localStorage.getItem('user');
-    this.user = JSON.parse(this.user);
+
+  computed: {
+
+    userRole() {
+      return Number(this.user?.role_id || 0);
+    },
+
+    isPropertyManager() {
+      return this.userRole === 1 || this.userRole === 2;
+    },
+
+    isAdmin() {
+      return this.userRole === 1;
+    },
+
+    navigationSections() {
+
+      const sections = [];
+
+      // =====================================
+      // GENERAL
+      // =====================================
+
+      sections.push({
+        title: "GENERAL",
+
+        items: [
+          {
+            label: "Dashboard",
+            to: "/dashboard",
+            icon: "bi bi-grid"
+          }
+        ]
+      });
+
+
+      // =====================================
+      // PROPERTY OPERATIONS
+      // =====================================
+
+      if (this.isPropertyManager) {
+
+        sections.push({
+
+          title: "PROPERTY OPERATIONS",
+
+          items: [
+
+            {
+              label: "Landlords",
+              to: "/pmslandlords",
+              icon: "bi bi-people"
+            },
+
+            {
+              label: "Properties",
+              to: "/managedproperties",
+              icon: "bi bi-buildings"
+            },
+
+            {
+              label: "Rented Units",
+              to: "/rentedunits",
+              icon: "bi bi-house-check"
+            },
+
+            {
+              label: "Vacant Units",
+              to: "/vacantunits",
+              icon: "bi bi-house"
+            },
+
+            {
+              label: "Tenants",
+              to: "/pmstenants",
+              icon: "bi bi-person-vcard"
+            }
+
+          ]
+
+        });
+
+
+        // =====================================
+        // FINANCE & BILLING
+        // =====================================
+
+        // sections.push({
+
+        //   title: "FINANCE & BILLING",
+
+        //   items: [
+
+        //     {
+        //       label: "Expenses",
+        //       to: "/pmsexpenses",
+        //       icon: "bi bi-wallet2"
+        //     },
+
+        //     {
+        //       label: "Draft Invoices",
+        //       to: "/draft-invoices",
+        //       icon: "bi bi-file-earmark-plus"
+        //     },
+
+        //     {
+        //       label: "Issued Invoices",
+        //       to: "/invoicestosettle",
+        //       icon: "bi bi-file-earmark-text"
+        //     },
+
+        //     {
+        //       label: "Settled Invoices",
+        //       to: "/settledinvoices",
+        //       icon: "bi bi-file-earmark-check"
+        //     }
+
+        //   ]
+
+        // });
+
+
+        // =====================================
+        // REPORTS & ANALYTICS
+        // =====================================
+
+        sections.push({
+
+          title: "REPORTS & ANALYTICS",
+
+          items: [
+
+            {
+              label: "Monthly Rent Statement",
+              to: "/monthlyrentstatement",
+              icon: "bi bi-file-earmark-spreadsheet"
+            }
+
+          ]
+
+        });
+
+
+        // =====================================
+        // WEBSITE CONTENT
+        // =====================================
+
+        // sections.push({
+
+        //   title: "WEBSITE CONTENT",
+
+        //   items: [
+
+        //     {
+        //       label: "Property Listings",
+        //       to: "/all-listings",
+        //       icon: "bi bi-buildings"
+        //     },
+
+        //     {
+        //       label: "Blogs",
+        //       to: "/all-blogs",
+        //       icon: "bi bi-journal-text"
+        //     }
+
+        //   ]
+
+        // });
+
+
+        // =====================================
+        // COMPANY PROFILE
+        // =====================================
+
+        // sections.push({
+
+        //   title: "COMPANY PROFILE",
+
+        //   items: [
+
+        //     {
+        //       label: "About Us",
+        //       to: "/all-abouts",
+        //       icon: "bi bi-info-circle"
+        //     },
+
+        //     {
+        //       label: "Company History",
+        //       to: "/all-history",
+        //       icon: "bi bi-clock-history"
+        //     },
+
+        //     {
+        //       label: "Mission & Vision",
+        //       to: "/all-missions",
+        //       icon: "bi bi-bullseye"
+        //     },
+
+        //     {
+        //       label: "Our Values",
+        //       to: "/all-values",
+        //       icon: "bi bi-gem"
+        //     },
+
+        //     {
+        //       label: "Our Team",
+        //       to: "/all-team",
+        //       icon: "bi bi-people"
+        //     },
+
+        //     {
+        //       label: "Testimonials",
+        //       to: "/all-testimonials",
+        //       icon: "bi bi-chat-quote"
+        //     },
+
+        //     {
+        //       label: "Awards",
+        //       to: "/all-awards",
+        //       icon: "bi bi-award"
+        //     },
+
+        //     {
+        //       label: "Partnerships",
+        //       to: "/all-partners",
+        //       icon: "bi bi-diagram-3"
+        //     },
+
+        //     {
+        //       label: "FAQs",
+        //       to: "/all-faqs",
+        //       icon: "bi bi-question-circle"
+        //     }
+
+        //   ]
+
+        // });
+
+
+        // =====================================
+        // COMMUNICATION
+        // =====================================
+
+        // sections.push({
+
+        //   title: "COMMUNICATION",
+
+        //   items: [
+
+        //     {
+        //       label: "Messages",
+        //       to: "/all-contact-messages",
+        //       icon: "bi bi-chat-left-text"
+        //     }
+
+        //   ]
+
+        // });
+
+      }
+
+
+      // =====================================
+      // ADMINISTRATION
+      // Administrator only
+      // =====================================
+
+      if (this.isAdmin) {
+
+        sections.push({
+
+          title: "ADMINISTRATION",
+
+          items: [
+
+            {
+              label: "All Users",
+              to: "/all-users",
+              icon: "bi bi-people"
+            },
+
+            {
+              label: "Roles",
+              to: "/roles",
+              icon: "bi bi-person-gear"
+            },
+
+            {
+              label: "Permissions",
+              to: "/permissions",
+              icon: "bi bi-shield-lock"
+            }
+
+          ]
+
+        });
+
+      }
+
+
+      // =====================================
+      // ACCOUNT & SETUP
+      // =====================================
+
+      sections.push({
+
+        title: "ACCOUNT & SETUP",
+
+        items: [
+
+          {
+            label: "Contact Info",
+            to: "/contactus",
+            icon: "bi bi-person-lines-fill"
+          },
+
+          {
+            label: "Payment Info",
+            to: "/payments",
+            icon: "bi bi-credit-card"
+          }
+
+        ]
+
+      });
+
+
+      // =====================================
+      // SUPPORT
+      // =====================================
+
+      sections.push({
+
+        title: "SUPPORT",
+
+        items: [
+
+          {
+            label: "IT Support",
+            to: "/itsupport",
+            icon: "bi bi-headset"
+          }
+
+        ]
+
+      });
+
+
+      return sections;
+
+    }
+
+  },
+
+  mounted() {
+
+    try {
+
+      const storedUser = localStorage.getItem("user");
+
+      this.user = storedUser
+        ? JSON.parse(storedUser)
+        : null;
+
+    } catch (error) {
+
+      console.error(
+        "Unable to load user information:",
+        error
+      );
+
+      this.user = null;
+
+    }
+
   }
-  
-}
+
+};
 </script>
 
 <style scoped>
+
+/* Sidebar */
+.modern-sidebar {
+  padding-top: 12px;
+  padding-bottom: 25px;
+}
+
+/* Navigation container */
+.sidebar-nav {
+  padding: 0 12px;
+}
+
+/* Section headings */
+.sidebar-nav .nav-heading {
+  padding: 19px 12px 8px;
+
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.1px;
+
+  color: #8a94a6;
+
+  text-transform: uppercase;
+}
+
+/* Navigation links */
+.sidebar-nav .modern-nav-link {
+
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  min-height: 43px;
+
+  margin: 3px 0;
+  padding: 10px 12px;
+
+  border-radius: 8px;
+
+  font-size: 13px;
+  font-weight: 500;
+
+  color: #596579;
+  background: transparent;
+
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    padding-left 0.2s ease;
+
+}
+
+/* Icons */
+.sidebar-nav .modern-nav-link > i:first-child {
+
+  width: 19px;
+
+  font-size: 16px;
+  text-align: center;
+
+  color: #8993a4;
+
+  transition: color 0.2s ease;
+
+}
+
+/* Hover */
+.sidebar-nav .modern-nav-link:hover {
+
+  background-color: #f3f7f5;
+  color: #00502d;
+
+  padding-left: 15px;
+
+}
+
+.sidebar-nav .modern-nav-link:hover > i:first-child {
+  color: #00502d;
+}
+
+/* Active page */
+.sidebar-nav .modern-nav-link.active {
+
+  background-color: #e8f2ed;
+  color: #00502d;
+
+  font-weight: 700;
+
+}
+
+.sidebar-nav .modern-nav-link.active > i:first-child {
+  color: #00502d;
+}
+
+/* Active indicator */
+.active-indicator {
+
+  font-size: 11px;
+  color: #00502d;
+
+}
+
+/* Link labels */
+.sidebar-nav .modern-nav-link span {
+  line-height: 1.4;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+
+  .sidebar-nav {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+
+  .sidebar-nav .modern-nav-link {
+
+    min-height: 42px;
+    font-size: 13px;
+
+  }
+
+}
 
 </style>

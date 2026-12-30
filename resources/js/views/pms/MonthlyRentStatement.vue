@@ -5,41 +5,130 @@
       <div class="row">
         <div class="col-12">
           <div class="card top-selling overflow-auto">
-            <div class="card-body pb-0">
+            <div class="card-body">
 
               <h5 class="card-title">
-                Monthly Rent Statement
-                <span>| Portfolio Financial Report</span>
+                <!-- Monthly Rent Statement
+                <span>| Portfolio Financial Report</span> -->
               </h5>
 
-              <!-- Filters -->
-              <div class="row mb-4 align-items-end">
-                <div class="col-md-4">
-                  <label class="form-label">Reporting Month</label>
+              <!-- REPORT FILTERS -->
+              <div class="row mb-3 align-items-end">
+
+                <div class="col-md-3 mb-2">
+                  <label class="form-label">From Month</label>
                   <input
                     type="month"
                     class="form-control"
-                    v-model="rentMonth"
+                    v-model="fromMonth"
                   >
                 </div>
 
-                <div class="col-md-3">
+                <div class="col-md-3 mb-2">
+                  <label class="form-label">To Month</label>
+                  <input
+                    type="month"
+                    class="form-control"
+                    v-model="toMonth"
+                  >
+                </div>
+
+                <div class="col-md-3 mb-2">
+                  <label class="form-label">Property</label>
+                  <select
+                    class="form-select"
+                    v-model="propertyId"
+                  >
+                    <option value="all">All Properties</option>
+                    <option
+                      v-for="property in availableProperties"
+                      :key="property.id"
+                      :value="String(property.id)"
+                    >
+                      {{ property.name }}
+                    </option>
+                  </select>
+                </div>
+
+                <div class="col-md-3 mb-2">
                   <button
-                    class="btn btn-primary"
+                    class="btn btn-primary w-100"
                     style="background-color: darkgreen; border-color: darkgreen;"
                     @click="getMonthlyRentStatement"
                     :disabled="loading"
                   >
                     <i class="bi bi-search"></i>
-                    {{ loading ? 'Loading...' : 'Generate Report' }}
+                    {{ loading ? 'Generating...' : 'Generate Report' }}
                   </button>
                 </div>
+
               </div>
 
-              <!-- Summary Cards -->
+              <!-- QUICK PERIODS -->
+              <div class="d-flex flex-wrap gap-2 mb-4">
+                <button
+                  class="btn btn-sm btn-outline-success"
+                  @click="setQuickRange('this-month')"
+                >
+                  This Month
+                </button>
+
+                <button
+                  class="btn btn-sm btn-outline-success"
+                  @click="setQuickRange('last-month')"
+                >
+                  Last Month
+                </button>
+
+                <button
+                  class="btn btn-sm btn-outline-success"
+                  @click="setQuickRange('3-months')"
+                >
+                  Last 3 Months
+                </button>
+
+                <button
+                  class="btn btn-sm btn-outline-success"
+                  @click="setQuickRange('6-months')"
+                >
+                  Last 6 Months
+                </button>
+
+                <button
+                  class="btn btn-sm btn-outline-success"
+                  @click="setQuickRange('ytd')"
+                >
+                  Year to Date
+                </button>
+
+                <button
+                  class="btn btn-sm btn-outline-success"
+                  @click="setQuickRange('full-year')"
+                >
+                  Full Year
+                </button>
+              </div>
+
+              <!-- REPORT PERIOD -->
+              <div class="alert alert-light border mb-4">
+                <i class="bi bi-calendar-range"></i>
+                <strong> Reporting Period:</strong>
+                {{ formattedReportMonth }}
+
+                <span v-if="propertyId !== 'all'">
+                  | <strong>Property:</strong>
+                  {{ selectedPropertyName }}
+                </span>
+
+                <span v-else>
+                  | <strong>Property:</strong> All Properties
+                </span>
+              </div>
+
+              <!-- SUMMARY CARDS -->
               <div class="row">
 
-                <div class="col-md-3">
+                <div class="col-md-3 mb-3">
                   <div class="card info-card">
                     <div class="card-body">
                       <h5 class="card-title">Total Due</h5>
@@ -48,7 +137,7 @@
                   </div>
                 </div>
 
-                <div class="col-md-3">
+                <div class="col-md-3 mb-3">
                   <div class="card info-card">
                     <div class="card-body">
                       <h5 class="card-title">Total Collected</h5>
@@ -59,7 +148,7 @@
                   </div>
                 </div>
 
-                <div class="col-md-3">
+                <div class="col-md-3 mb-3">
                   <div class="card info-card">
                     <div class="card-body">
                       <h5 class="card-title">Outstanding Balance</h5>
@@ -70,7 +159,7 @@
                   </div>
                 </div>
 
-                <div class="col-md-3">
+                <div class="col-md-3 mb-3">
                   <div class="card info-card">
                     <div class="card-body">
                       <h5 class="card-title">Properties</h5>
@@ -81,13 +170,46 @@
 
               </div>
 
-              <!-- Property Breakdown -->
+              <!-- ADDITIONAL SUMMARY -->
+              <div class="row mb-3">
+
+                <div class="col-md-3">
+                  <div class="border rounded p-3 mb-2">
+                    <small class="text-muted">Rent Billed</small>
+                    <h6>KES {{ formatNumber(summary.total_rent) }}</h6>
+                  </div>
+                </div>
+
+                <div class="col-md-3">
+                  <div class="border rounded p-3 mb-2">
+                    <small class="text-muted">Management Commission</small>
+                    <h6>KES {{ formatNumber(summary.total_commission) }}</h6>
+                  </div>
+                </div>
+
+                <div class="col-md-3">
+                  <div class="border rounded p-3 mb-2">
+                    <small class="text-muted">Deposits</small>
+                    <h6>KES {{ formatNumber(summary.total_deposits) }}</h6>
+                  </div>
+                </div>
+
+                <div class="col-md-3">
+                  <div class="border rounded p-3 mb-2">
+                    <small class="text-muted">Statements</small>
+                    <h6>{{ summary.statements_count }}</h6>
+                  </div>
+                </div>
+
+              </div>
+
+              <!-- PROPERTY BREAKDOWN -->
               <h5 class="card-title mt-3">
                 Property Financial Breakdown
               </h5>
 
               <div class="table-responsive">
-                <table class="table table-borderless">
+                <table class="table table-borderless table-hover">
                   <thead>
                     <tr>
                       <th>Property</th>
@@ -104,11 +226,16 @@
 
                   <tbody>
                     <tr
-                      v-for="(item, index) in properties"
-                      :key="item.property?.id ?? index"
+                      v-for="item in properties"
+                      :key="item.property?.id"
                     >
                       <td>
-                        {{ item.property?.name ?? 'Unknown Property' }}
+                        <strong>
+                          {{ item.property?.name ?? 'Unknown Property' }}
+                        </strong>
+                        <small class="d-block text-muted">
+                          {{ item.months_count }} reporting month(s)
+                        </small>
                       </td>
 
                       <td class="text-end">
@@ -131,12 +258,9 @@
                           class="d-block text-muted"
                           v-else-if="item.commission_type === 'fixed'"
                         >
-                          Fixed
+                          Fixed/month
                         </small>
-                        <small
-                          class="d-block text-muted"
-                          v-else
-                        >
+                        <small v-else class="d-block text-muted">
                           None
                         </small>
                       </td>
@@ -160,70 +284,83 @@
                       <td class="text-center">
                         <button
                           class="btn btn-sm btn-outline-success"
-                          @click="toggleProperty(index)"
+                          @click="toggleProperty(item.property?.id)"
                         >
                           <i
-                            :class="expandedProperty === index
+                            :class="expandedProperty === item.property?.id
                               ? 'bi bi-eye-slash'
                               : 'bi bi-eye'"
                           ></i>
 
-                          {{ expandedProperty === index ? 'Hide' : 'View' }}
+                          {{ expandedProperty === item.property?.id
+                            ? 'Hide'
+                            : 'View' }}
                         </button>
                       </td>
                     </tr>
 
                     <tr v-if="properties.length === 0 && !loading">
-                      <td colspan="9" class="text-center">
-                        No statements found for this month.
+                      <td colspan="9" class="text-center text-muted py-4">
+                        No statements found for the selected reporting period.
                       </td>
                     </tr>
                   </tbody>
                 </table>
               </div>
 
-              <!-- Property Details -->
+              <!-- PROPERTY DETAILS -->
               <div
-                v-for="(item, index) in properties"
-                :key="'details-' + index"
+                v-for="item in properties"
+                :key="'details-' + item.property?.id"
               >
                 <div
-                  v-if="expandedProperty === index"
+                  v-if="expandedProperty === item.property?.id"
                   class="card mt-3 mb-4"
                 >
                   <div class="card-body">
 
-                    <div class="d-flex justify-content-between align-items-center flex-wrap mb-3">
-
+                    <div
+                      class="d-flex justify-content-between align-items-center flex-wrap mb-3"
+                    >
                       <div>
                         <h5 class="card-title mb-1">
                           {{ item.property?.name ?? 'Unknown Property' }}
                         </h5>
 
                         <small class="text-muted">
-                          {{ formattedReportMonth }} — Tenant Financial Statements
+                          {{ formattedReportMonth }}
+                          — Tenant Financial Statements
                         </small>
                       </div>
 
-                      <!-- PROPERTY PDF DOWNLOAD -->
-                      <button
-                        class="btn btn-success"
-                        @click="downloadPropertyPDF(item)"
-                        :disabled="!item.statements || item.statements.length === 0"
-                      >
-                        <i class="bi bi-file-earmark-pdf"></i>
-                        Download Rent Statement PDF
-                      </button>
+<div class="d-flex flex-wrap gap-2">
+  <button
+    class="btn btn-success"
+    @click="downloadPropertyPDF(item)"
+    :disabled="!item.statements?.length"
+  >
+    <i class="bi bi-file-earmark-pdf"></i>
+    Download Property PDF
+  </button>
 
+  <button
+    class="btn btn-outline-success"
+    @click="downloadPropertyExcel(item)"
+    :disabled="!item.statements?.length"
+  >
+    <i class="bi bi-file-earmark-excel"></i>
+    Download Property Excel
+  </button>
+</div>
                     </div>
 
-                    <!-- Property Financial Summary -->
+                    <!-- PROPERTY SUMMARY -->
                     <div class="row mb-4">
 
                       <div class="col-md-3 mb-2">
                         <div class="border rounded p-3">
                           <small class="text-muted">Rent Billed</small>
-                          <h6 class="mb-0">
+                          <h6>
                             KES {{ formatNumber(item.total_rent) }}
                           </h6>
                         </div>
@@ -232,7 +369,7 @@
                       <div class="col-md-3 mb-2">
                         <div class="border rounded p-3">
                           <small class="text-muted">Commission</small>
-                          <h6 class="mb-0 text-primary">
+                          <h6 class="text-primary">
                             KES {{ formatNumber(item.commission_amount) }}
                           </h6>
                           <small class="text-muted">
@@ -244,7 +381,7 @@
                       <div class="col-md-3 mb-2">
                         <div class="border rounded p-3">
                           <small class="text-muted">Collected</small>
-                          <h6 class="mb-0 text-success">
+                          <h6 class="text-success">
                             KES {{ formatNumber(item.total_paid) }}
                           </h6>
                         </div>
@@ -253,7 +390,7 @@
                       <div class="col-md-3 mb-2">
                         <div class="border rounded p-3">
                           <small class="text-muted">Outstanding</small>
-                          <h6 class="mb-0 text-danger">
+                          <h6 class="text-danger">
                             KES {{ formatNumber(item.total_balance) }}
                           </h6>
                         </div>
@@ -261,11 +398,12 @@
 
                     </div>
 
-                    <!-- Tenant Statements -->
+                    <!-- TENANT STATEMENTS -->
                     <div class="table-responsive">
                       <table class="table table-striped table-bordered">
                         <thead>
                           <tr>
+                            <th>Rent Month</th>
                             <th>Hse/No</th>
                             <th>Tenant Name</th>
                             <th class="text-end">Due</th>
@@ -277,7 +415,7 @@
                             <th class="text-end">Arrears</th>
                             <th class="text-end">Deposits</th>
                             <th class="text-end">Overpayment</th>
-                            <th class="text-end">Paid Amount</th>
+                            <th class="text-end">Paid</th>
                             <th class="text-end">Balance</th>
                             <th>Date</th>
                             <th>Status</th>
@@ -289,6 +427,7 @@
                             v-for="statement in item.statements"
                             :key="statement.id"
                           >
+                            <td>{{ statement.rent_month }}</td>
                             <td>{{ statement.unit_number ?? 'N/A' }}</td>
                             <td>{{ statement.tenant_name ?? 'N/A' }}</td>
 
@@ -363,7 +502,7 @@
                             v-if="!item.statements ||
                               item.statements.length === 0"
                           >
-                            <td colspan="15" class="text-center">
+                            <td colspan="16" class="text-center">
                               No tenant statements available.
                             </td>
                           </tr>
@@ -373,6 +512,16 @@
 
                   </div>
                 </div>
+              </div>
+
+              <!-- GENERATION INFORMATION -->
+              <div
+                v-if="generatedAt"
+                class="text-muted text-end mt-3"
+              >
+                <small>
+                  Report generated: {{ generatedAt }}
+                </small>
               </div>
 
             </div>
@@ -392,7 +541,7 @@ import moment from "moment";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import aprilLogo from "@/assets/img/april-logo.jpeg";
-
+import * as XLSX from "xlsx";
 export default {
   components: {
     TheMaster
@@ -400,9 +549,15 @@ export default {
 
   data() {
     return {
-      rentMonth: moment().format("YYYY-MM"),
-      loading: false,
+      fromMonth: moment().format("YYYY-MM"),
+      toMonth: moment().format("YYYY-MM"),
+
+      propertyId: "all",
+
+      availableProperties: [],
       properties: [],
+
+      loading: false,
       expandedProperty: null,
 
       generatedAt: null,
@@ -422,7 +577,9 @@ export default {
         total_paid: 0,
         total_balance: 0,
         total_commission: 0,
-        properties_count: 0
+        properties_count: 0,
+        statements_count: 0,
+        months_count: 0
       }
     };
   },
@@ -433,26 +590,565 @@ export default {
     },
 
     formattedReportMonth() {
-      return moment(this.rentMonth, "YYYY-MM").format("MMMM YYYY");
+      if (!this.fromMonth || !this.toMonth) {
+        return "";
+      }
+
+      const from = moment(this.fromMonth, "YYYY-MM");
+      const to = moment(this.toMonth, "YYYY-MM");
+
+      if (!from.isValid() || !to.isValid()) {
+        return "";
+      }
+
+      if (this.fromMonth === this.toMonth) {
+        return from.format("MMMM YYYY");
+      }
+
+      return `${from.format("MMMM YYYY")} – ${to.format("MMMM YYYY")}`;
+    },
+
+    selectedPropertyName() {
+      const property = this.availableProperties.find(
+        item => String(item.id) === String(this.propertyId)
+      );
+
+      return property?.name || "Selected Property";
     }
   },
 
   methods: {
+// --------------------------------------------------
+// PROPERTY EXCEL GENERATION
+// --------------------------------------------------
+
+downloadPropertyExcel(property) {
+
+  if (!property) return;
+
+  const statements = property.statements || [];
+
+  if (!statements.length) {
+    Swal.fire(
+      "No Data",
+      "There are no tenant statements available for this property.",
+      "warning"
+    );
+    return;
+  }
+
+  try {
+
+    const propertyName =
+      property.property?.name || "Unknown Property";
+
+    const reportPeriod = this.formattedReportMonth;
+
+    const generatedAt = this.generatedAt ||
+      moment().format("DD MMM YYYY, hh:mm A");
+
+    const workbook = XLSX.utils.book_new();
 
     // --------------------------------------------------
-    // COMMISSION DESCRIPTION
+    // COMMON HELPERS
     // --------------------------------------------------
 
-    commissionDescription(property) {
-      if (property.commission_type === "percentage") {
-        return `${property.commission_rate}% of rent billed`;
+    const addWorksheet = (name, rows, columnWidths) => {
+
+      const worksheet = XLSX.utils.aoa_to_sheet(rows);
+
+      worksheet["!cols"] = columnWidths.map(width => ({
+        wch: width
+      }));
+
+      XLSX.utils.book_append_sheet(
+        workbook,
+        worksheet,
+        name
+      );
+
+      return worksheet;
+    };
+
+    const money = value => Number(value || 0);
+
+    const sum = field => statements.reduce(
+      (total, statement) =>
+        total + money(statement[field]),
+      0
+    );
+
+    // --------------------------------------------------
+    // 1. PROPERTY FINANCIAL SUMMARY
+    // --------------------------------------------------
+
+    const summaryRows = [
+
+      ["APRIL PROPERTIES LTD."],
+
+      ["PROPERTY RENT STATEMENT"],
+
+      ["Property", propertyName],
+
+      ["Reporting Period", reportPeriod],
+
+      ["Generated", generatedAt],
+
+      [],
+
+      ["PROPERTY FINANCIAL SUMMARY", "AMOUNT (KES)"],
+
+      ["Rent Billed", money(property.total_rent)],
+
+      ["Garbage Charges", money(property.total_garbage)],
+
+      ["Security Charges", money(property.total_security)],
+
+      ["Water Charges", money(property.total_water)],
+
+      ["Electricity Charges", money(property.total_electricity)],
+
+      ["Previous Arrears", money(property.previous_arrears)],
+
+      ["Total Due", money(property.total_due)],
+
+      ["Total Deposits", money(property.total_deposits)],
+
+      ["Overpayments", money(property.overpayments)],
+
+      ["Total Collections", money(property.total_paid)],
+
+      ["Outstanding Balance", money(property.total_balance)],
+
+      [],
+
+      ["MANAGEMENT COMMISSION"],
+
+      ["Commission Basis", this.commissionDescription(property)],
+
+      ["Commission Type", property.commission_type || "none"],
+
+      ["Commission Rate (%)", money(property.commission_rate)],
+
+      ["Fixed Commission Per Month (KES)", money(property.fixed_commission)],
+
+      ["Total Commission (KES)", money(property.commission_amount)]
+
+    ];
+
+    const summarySheet = addWorksheet(
+      "Property Summary",
+      summaryRows,
+      [38, 28]
+    );
+
+    // Apply numeric formatting to financial amounts.
+    for (let row = 7; row <= 18; row++) {
+
+      const cell = summarySheet[`B${row}`];
+
+      if (cell && typeof cell.v === "number") {
+        cell.z = '#,##0.00';
+      }
+    }
+
+    for (let row = 23; row <= 25; row++) {
+
+      const cell = summarySheet[`B${row}`];
+
+      if (cell && typeof cell.v === "number") {
+        cell.z = '#,##0.00';
+      }
+    }
+
+    // --------------------------------------------------
+    // 2. TENANT STATEMENTS
+    // --------------------------------------------------
+
+    const tenantHeaders = [
+
+      "Rent Month",
+      "House / Unit No.",
+      "Tenant Name",
+      "Due (KES)",
+      "Rent (KES)",
+      "Garbage (KES)",
+      "Security (KES)",
+      "Water (KES)",
+      "Electricity (KES)",
+      "Arrears (KES)",
+      "Deposits (KES)",
+      "Overpayment (KES)",
+      "Paid (KES)",
+      "Balance (KES)",
+      "Payment Date",
+      "Status"
+
+    ];
+
+    const tenantRows = statements.map(statement => [
+
+      statement.rent_month || "",
+
+      statement.unit_number || "N/A",
+
+      statement.tenant_name || "N/A",
+
+      money(statement.due),
+
+      money(statement.rent),
+
+      money(statement.garbage),
+
+      money(statement.security),
+
+      money(statement.water),
+
+      money(statement.electricity),
+
+      money(statement.arrears),
+
+      money(statement.deposit),
+
+      money(statement.overpayment),
+
+      money(statement.paid),
+
+      money(statement.balance),
+
+      statement.date
+        ? moment(statement.date).format("DD/MM/YYYY")
+        : "",
+
+      Number(statement.status) === 1
+        ? "Settled"
+        : "Outstanding"
+
+    ]);
+
+    const tenantTotals = [
+
+      "",
+
+      "",
+
+      "PROPERTY TOTAL",
+
+      sum("due"),
+
+      sum("rent"),
+
+      sum("garbage"),
+
+      sum("security"),
+
+      sum("water"),
+
+      sum("electricity"),
+
+      sum("arrears"),
+
+      sum("deposit"),
+
+      sum("overpayment"),
+
+      sum("paid"),
+
+      sum("balance"),
+
+      "",
+
+      ""
+
+    ];
+
+    const tenantSheet = addWorksheet(
+      "Tenant Statements",
+      [
+        ["APRIL PROPERTIES LTD."],
+        ["PROPERTY TENANT FINANCIAL STATEMENTS"],
+        ["Property", propertyName],
+        ["Reporting Period", reportPeriod],
+        ["Generated", generatedAt],
+        [],
+        tenantHeaders,
+        ...tenantRows,
+        [],
+        tenantTotals
+      ],
+      [
+        18, 18, 28, 16, 16, 16, 16, 16,
+        18, 16, 16, 18, 16, 16, 16, 16
+      ]
+    );
+
+    // Format financial columns.
+    const firstTenantRow = 8;
+    const lastTenantRow = 7 + tenantRows.length;
+
+    for (let row = firstTenantRow; row <= lastTenantRow + 2; row++) {
+
+      [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14].forEach(column => {
+
+        const cellAddress = XLSX.utils.encode_cell({
+          r: row - 1,
+          c: column - 1
+        });
+
+        const cell = tenantSheet[cellAddress];
+
+        if (cell && typeof cell.v === "number") {
+          cell.z = '#,##0.00';
+        }
+
+      });
+    }
+
+    // Enable filtering on the tenant statement headers.
+    if (tenantRows.length > 0) {
+
+      tenantSheet["!autofilter"] = {
+        ref: `A7:P${7 + tenantRows.length}`
+      };
+
+    }
+
+    // --------------------------------------------------
+    // 3. PROPERTY FINANCIAL RECONCILIATION
+    // --------------------------------------------------
+
+    const totalCollections =
+      money(property.total_paid);
+
+    const commission =
+      money(property.commission_amount);
+
+    const deposits =
+      money(property.total_deposits);
+
+    // These currently match the PDF placeholders.
+    const expenses = 0;
+
+    const housingLevy = 0;
+
+    const garbage =
+      money(property.total_garbage);
+
+    const water =
+      money(property.total_water);
+
+    const electricity =
+      money(property.total_electricity);
+
+    const netRentCollection =
+      totalCollections -
+      commission -
+      deposits -
+      expenses -
+      housingLevy -
+      garbage -
+      water -
+      electricity;
+
+    const reconciliationRows = [
+
+      ["APRIL PROPERTIES LTD."],
+
+      ["PROPERTY FINANCIAL RECONCILIATION"],
+
+      ["Property", propertyName],
+
+      ["Reporting Period", reportPeriod],
+
+      ["Generated", generatedAt],
+
+      [],
+
+      ["RECONCILIATION ITEM", "AMOUNT (KES)"],
+
+      ["Total Collections", totalCollections],
+
+      ["Less: Commission on Rent Billed", commission],
+
+      ["Less: Deposits Received", deposits],
+
+      ["Less: Expenses", expenses],
+
+      ["Less: Housing Levy", housingLevy],
+
+      ["Less: Pay Garbage", garbage],
+
+      ["Less: Pay Water", water],
+
+      ["Less: Pay Electricity", electricity],
+
+      [],
+
+      ["NET RENT COLLECTION LESS BILLS", netRentCollection]
+
+    ];
+
+    const reconciliationSheet = addWorksheet(
+      "Reconciliation",
+      reconciliationRows,
+      [42, 28]
+    );
+
+    [8, 9, 10, 11, 12, 13, 14, 15, 17].forEach(row => {
+
+      const cell = reconciliationSheet[`B${row}`];
+
+      if (cell && typeof cell.v === "number") {
+        cell.z = '#,##0.00';
       }
 
-      if (property.commission_type === "fixed") {
-        return "Fixed commission per property per month";
+    });
+
+    // --------------------------------------------------
+    // WORKBOOK PROPERTIES
+    // --------------------------------------------------
+
+    workbook.Props = {
+
+      Title: "April Properties Rent Statement",
+
+      Subject: `Property financial report - ${reportPeriod}`,
+
+      Author: "April Properties Ltd.",
+
+      Company: "April Properties Ltd.",
+
+      CreatedDate: new Date()
+
+    };
+
+    // --------------------------------------------------
+    // SAVE EXCEL WORKBOOK
+    // --------------------------------------------------
+
+    const safePropertyName = propertyName
+      .replace(/[^a-z0-9]/gi, "_");
+
+    const safePeriod =
+      `${this.fromMonth}_to_${this.toMonth}`;
+
+    const fileName =
+      `April_Properties_${safePropertyName}_Rent_Statement_${safePeriod}.xlsx`;
+
+    XLSX.writeFile(workbook, fileName);
+
+    Swal.fire(
+      "Success",
+      `${propertyName} Excel statement generated successfully.`,
+      "success"
+    );
+
+  } catch (error) {
+
+    console.error(
+      "Property Excel generation error:",
+      error
+    );
+
+    Swal.fire(
+      "Excel Error",
+      error.message ||
+        "Unable to generate this property's Excel statement.",
+      "error"
+    );
+
+  }
+
+},    
+
+    // --------------------------------------------------
+    // RESET REPORT
+    // --------------------------------------------------
+
+    resetReport() {
+      this.properties = [];
+      this.expandedProperty = null;
+      this.reconciliation = {};
+      this.generatedAt = null;
+
+      this.summary = {
+        total_due: 0,
+        total_charges: 0,
+        total_rent: 0,
+        total_garbage: 0,
+        total_security: 0,
+        total_water: 0,
+        total_electricity: 0,
+        previous_arrears: 0,
+        overpayments: 0,
+        total_deposits: 0,
+        total_paid: 0,
+        total_balance: 0,
+        total_commission: 0,
+        properties_count: 0,
+        statements_count: 0,
+        months_count: 0
+      };
+    },
+
+    // --------------------------------------------------
+    // QUICK DATE RANGE SELECTIONS
+    // --------------------------------------------------
+
+    setQuickRange(period) {
+      const currentMonth = moment().startOf("month");
+
+      switch (period) {
+
+        case "this-month":
+          this.fromMonth = currentMonth.format("YYYY-MM");
+          this.toMonth = currentMonth.format("YYYY-MM");
+          break;
+
+        case "last-month": {
+          const lastMonth = currentMonth.clone().subtract(1, "month");
+
+          this.fromMonth = lastMonth.format("YYYY-MM");
+          this.toMonth = lastMonth.format("YYYY-MM");
+          break;
+        }
+
+        case "3-months":
+          this.fromMonth = currentMonth.clone()
+            .subtract(2, "months")
+            .format("YYYY-MM");
+
+          this.toMonth = currentMonth.format("YYYY-MM");
+          break;
+
+        case "6-months":
+          this.fromMonth = currentMonth.clone()
+            .subtract(5, "months")
+            .format("YYYY-MM");
+
+          this.toMonth = currentMonth.format("YYYY-MM");
+          break;
+
+        case "ytd":
+          this.fromMonth = currentMonth.clone()
+            .startOf("year")
+            .format("YYYY-MM");
+
+          this.toMonth = currentMonth.format("YYYY-MM");
+          break;
+
+        case "full-year":
+          this.fromMonth = currentMonth.clone()
+            .startOf("year")
+            .format("YYYY-MM");
+
+          this.toMonth = currentMonth.clone()
+            .endOf("year")
+            .format("YYYY-MM");
+          break;
       }
 
-      return "No commission configured";
+      this.getMonthlyRentStatement();
     },
 
     // --------------------------------------------------
@@ -460,35 +1156,58 @@ export default {
     // --------------------------------------------------
 
     async getMonthlyRentStatement() {
-      if (!this.rentMonth) {
+
+      if (!this.fromMonth || !this.toMonth) {
         Swal.fire(
           "Required",
-          "Please select a reporting month.",
+          "Please select both the starting and ending months.",
+          "warning"
+        );
+        return;
+      }
+
+      const from = moment(this.fromMonth, "YYYY-MM", true);
+      const to = moment(this.toMonth, "YYYY-MM", true);
+
+      if (!from.isValid() || !to.isValid()) {
+        Swal.fire(
+          "Invalid Dates",
+          "Please select valid reporting months.",
+          "warning"
+        );
+        return;
+      }
+
+      if (to.isBefore(from, "month")) {
+        Swal.fire(
+          "Invalid Period",
+          "The ending month cannot be earlier than the starting month.",
           "warning"
         );
         return;
       }
 
       this.loading = true;
-      this.expandedProperty = null;
-
-      const formattedMonth = moment(
-        this.rentMonth,
-        "YYYY-MM"
-      ).format("MMMM YYYY");
+      this.resetReport();
 
       try {
         const response = await axios.get(
           "/api/monthly-rent-statement",
           {
             params: {
-              rent_month: formattedMonth
+              from_month: this.fromMonth,
+              to_month: this.toMonth,
+              property_id: this.propertyId
             }
           }
         );
 
         if (response.data.status) {
+
           this.properties = response.data.properties || [];
+
+          this.availableProperties =
+            response.data.available_properties || [];
 
           this.summary = {
             ...this.summary,
@@ -501,9 +1220,17 @@ export default {
           this.generatedAt =
             response.data.generated_at || null;
 
+          if (this.properties.length === 0) {
+            Swal.fire(
+              "No Records",
+              "No statements were found for the selected reporting period.",
+              "info"
+            );
+          }
+
         } else {
-          this.properties = [];
-          this.reconciliation = {};
+
+          this.resetReport();
 
           Swal.fire(
             "Notice",
@@ -513,6 +1240,7 @@ export default {
         }
 
       } catch (error) {
+
         console.error(
           "Monthly rent statement error:",
           error
@@ -534,9 +1262,30 @@ export default {
     // PROPERTY EXPANSION
     // --------------------------------------------------
 
-    toggleProperty(index) {
+    toggleProperty(propertyId) {
       this.expandedProperty =
-        this.expandedProperty === index ? null : index;
+        this.expandedProperty === propertyId
+          ? null
+          : propertyId;
+    },
+
+    // --------------------------------------------------
+    // COMMISSION DESCRIPTION
+    // --------------------------------------------------
+
+    commissionDescription(property) {
+
+      if (property.commission_type === "percentage") {
+        return `${property.commission_rate}% of rent billed`;
+      }
+
+      if (property.commission_type === "fixed") {
+        return `KES ${this.formatNumber(
+          property.fixed_commission
+        )} per month`;
+      }
+
+      return "No commission configured";
     },
 
     // --------------------------------------------------
@@ -550,17 +1299,10 @@ export default {
 
       if (!Number.isFinite(number)) return "0.00";
 
-      let stringValue = number.toFixed(2);
-
-      let [integerPart, decimalPart] =
-        stringValue.split(".");
-
-      integerPart = integerPart.replace(
-        /\B(?=(\d{3})+(?!\d))/g,
-        ","
-      );
-
-      return `${integerPart}.${decimalPart}`;
+      return number.toLocaleString("en-KE", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
     },
 
     pdfNumber(value) {
@@ -569,6 +1311,10 @@ export default {
         maximumFractionDigits: 2
       });
     },
+
+    // --------------------------------------------------
+    // LOAD COMPANY LOGO
+    // --------------------------------------------------
 
     async loadImageAsDataURL(imageUrl) {
       const response = await fetch(imageUrl);
@@ -593,10 +1339,11 @@ export default {
     },
 
     // --------------------------------------------------
-    // PROPERTY-SPECIFIC PDF GENERATION
+    // PROPERTY PDF GENERATION
     // --------------------------------------------------
 
     async downloadPropertyPDF(property) {
+
       if (!property) return;
 
       const statements = property.statements || [];
@@ -611,9 +1358,6 @@ export default {
       }
 
       try {
-        // ------------------------------------------
-        // LOAD COMPANY LOGO
-        // ------------------------------------------
 
         const logoData = await this.loadImageAsDataURL(aprilLogo);
 
@@ -631,48 +1375,41 @@ export default {
         const propertyName =
           property.property?.name || "Unknown Property";
 
-        const reportMonth = this.formattedReportMonth;
+        const reportPeriod = this.formattedReportMonth;
 
         const generatedAt = this.generatedAt ||
           moment().format("DD MMM YYYY, hh:mm A");
 
-        const money = (value) => this.pdfNumber(value);
+        const money = value => this.pdfNumber(value);
 
-        // ------------------------------------------
+        // --------------------------------------------------
         // COMMON PDF HEADING
-        // ------------------------------------------
+        // --------------------------------------------------
 
         const addHeading = () => {
 
-          // Company name
           doc.setFont("helvetica", "bold");
           doc.setFontSize(18);
           doc.setTextColor(...green);
 
           doc.text("APRIL PROPERTIES LTD.", 14, 15);
 
-          // Report title
           doc.setFontSize(12);
           doc.setTextColor(40, 40, 40);
 
           doc.text(
-            "PROPERTY MONTHLY RENT STATEMENT",
+            "PROPERTY RENT STATEMENT",
             14,
             23
           );
 
-          // Property information
           doc.setFont("helvetica", "normal");
           doc.setFontSize(9);
           doc.setTextColor(60, 60, 60);
 
           doc.text(`Property: ${propertyName}`, 14, 30);
-          doc.text(`Reporting Month: ${reportMonth}`, 14, 35);
+          doc.text(`Reporting Period: ${reportPeriod}`, 14, 35);
           doc.text(`Generated: ${generatedAt}`, 14, 40);
-
-          // ----------------------------------------
-          // COMPANY LOGO - FAR RIGHT
-          // ----------------------------------------
 
           const logoBox = {
             x: pageWidth - 46,
@@ -690,13 +1427,11 @@ export default {
           let logoWidth = logoBox.width;
           let logoHeight = logoWidth / imageRatio;
 
-          // Preserve the original image proportions.
           if (logoHeight > logoBox.height) {
             logoHeight = logoBox.height;
             logoWidth = logoHeight * imageRatio;
           }
 
-          // Center the logo within its allocated space.
           const logoX =
             logoBox.x + (logoBox.width - logoWidth) / 2;
 
@@ -712,7 +1447,6 @@ export default {
             logoHeight
           );
 
-          // Header divider
           doc.setDrawColor(...green);
           doc.setLineWidth(0.5);
 
@@ -724,9 +1458,9 @@ export default {
           );
         };
 
-        // ------------------------------------------
+        // --------------------------------------------------
         // COMMON TABLE STYLING
-        // ------------------------------------------
+        // --------------------------------------------------
 
         const tableOptions = {
           theme: "grid",
@@ -752,9 +1486,9 @@ export default {
           }
         };
 
-        // ------------------------------------------
+        // --------------------------------------------------
         // 1. PROPERTY FINANCIAL SUMMARY
-        // ------------------------------------------
+        // --------------------------------------------------
 
         addHeading();
 
@@ -797,9 +1531,9 @@ export default {
           }
         });
 
-        // ------------------------------------------
+        // --------------------------------------------------
         // 2. MANAGEMENT COMMISSION
-        // ------------------------------------------
+        // --------------------------------------------------
 
         let y = doc.lastAutoTable.finalY + 12;
 
@@ -812,9 +1546,6 @@ export default {
           y
         );
 
-        const commissionDescription =
-          this.commissionDescription(property);
-
         autoTable(doc, {
           ...tableOptions,
 
@@ -826,7 +1557,7 @@ export default {
           ]],
 
           body: [[
-            commissionDescription,
+            this.commissionDescription(property),
             money(property.commission_amount)
           ]],
 
@@ -835,9 +1566,9 @@ export default {
           }
         });
 
-        // ------------------------------------------
-        // 3. TENANT-BY-TENANT RENT STATEMENTS
-        // ------------------------------------------
+        // --------------------------------------------------
+        // 3. TENANT STATEMENTS
+        // --------------------------------------------------
 
         doc.addPage();
 
@@ -852,7 +1583,8 @@ export default {
           54
         );
 
-        const tenantRows = statements.map((statement) => [
+        const tenantRows = statements.map(statement => [
+          statement.rent_month || "",
           statement.unit_number || "N/A",
           statement.tenant_name || "N/A",
           money(statement.due),
@@ -874,13 +1606,14 @@ export default {
             : "Outstanding"
         ]);
 
-        const sum = (field) => statements.reduce(
+        const sum = field => statements.reduce(
           (total, statement) =>
             total + Number(statement[field] || 0),
           0
         );
 
         const tenantTotals = [
+          "",
           "",
           "PROPERTY TOTAL",
           money(sum("due")),
@@ -904,6 +1637,7 @@ export default {
           startY: 59,
 
           head: [[
+            "Month",
             "Hse/No",
             "Tenant",
             "Due",
@@ -929,43 +1663,25 @@ export default {
 
           styles: {
             ...tableOptions.styles,
-            fontSize: 6.5,
-            cellPadding: 1.8
+            fontSize: 6,
+            cellPadding: 1.5
           },
 
           headStyles: {
             ...tableOptions.headStyles,
-            fontSize: 6.5
+            fontSize: 6
           },
 
           footStyles: {
             fillColor: [230, 238, 233],
             textColor: [0, 0, 0],
             fontStyle: "bold"
-          },
-
-          columnStyles: {
-            0: { cellWidth: 14 },
-            1: { cellWidth: 27 },
-            2: { halign: "right" },
-            3: { halign: "right" },
-            4: { halign: "right" },
-            5: { halign: "right" },
-            6: { halign: "right" },
-            7: { halign: "right" },
-            8: { halign: "right" },
-            9: { halign: "right" },
-            10: { halign: "right" },
-            11: { halign: "right" },
-            12: { halign: "right" },
-            13: { cellWidth: 17 },
-            14: { cellWidth: 20 }
           }
         });
 
-        // ------------------------------------------
-        // 4. PROPERTY FINANCIAL RECONCILIATION
-        // ------------------------------------------
+        // --------------------------------------------------
+        // 4. FINANCIAL RECONCILIATION
+        // --------------------------------------------------
 
         doc.addPage();
 
@@ -989,6 +1705,8 @@ export default {
         const deposits =
           Number(property.total_deposits || 0);
 
+        // These remain placeholders until actual records
+        // are connected to the reconciliation report.
         const expenses = 0;
         const housingLevy = 0;
 
@@ -1068,13 +1786,14 @@ export default {
           }
         });
 
-        // ------------------------------------------
+        // --------------------------------------------------
         // 5. FOOTERS AND PAGE NUMBERS
-        // ------------------------------------------
+        // --------------------------------------------------
 
         const pageCount = doc.internal.getNumberOfPages();
 
         for (let page = 1; page <= pageCount; page++) {
+
           doc.setPage(page);
 
           doc.setFont("helvetica", "normal");
@@ -1095,15 +1814,17 @@ export default {
           );
         }
 
-        // ------------------------------------------
-        // SAVE PROPERTY-SPECIFIC PDF
-        // ------------------------------------------
+        // --------------------------------------------------
+        // SAVE PDF
+        // --------------------------------------------------
 
         const safePropertyName = propertyName
           .replace(/[^a-z0-9]/gi, "_");
 
+        const safePeriod = `${this.fromMonth}_to_${this.toMonth}`;
+
         doc.save(
-          `April_Properties_${safePropertyName}_Rent_Statement_${this.rentMonth}.pdf`
+          `April_Properties_${safePropertyName}_Rent_Statement_${safePeriod}.pdf`
         );
 
         Swal.fire(
@@ -1113,6 +1834,7 @@ export default {
         );
 
       } catch (error) {
+
         console.error(
           "Property PDF generation error:",
           error
@@ -1121,12 +1843,11 @@ export default {
         Swal.fire(
           "PDF Error",
           error.message ||
-            "Unable to generate this property's rent statement. Check the console for details.",
+            "Unable to generate this property's rent statement.",
           "error"
         );
       }
     }
-
   },
 
   mounted() {

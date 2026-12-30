@@ -9,39 +9,61 @@ use Carbon\Carbon;
 
 class PmsExpenseController extends Controller
 {
-    public function store(Request $request)
-    {
-         $orgDate = now();
-         $date = str_replace('-"', '/', $orgDate);
-         $newDate = date("YmdHis", strtotime($date));
-        $refno = "APRL".$newDate;
-        $expense = PmsExpense::create([
-            'pms_unit_id' => $request->pms_unit_id,
-            'pms_property_id' => $request->pms_property_id,
-            'payment_type' => $request->payment_type,
-            'amount_paid' => $request->amount_paid,
-            'paid_to' => $request->paid_to,
-            'checked_by' => $request->checked_by,
-            'ref_no' => $refno,
-            'rent_month' => $request->rentMonth,
-        ]);
-        return response()->json([
-            'status' => true,
-            'message' => "Expense Created successfully!",
-            'expense' => $expense
-        ], 200); 
-    }
 
-    public function update(Request $request,  $id)
-    {
-        $expense = PmsExpense::findOrFail($id);
-        $expense->update($request->all());
-        return response()->json([
-            'status' => true,
-            'message' => "Expense Updated successfully!",
-            'expense' => $expense
-        ], 200);
-    }
+public function store(Request $request)
+{
+    $validated = $request->validate([
+        'pms_property_id' => 'required|exists:pms_properties,id',
+        'pms_unit_id' => 'nullable|exists:pms_units,id',
+        'payment_type' => 'required|string|max:255',
+        'amount_paid' => 'required|numeric|min:0.01',
+        'paid_to' => 'required|string|max:255',
+        'checked_by' => 'required|exists:users,id',
+        'rentMonth' => 'required|string|max:50',
+    ]);
+
+    $refno = 'APRL' . now()->format('YmdHis');
+
+    $expense = PmsExpense::create([
+        'pms_unit_id' => $validated['pms_unit_id'] ?? null,
+        'pms_property_id' => $validated['pms_property_id'],
+        'payment_type' => $validated['payment_type'],
+        'amount_paid' => $validated['amount_paid'],
+        'paid_to' => $validated['paid_to'],
+        'checked_by' => $validated['checked_by'],
+        'ref_no' => $refno,
+        'rent_month' => $validated['rentMonth'],
+    ]);
+
+    return response()->json([
+        'status' => true,
+        'message' => 'Expense created successfully!',
+        'expense' => $expense->load('user', 'unit', 'property'),
+    ], 201);
+}
+
+public function update(Request $request, $id)
+{
+    $expense = PmsExpense::findOrFail($id);
+
+    $validated = $request->validate([
+        'pms_property_id' => 'sometimes|required|exists:pms_properties,id',
+        'pms_unit_id' => 'nullable|exists:pms_units,id',
+        'payment_type' => 'sometimes|required|string|max:255',
+        'amount_paid' => 'sometimes|required|numeric|min:0.01',
+        'paid_to' => 'sometimes|required|string|max:255',
+        'rent_month' => 'sometimes|required|string|max:50',
+    ]);
+
+    $expense->update($validated);
+
+    return response()->json([
+        'status' => true,
+        'message' => 'Expense updated successfully!',
+        'expense' => $expense->load('user', 'unit', 'property'),
+    ], 200);
+}
+
 
     public function destroy(Request $request, $id)
     {
